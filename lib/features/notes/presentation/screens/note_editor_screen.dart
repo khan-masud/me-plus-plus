@@ -15,7 +15,8 @@ import 'note_version_history_screen.dart';
 
 class NoteEditorScreen extends ConsumerStatefulWidget {
   final Note? note;
-  const NoteEditorScreen({super.key, this.note});
+  final String? initialContent;
+  const NoteEditorScreen({super.key, this.note, this.initialContent});
 
   @override
   ConsumerState<NoteEditorScreen> createState() => _NoteEditorScreenState();
@@ -37,7 +38,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   void initState() {
     super.initState();
     _titleCtrl = TextEditingController(text: widget.note?.title ?? '');
-    _contentCtrl = TextEditingController(text: widget.note?.content ?? '');
+    _contentCtrl = TextEditingController(text: widget.note?.content ?? widget.initialContent ?? '');
+    _hasChanges = widget.initialContent != null;
     _contentFocus = FocusNode();
     _titleFocus = FocusNode();
     _folder = widget.note?.folder;

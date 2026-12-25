@@ -9,12 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # State Management
   flutter_riverpod: ^2.6.1
 
   # UI & Design
-  google_fonts: ^6.2.1
   flutter_animate: ^4.5.2
 
   # Storage & Security
@@ -37,9 +38,12 @@ dependencies:
 
   # Security
   crypto: ^3.0.6
+  cryptography: ^2.7.0
+  archive: ^4.0.2
+  local_auth: ^2.3.0
 
   # Utils
-  intl: ^0.19.0
+  intl: ^0.20.2
   url_launcher: ^6.3.2
   http: ^1.6.0
   fl_chart: ^1.2.0
@@ -63,6 +67,9 @@ dependencies:
   flutter_staggered_grid_view: ^0.7.0
   share_handler: ^0.0.21
 
+  # Home screen widget
+  home_widget: ^0.8.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -75,6 +82,25 @@ flutter:
   uses-material-design: true
   assets:
     - .env
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+    - family: NotoSansBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali-Regular.ttf
+        - asset: assets/fonts/NotoSansBengali-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansBengali-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   android: true

@@ -7,7 +7,7 @@ Future<String?> saveBackupFile(Uint8List bytes, String fileName) async {
     dialogTitle: 'Select where to save backup',
     fileName: fileName,
     type: FileType.custom,
-    allowedExtensions: const ['todbackup'],
+    allowedExtensions: const ['mepp'],
     bytes: bytes,
   );
 

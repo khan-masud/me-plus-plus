@@ -326,16 +326,11 @@ final categoryBudgetProgressListProvider = Provider<AsyncValue<List<CategoryBudg
 });
 
 // ==================== 6-MONTH CASHFLOW ====================
-final cashflow6MonthsProvider = FutureProvider<List<({String month, double income, double expense, double net})>>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final rawList = await db.getCashflowLast6Months();
-  return rawList.map((item) => (
-    month: item.month,
-    income: item.income,
-    expense: item.expense,
-    net: item.income - item.expense,
-  )).toList();
-});
+final cashflow6MonthsProvider = StreamProvider<List<({String month, double income, double expense, double net})>>(
+  (ref) => ref.watch(databaseProvider).watchCashflowLast6Months().map((months) => [
+        for (final m in months) (month: m.month, income: m.income, expense: m.expense, net: m.income - m.expense),
+      ]),
+);
 
 // ==================== LAST 10 DAYS (DASHBOARD GRAPH) ====================
 final last10DaysTransactionsProvider = StreamProvider<List<Transaction>>((ref) {

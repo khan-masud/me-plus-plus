@@ -18,8 +18,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/providers/activity_log_provider.dart';
-import '../../../../core/providers/undo_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/services/pdf_file_saver.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -1159,54 +1158,16 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
   }
 
   void _deleteWithUndo(BuildContext context, WidgetRef ref, Note note) {
-    final itemKey = 'note_${note.id}';
-    final db = ref.read(databaseProvider);
-    final hiddenNotifier = ref.read(hiddenItemsProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-
-    hiddenNotifier.update((state) => {...state, itemKey});
-    navigator.pop();
-
-    messenger.clearSnackBars();
-
-    var undone = false;
-    final timer = Timer(const Duration(seconds: 3), () async {
-      if (!undone) {
-        await db.deleteNote(note.id);
-        hiddenNotifier.update((state) {
-          final next = {...state};
-          next.remove(itemKey);
-          return next;
-        });
-        ref.read(activityLogProvider.notifier).log(
-              type: 'delete',
-              entityType: 'note',
-              entityTitle: note.title,
-            );
-      }
-      messenger.hideCurrentSnackBar();
-    });
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Note deleted'),
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'UNDO',
-          onPressed: () {
-            undone = true;
-            timer.cancel();
-            messenger.hideCurrentSnackBar();
-            hiddenNotifier.update((state) {
-              final next = {...state};
-              next.remove(itemKey);
-              return next;
-            });
-          },
-        ),
-      ),
-    );
+    deleteWithUndo(
+        context,
+        ref,
+        type: 'note',
+        id: note.id,
+        title: note.title,
+        message: 'Note deleted',
+        delete: (db) => db.deleteNote(note.id),
+      );
+    Navigator.of(context).pop();
   }
 
   String _formatDate(DateTime dt) {

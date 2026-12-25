@@ -1474,7 +1474,10 @@ class AppDatabase extends _$AppDatabase {
       (l) => OrderingTerm.desc(l.createdAt),
     ]);
     if (folderId != null) {
-      query.where((l) => l.folderId.equals(folderId) | (category != null ? l.category.equals(category) : const Constant(false)));
+      // Links from before folders existed only carry the folder's name.
+      query.where((l) =>
+          l.folderId.equals(folderId) |
+          (category != null ? l.folderId.isNull() & l.category.equals(category) : const Constant(false)));
     } else if (category != null) {
       query.where((l) => l.category.equals(category));
     }
@@ -1755,7 +1758,11 @@ class AppDatabase extends _$AppDatabase {
       events.putIfAbsent(day, () => []).add({
         'id': de.id,
         'type': 'diary',
-        'title': de.title != null && de.title!.isNotEmpty ? de.title! : 'Journal Entry',
+        'title': de.isLocked
+            ? 'Locked entry'
+            : de.title != null && de.title!.isNotEmpty
+                ? de.title!
+                : 'Diary entry',
         'color': 'purple',
       });
     }
@@ -1911,11 +1918,15 @@ class AppDatabase extends _$AppDatabase {
       events.add({
         'id': de.id,
         'type': 'diary',
-        'title': de.title != null && de.title!.isNotEmpty ? de.title! : 'Journal Entry',
-        'content': de.content,
-        'location': de.location,
+        'title': de.isLocked
+            ? 'Locked entry'
+            : de.title != null && de.title!.isNotEmpty
+                ? de.title!
+                : 'Diary entry',
+        'content': de.isLocked ? '' : de.content,
+        'location': de.isLocked ? null : de.location,
         'weather': de.weather,
-        'tags': de.tags,
+        'tags': de.isLocked ? null : de.tags,
         'wordCount': de.wordCount,
         'isLocked': de.isLocked,
         'color': 'purple',
@@ -2242,12 +2253,13 @@ class AppDatabase extends _$AppDatabase {
       }
       if (search != null && search.trim().isNotEmpty) {
         final q = search.trim().toLowerCase();
-        result = result.where((d) =>
+        // Matching a locked entry would reveal what it says.
+        result = result.where((d) => !d.isLocked && (
           (d.title?.toLowerCase().contains(q) ?? false) ||
           d.content.toLowerCase().contains(q) ||
           (d.location?.toLowerCase().contains(q) ?? false) ||
           (d.tags?.toLowerCase().contains(q) ?? false)
-        ).toList();
+        )).toList();
       }
       return result;
     });

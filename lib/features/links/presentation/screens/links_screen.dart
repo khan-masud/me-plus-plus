@@ -10,7 +10,7 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/providers/undo_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/link_metadata_service.dart';
 import '../../data/links_provider.dart';
@@ -311,8 +311,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
           Expanded(
             child: linksAsync.when(
               data: (allLinks) {
-                final hidden = ref.watch(hiddenItemsProvider);
-                final links = allLinks.where((l) => !hidden.contains('link_${l.id}')).toList();
+                final links = allLinks;
 
                 if (links.isEmpty) {
                   return _emptyState(context, isSearching: _isSearching);
@@ -409,53 +408,15 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
     );
   }
 
-  void _deleteLinkWithUndo(BuildContext context, WidgetRef ref, Link link) {
-    final itemKey = 'link_${link.id}';
-    final db = ref.read(databaseProvider);
-    final hiddenNotifier = ref.read(hiddenItemsProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
-
-    hiddenNotifier.update((s) => {...s, itemKey});
-    messenger.clearSnackBars();
-
-    bool undone = false;
-    final timer = Timer(const Duration(seconds: 5), () {
-      if (!undone) {
-        db.deleteLink(link.id);
-        hiddenNotifier.update((s) {
-          final ns = {...s};
-          ns.remove(itemKey);
-          return ns;
-        });
-        ref.read(activityLogProvider.notifier).log(
-              entityType: 'link',
-              entityTitle: link.title,
-              action: 'deleted',
-            );
-      }
-      messenger.hideCurrentSnackBar();
-    });
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('Deleted "${link.title}"'),
-        duration: const Duration(seconds: 5),
-        action: SnackBarAction(
-          label: 'UNDO',
-          onPressed: () {
-            undone = true;
-            timer.cancel();
-            messenger.hideCurrentSnackBar();
-            hiddenNotifier.update((s) {
-              final ns = {...s};
-              ns.remove(itemKey);
-              return ns;
-            });
-          },
-        ),
-      ),
-    );
-  }
+  void _deleteLinkWithUndo(BuildContext context, WidgetRef ref, Link link) => deleteWithUndo(
+        context,
+        ref,
+        type: 'link',
+        id: link.id,
+        title: link.title,
+        message: 'Link deleted',
+        delete: (db) => db.deleteLink(link.id),
+      );
 
   static const _allowedSchemes = {'https', 'http', 'mailto', 'tel'};
 

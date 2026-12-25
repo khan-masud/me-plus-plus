@@ -10,16 +10,15 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../providers/theme_provider.dart';
-import '../../../../providers/auth_provider.dart';
 import '../../../../providers/profile_provider.dart';
 import '../../../../providers/notification_preferences_provider.dart';
 import '../../../../providers/dashboard_preferences_provider.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/backup_service.dart';
 import '../../../../core/services/incomplete_reminder_scheduler.dart';
 import '../../../../core/services/notification_service.dart';
-import '../../../auth/presentation/screens/pin_setup_screen.dart';
 import '../../../dashboard/data/weather_provider.dart';
+import '../widgets/backup_section.dart';
+import '../widgets/security_section.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -30,7 +29,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isSavingProfile = false;
-  bool _isBackupBusy = false;
   String _appVersion = '';
 
   @override
@@ -51,7 +49,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final theme = Theme.of(context);
     final profile = ref.watch(userProfileProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final authState = ref.watch(authProvider);
     final notificationPrefs = ref.watch(notificationPreferencesProvider);
     final weatherApiKeyAsync = ref.watch(weatherApiKeyProvider);
     final dashboardPrefs = ref.watch(dashboardPreferencesProvider);
@@ -155,31 +152,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Security
-          _sectionLabel(context, 'Security', Icons.shield_outlined),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: _tile(
-              context: context,
-              icon: Icons.lock_outline_rounded,
-              iconColor: AppColors.primary,
-              title: 'App Lock',
-              subtitle: authState.isPinSet ? 'PIN is enabled' : 'No PIN set',
-              trailing: Switch(
-                value: authState.isPinSet,
-                onChanged: (value) {
-                  if (value) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PinSetupScreen()),
-                    );
-                  } else {
-                    _showRemovePinDialog(context, ref);
-                  }
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SecuritySection(),
 
           // Integrations
           _sectionLabel(context, 'Integrations', Icons.api_outlined),
@@ -297,35 +270,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Data & Backups
-          _sectionLabel(context, 'Data & Backups', Icons.storage_outlined),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _tile(
-                  context: context,
-                  icon: Icons.download_outlined,
-                  iconColor: AppColors.success,
-                  title: _isBackupBusy ? 'Processing...' : 'Create Backup',
-                  subtitle: 'Export all app data to a zip file',
-                  trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                  onTap: _isBackupBusy ? null : _runManualBackup,
-                ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.restore_rounded,
-                  iconColor: AppColors.warning,
-                  title: 'Restore Backup',
-                  subtitle: 'Import and restore from backup file',
-                  trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                  onTap: _isBackupBusy ? null : _confirmRestore,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+          const BackupSection(),
 
           // About
           _sectionLabel(context, 'About', Icons.info_outline_rounded),
@@ -709,27 +654,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  void _showRemovePinDialog(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Remove PIN?'),
-        content: const Text('Your app will no longer be protected.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              ref.read(authProvider.notifier).removePin();
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PIN removed')));
-            },
-            child: const Text('Remove', style: TextStyle(color: AppColors.error)),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _pickDailyReminderTime(BuildContext context) async {
     final prefs = ref.read(notificationPreferencesProvider);
     final time = await showTimePicker(context: context, initialTime: prefs.routineReminderTime);
@@ -821,53 +745,5 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (hours == 0) return 'Disabled';
     if (hours == 1) return 'Every 1 hour';
     return 'Every $hours hours';
-  }
-
-  Future<void> _runManualBackup() async {
-    setState(() => _isBackupBusy = true);
-    try {
-      final db = ref.read(databaseProvider);
-      final service = AppBackupService(db);
-      final result = await service.createBackupFile();
-      if (!result.success && !result.cancelled) throw Exception(result.message);
-      if (result.success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message)));
-      }
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Backup failed: $e')));
-    } finally {
-      if (mounted) setState(() => _isBackupBusy = false);
-    }
-  }
-
-  Future<void> _confirmRestore() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Restore Backup?'),
-        content: const Text('This will replace all current data with data from the backup file. Continue?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Restore', style: TextStyle(color: AppColors.error)),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    setState(() => _isBackupBusy = true);
-    try {
-      final service = AppBackupService(ref.read(databaseProvider));
-      final result = await service.restoreFromFile();
-      if (result.cancelled) return;
-      if (!result.success) throw Exception(result.message);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Restore complete!')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Restore failed: $e')));
-    } finally {
-      if (mounted) setState(() => _isBackupBusy = false);
-    }
   }
 }

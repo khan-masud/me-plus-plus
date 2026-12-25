@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/main_shell.dart';
@@ -18,16 +19,10 @@ import 'features/diary/presentation/screens/diary_screen.dart';
 import 'providers/theme_provider.dart';
 import 'providers/auth_provider.dart';
 
-import 'package:drift/drift.dart' hide Column;
-import 'core/database/database_provider.dart';
-import 'core/database/app_database.dart';
-import 'core/theme/app_typography.dart';
-import 'core/theme/app_colors.dart';
-import 'core/theme/app_dimensions.dart';
-import 'main.dart';
 import 'core/services/share_intent_service.dart';
-import 'features/links/data/links_provider.dart';
-import 'features/links/data/link_metadata_service.dart';
+import 'features/links/presentation/widgets/quick_save_sheet.dart';
+import 'features/notes/presentation/screens/note_editor_screen.dart';
+import 'main.dart';
 
 /// Navigator observer that logs screen views to Firebase Analytics.
 class _AnalyticsNavigatorObserver extends NavigatorObserver {
@@ -66,31 +61,90 @@ class TODApp extends ConsumerStatefulWidget {
   ConsumerState<TODApp> createState() => _TODAppState();
 }
 
-class _TODAppState extends ConsumerState<TODApp> {
+class _TODAppState extends ConsumerState<TODApp> with WidgetsBindingObserver {
+  final _lockNavigatorKey = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
+    // Registered before MaterialApp registers its own observer, so the back
+    // button reaches [didPopRoute] here first.
+    WidgetsBinding.instance.addObserver(this);
     // Initialize share intent listener
     final shareService = ShareIntentService();
-    shareService.onUrlShared = _handleUrlShared;
+    shareService.onShared = _handleUrlShared;
     shareService.init();
   }
 
-  void _handleUrlShared(String url, String? text) {
-    final context = globalNavigatorKey.currentContext;
-    if (context != null) {
-      _showQuickSaveSheet(context, url, text);
-    }
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
-  void _showQuickSaveSheet(BuildContext context, String url, String? text) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _QuickSaveSheet(url: url, text: text),
-    );
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final auth = ref.read(authProvider.notifier);
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) auth.onBackgrounded();
+    if (state == AppLifecycleState.resumed) auth.onResumed();
   }
+
+  /// While locked, Back must not reach the screens underneath the lock.
+  @override
+  Future<bool> didPopRoute() async {
+    if (!ref.read(authProvider).needsUnlock) return false;
+    final handled = await _lockNavigatorKey.currentState?.maybePop() ?? false;
+    if (!handled) await SystemNavigator.pop();
+    return true;
+  }
+
+  /// Opens under the lock screen when the app is locked, so nothing can be
+  /// seen or saved before unlocking.
+  void _handleUrlShared(String? url, String text) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = globalNavigatorKey.currentContext;
+      if (context == null) return;
+      if (url == null) {
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NoteEditorScreen(initialContent: text)));
+        return;
+      }
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => QuickSaveSheet(url: url, text: text),
+      );
+    });
+    // An idle app would otherwise wait for the next touch.
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Widget _withLock(BuildContext context, Widget? child) => Consumer(
+        child: child,
+        builder: (context, ref, child) {
+          final auth = ref.watch(authProvider);
+          return Stack(
+            children: [
+              Offstage(
+                offstage: auth.needsUnlock,
+                child: ExcludeFocus(
+                  excluding: auth.needsUnlock,
+                  child: TickerMode(enabled: !auth.needsUnlock, child: child!),
+                ),
+              ),
+              if (auth.isLoading)
+                const Material(child: Center(child: CircularProgressIndicator()))
+              else if (auth.needsUnlock)
+                HeroControllerScope.none(
+                  child: Navigator(
+                    key: _lockNavigatorKey,
+                    onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const LockScreen()),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +158,8 @@ class _TODAppState extends ConsumerState<TODApp> {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       navigatorObservers: [_navigatorObserver],
-      home: const _AuthGate(),
+      builder: _withLock,
+      home: const MainShell(),
       routes: {
         '/settings': (context) => const SettingsScreen(),
         '/notes': (context) => const NotesScreen(),
@@ -119,182 +174,5 @@ class _TODAppState extends ConsumerState<TODApp> {
         '/diary': (context) => const DiaryScreen(),
       },
     );
-  }
-}
-
-class _QuickSaveSheet extends ConsumerStatefulWidget {
-  final String url;
-  final String? text;
-  const _QuickSaveSheet({required this.url, this.text});
-
-  @override
-  ConsumerState<_QuickSaveSheet> createState() => _QuickSaveSheetState();
-}
-
-class _QuickSaveSheetState extends ConsumerState<_QuickSaveSheet> {
-  late TextEditingController _titleCtrl;
-  String? _selectedFolder;
-  bool _isFetchingTitle = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Auto populate title if possible or leave empty
-    _titleCtrl = TextEditingController(text: widget.text == widget.url ? '' : widget.text);
-    // Auto-fetch title from URL if title is empty
-    if (_titleCtrl.text.isEmpty) {
-      _autoFetchTitle();
-    }
-  }
-
-  Future<void> _autoFetchTitle() async {
-    final url = widget.url;
-    if (url.isEmpty) return;
-    setState(() => _isFetchingTitle = true);
-    final meta = await LinkMetadataService.fetchMetadata(url);
-    if (mounted && _titleCtrl.text.isEmpty && meta.title.isNotEmpty) {
-      setState(() {
-        _titleCtrl.text = meta.title;
-        _isFetchingTitle = false;
-      });
-    } else if (mounted) {
-      setState(() => _isFetchingTitle = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final foldersAsync = ref.watch(linkFoldersProvider);
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(24, 24, 24, bottomInset + 24),
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusXl)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Save Link', style: AppTypography.headingMedium),
-          const SizedBox(height: 16),
-          Text(widget.url, style: AppTypography.bodyMedium.copyWith(color: AppColors.primary), maxLines: 2, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 24),
-          
-          TextField(
-            controller: _titleCtrl,
-            decoration: InputDecoration(
-              labelText: 'Title',
-              prefixIcon: const Icon(Icons.title),
-              suffixIcon: _isFetchingTitle
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                    )
-                  : null,
-            ),
-            textCapitalization: TextCapitalization.sentences,
-          ),
-          const SizedBox(height: 16),
-          
-          // Folder Selection
-          Text('Folder*', style: AppTypography.labelMedium),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              border: Border.all(color: theme.colorScheme.outline),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-            ),
-            child: foldersAsync.when(
-              data: (folders) {
-                if (folders.isEmpty) return const Text('No folders available.');
-                return DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    isExpanded: true,
-                    value: _selectedFolder,
-                    hint: const Text('Select a folder'),
-                    items: folders.map((f) => DropdownMenuItem(
-                      value: f.name,
-                      child: Text('${f.emoji} ${f.name}'),
-                    )).toList(),
-                    onChanged: (v) => setState(() => _selectedFolder = v),
-                  ),
-                );
-              },
-              loading: () => const CircularProgressIndicator(),
-              error: (_, __) => const Text('Error loading folders'),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          FilledButton(
-            onPressed: () async {
-              if (_selectedFolder == null) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a folder')));
-                return;
-              }
-              final db = ref.read(databaseProvider);
-              await db.addLink(LinksCompanion(
-                title: Value(_titleCtrl.text.trim().isEmpty ? 'Shared Link' : _titleCtrl.text.trim()),
-                url: Value(widget.url),
-                category: Value(_selectedFolder),
-                createdAt: Value(DateTime.now()),
-              ));
-              if (!context.mounted) return;
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Link saved successfully!')));
-            },
-            child: const Text('Save Link'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AuthGate extends ConsumerWidget {
-  const _AuthGate();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authProvider);
-
-    // Still loading
-    if (authState.isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    // PIN set but not authenticated → show lock screen
-    if (authState.isPinSet && !authState.isAuthenticated) {
-      return LockScreen(
-        onUnlocked: () {
-          // Riverpod state change will rebuild this widget
-        },
-      );
-    }
-
-    // After auth — check for pending shared URL
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final pendingUrl = ref.read(pendingSharedUrlProvider);
-      if (pendingUrl != null && context.mounted) {
-        final pendingText = ref.read(pendingSharedTextProvider);
-        ref.read(pendingSharedUrlProvider.notifier).state = null;
-        ref.read(pendingSharedTextProvider.notifier).state = null;
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => _QuickSaveSheet(url: pendingUrl, text: pendingText),
-        );
-      }
-    });
-
-    // Authenticated or no PIN → show main app
-    return const MainShell();
   }
 }

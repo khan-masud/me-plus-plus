@@ -10,7 +10,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../providers/notification_preferences_provider.dart';
-import '../../../../core/providers/undo_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/todo_provider.dart';
 import 'todo_timer_dialog.dart';
@@ -177,8 +177,7 @@ class TodoScreen extends ConsumerWidget {
             Expanded(
               child: todosAsync.when(
                 data: (allTodos) {
-                  final hidden = ref.watch(hiddenItemsProvider);
-                  final todos = allTodos.where((t) => !hidden.contains('todo_${t.id}')).toList();
+                  final todos = allTodos;
 
                   if (todos.isEmpty) {
                     return _EmptyState(filter: filter, searchQuery: searchQuery);
@@ -251,55 +250,15 @@ class TodoScreen extends ConsumerWidget {
                             );
                           }
                         },
-                        onDelete: () {
-                          final itemKey = 'todo_${todo.id}';
-                          final db = ref.read(databaseProvider);
-                          final hiddenNotifier = ref.read(hiddenItemsProvider.notifier);
-                          final notif = ref.read(notificationServiceProvider);
-                          final messenger = ScaffoldMessenger.of(context);
-
-                          hiddenNotifier.update((state) => {...state, itemKey});
-                          messenger.clearSnackBars();
-
-                          bool undone = false;
-                          final timer = Timer(const Duration(seconds: 3), () async {
-                            if (!undone) {
-                              await notif.cancelReminder(todo.id);
-                              await db.deleteTodo(todo.id);
-                              hiddenNotifier.update((state) {
-                                final s = {...state};
-                                s.remove(itemKey);
-                                return s;
-                              });
-                              ref.read(activityLogProvider.notifier).log(
-                                type: 'delete',
-                                entityType: 'task',
-                                entityTitle: todo.title,
-                              );
-                            }
-                            messenger.hideCurrentSnackBar();
-                          });
-
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: const Text('Task deleted'),
-                              duration: const Duration(seconds: 3),
-                              action: SnackBarAction(
-                                label: 'UNDO',
-                                onPressed: () {
-                                  undone = true;
-                                  timer.cancel();
-                                  messenger.hideCurrentSnackBar();
-                                  hiddenNotifier.update((state) {
-                                    final s = {...state};
-                                    s.remove(itemKey);
-                                    return s;
-                                  });
-                                },
-                              ),
-                            ),
-                          );
-                        },
+                        onDelete: () => deleteWithUndo(
+        context,
+        ref,
+        type: 'todo',
+        id: todo.id, entityType: 'task',
+        title: todo.title,
+        message: 'Task deleted',
+        delete: (db) => db.deleteTodo(todo.id),
+      ),
                         onEdit: () => _showAddEditSheet(context, ref, todo: todo),
                         reorderIndex: i,
                       );

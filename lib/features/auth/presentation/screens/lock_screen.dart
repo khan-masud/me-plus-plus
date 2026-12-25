@@ -1,341 +1,214 @@
-import 'dart:math';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../providers/auth_provider.dart';
 
+import '../../../../providers/auth_provider.dart';
+import '../widgets/pin_pad.dart';
+
+/// Asks for the PIN (or a fingerprint).
+///
+/// Used as the app lock, and with [onVerified] to confirm an action inside the
+/// already unlocked app.
 class LockScreen extends ConsumerStatefulWidget {
-  final VoidCallback onUnlocked;
-  const LockScreen({super.key, required this.onUnlocked});
+  const LockScreen({super.key, this.onVerified, this.reason, this.allowBiometric = true});
+
+  final VoidCallback? onVerified;
+  final String? reason;
+  final bool allowBiometric;
 
   @override
   ConsumerState<LockScreen> createState() => _LockScreenState();
 }
 
-class _LockScreenState extends ConsumerState<LockScreen> with SingleTickerProviderStateMixin {
-  String _pin = '';
+class _LockScreenState extends ConsumerState<LockScreen> {
+  Timer? _ticker;
   bool _isError = false;
-  late AnimationController _shakeController;
+
+  bool get _isConfirmation => widget.onVerified != null;
 
   @override
   void initState() {
     super.initState();
-    _shakeController = AnimationController(duration: const Duration(milliseconds: 500), vsync: this);
+    _startTickerIfLocked();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tryBiometrics());
   }
 
   @override
   void dispose() {
-    _shakeController.dispose();
+    _ticker?.cancel();
     super.dispose();
   }
 
-  void _onNumberTap(int number) {
-    final authState = ref.read(authProvider);
-    if (authState.isLocked) return;
-    if (_pin.length >= 4) return;
-    HapticFeedback.lightImpact();
-    setState(() {
-      _pin += number.toString();
-      _isError = false;
-    });
-    if (_pin.length == 4) _verifyPin();
-  }
-
-  void _onDelete() {
-    if (_pin.isEmpty) return;
-    HapticFeedback.lightImpact();
-    setState(() {
-      _pin = _pin.substring(0, _pin.length - 1);
-      _isError = false;
+  void _startTickerIfLocked() {
+    _ticker?.cancel();
+    if (!ref.read(authProvider).isLocked) return;
+    _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!ref.read(authProvider).isLocked) {
+        timer.cancel();
+        _isError = false;
+      }
+      setState(() {});
     });
   }
 
-  Future<void> _verifyPin() async {
-    final notifier = ref.read(authProvider.notifier);
-    final success = await notifier.verifyPin(_pin);
-    if (success) {
-      widget.onUnlocked();
+  Future<void> _tryBiometrics() async {
+    final auth = ref.read(authProvider);
+    if (!widget.allowBiometric || !auth.biometricEnabled || !auth.biometricAvailable || auth.isLocked) return;
+    final ok = await ref.read(authProvider.notifier).unlockWithBiometrics(widget.reason ?? 'Unlock Me++');
+    if (ok) widget.onVerified?.call();
+  }
+
+  Future<void> _verify(String pin) async {
+    setState(() => _isError = false);
+    final ok = await ref.read(authProvider.notifier).verifyPin(pin);
+    if (!mounted) return;
+    if (ok) {
+      widget.onVerified?.call();
+      return;
+    }
+    HapticFeedback.heavyImpact();
+    setState(() => _isError = true);
+    _startTickerIfLocked();
+  }
+
+  Future<void> _forgotPin() async {
+    final hasCode = ref.read(authProvider).hasRecoveryCode;
+    if (!hasCode) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('No recovery code'),
+          content: const Text(
+            'A recovery code was not created for this PIN, so it cannot be reset here.\n\n'
+            'If you cannot remember the PIN, clear the data of Me++ in your phone settings and restore a backup file.',
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+        ),
+      );
+      return;
+    }
+    final recovered = await showDialog<bool>(context: context, builder: (_) => const _RecoveryDialog());
+    if (!mounted) return;
+    if (recovered == true) {
+      if (_isConfirmation) Navigator.of(context).pop(false);
     } else {
-      HapticFeedback.heavyImpact();
-      setState(() {
-        _isError = true;
-        _pin = '';
-      });
-      _shakeController.forward(from: 0);
+      setState(() {});
+      _startTickerIfLocked();
     }
   }
 
-  String _formatLockDuration(Duration d) {
-    if (d.inMinutes >= 1) {
-      final m = d.inMinutes;
-      final s = d.inSeconds % 60;
-      return s > 0 ? '${m}m ${s}s' : '${m}m';
-    }
-    return '${d.inSeconds}s';
+  String _format(Duration d) {
+    final seconds = d.inSeconds + 1;
+    return seconds >= 60 ? '${seconds ~/ 60}m ${seconds % 60}s' : '${seconds}s';
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final authState = ref.watch(authProvider);
-    final isLocked = authState.isLocked;
-    final remainingAttempts = authState.remainingAttempts;
+    final auth = ref.watch(authProvider);
+    final locked = auth.isLocked;
+    ref.listen(authProvider.select((s) => s.biometricAvailable), (_, available) {
+      if (available) _tryBiometrics();
+    });
 
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? const [Color(0xFF090D16), Color(0xFF111827), Color(0xFF090D16)]
-                : const [Color(0xFFF8FAFC), Color(0xFFEEF2F7), Color(0xFFF1F5F9)],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-              // App Icon
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [AppColors.primary, Color(0xFF6366F1)]),
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: isDark ? 0.35 : 0.25),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: const Icon(Icons.lock_outline_rounded, color: Colors.white, size: 36),
-              ).animate().fadeIn(duration: 600.ms).scale(begin: const Offset(0.8, 0.8)),
-              const SizedBox(height: 20),
-              Text(
-                'ME++',
-                style: GoogleFonts.inter(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : theme.colorScheme.onSurface,
-                  letterSpacing: 3,
-                ),
-              ).animate().fadeIn(delay: 200.ms),
-              const SizedBox(height: 8),
-              // Status message
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                child: _buildStatusMessage(isLocked, authState, remainingAttempts, isDark, theme),
-              ),
-              const SizedBox(height: 36),
-              // PIN dots
-              AnimatedBuilder(
-                animation: _shakeController,
-                builder: (context, child) {
-                  final dx = _shakeController.isAnimating
-                      ? sin(_shakeController.value * 3 * pi) * 12
-                      : 0.0;
-                  return Transform.translate(offset: Offset(dx, 0), child: child);
-                },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(4, (i) {
-                    final isActive = i < _pin.length;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 10),
-                      width: isActive ? 16 : 14,
-                      height: isActive ? 16 : 14,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _isError
-                            ? AppColors.error
-                            : isLocked
-                                ? (isDark ? Colors.white.withValues(alpha: 0.08) : theme.colorScheme.outline.withValues(alpha: 0.15))
-                                : isActive
-                                    ? AppColors.primary
-                                    : (isDark ? Colors.white.withValues(alpha: 0.12) : theme.colorScheme.surfaceContainerHighest),
-                        border: !isActive && !_isError
-                            ? Border.all(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: isLocked ? 0.06 : 0.25)
-                                    : theme.colorScheme.outline.withValues(alpha: isLocked ? 0.2 : 0.4),
-                                width: 1.5,
-                              )
-                            : null,
-                        boxShadow: isActive
-                            ? [
-                                BoxShadow(
-                                  color: (_isError ? AppColors.error : AppColors.primary).withValues(alpha: 0.4),
-                                  blurRadius: 8,
-                                )
-                              ]
-                            : null,
-                      ),
-                    );
-                  }),
-                ),
-              ).animate().fadeIn(delay: 400.ms),
-              const SizedBox(height: 16),
-              // Remaining attempts indicator
-              if (!isLocked && authState.attemptCount > 0)
-                Text(
-                  '$remainingAttempts attempt${remainingAttempts == 1 ? '' : 's'} remaining',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: remainingAttempts <= 2
-                        ? AppColors.error
-                        : (isDark ? Colors.white.withValues(alpha: 0.5) : theme.colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              const Spacer(),
-              // Number Pad
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 48),
-                child: Column(
-                  children: [
-                    for (var row in [[1, 2, 3], [4, 5, 6], [7, 8, 9]]) ...[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: row.map((n) => _buildKey(n, isLocked, isDark, theme)).toList(),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        const SizedBox(width: 72, height: 72),
-                        _buildKey(0, isLocked, isDark, theme),
-                        SizedBox(
-                          width: 72,
-                          height: 72,
-                          child: GestureDetector(
-                            onTap: isLocked ? null : _onDelete,
-                            child: Center(
-                              child: Icon(
-                                Icons.backspace_outlined,
-                                color: isLocked
-                                    ? (isDark ? Colors.white.withValues(alpha: 0.15) : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.25))
-                                    : (isDark ? Colors.white.withValues(alpha: 0.75) : theme.colorScheme.onSurfaceVariant),
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ).animate().fadeIn(delay: 500.ms).slideY(begin: 0.1),
-              const SizedBox(height: 20),
-              const Spacer(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusMessage(bool isLocked, AuthState authState, int remainingAttempts, bool isDark, ThemeData theme) {
-    if (isLocked) {
-      final lockedUntil = authState.lockUntil!;
-      final remaining = lockedUntil.difference(DateTime.now());
-      final formatted = _formatLockDuration(remaining);
-      return TweenAnimationBuilder<double>(
-        key: const ValueKey('locked'),
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(seconds: 1),
-        builder: (context, value, _) {
-          return Opacity(
-            opacity: value,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.lock_clock, color: AppColors.error, size: 20),
-                const SizedBox(height: 6),
-                Text(
-                  'Too many attempts',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    color: AppColors.error,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Try again in $formatted',
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: AppColors.error.withValues(alpha: 0.8),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      );
+    final String message;
+    if (locked) {
+      message = 'Too many attempts. Try again in ${_format(auth.lockRemaining)}';
+    } else if (_isError) {
+      final left = auth.remainingAttempts;
+      message = 'Wrong PIN. $left ${left == 1 ? 'try' : 'tries'} left';
+    } else {
+      message = widget.reason ?? 'Enter your PIN to continue';
     }
-    return Text(
-      _isError ? 'Incorrect PIN. Try again.' : 'Enter your PIN to continue',
-      style: GoogleFonts.inter(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: _isError
-            ? AppColors.error
-            : (isDark ? Colors.white.withValues(alpha: 0.6) : theme.colorScheme.onSurfaceVariant),
-      ),
-    ).animate().fadeIn(delay: 300.ms);
-  }
 
-  Widget _buildKey(int number, bool isLocked, bool isDark, ThemeData theme) {
-    return GestureDetector(
-      onTap: isLocked ? null : () => _onNumberTap(number),
-      child: Container(
-        width: 72,
-        height: 72,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isDark
-              ? (isLocked ? Colors.white.withValues(alpha: 0.02) : Colors.white.withValues(alpha: 0.07))
-              : (isLocked ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35) : theme.colorScheme.surface),
-          border: Border.all(
-            color: isDark
-                ? (isLocked ? Colors.white.withValues(alpha: 0.04) : Colors.white.withValues(alpha: 0.12))
-                : (isLocked ? theme.colorScheme.outline.withValues(alpha: 0.15) : theme.colorScheme.outline.withValues(alpha: 0.25)),
-            width: 1,
-          ),
-          boxShadow: !isDark && !isLocked
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Center(
-          child: Text(
-            number.toString(),
-            style: GoogleFonts.inter(
-              fontSize: 28,
-              fontWeight: FontWeight.w500,
-              color: isDark
-                  ? (isLocked ? Colors.white.withValues(alpha: 0.15) : Colors.white)
-                  : (isLocked ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3) : theme.colorScheme.onSurface),
-            ),
-          ),
-        ),
-      ),
+    return PinPadLayout(
+      icon: Icons.lock_outline_rounded,
+      title: _isConfirmation ? 'Confirm it is you' : 'Me++',
+      message: message,
+      isError: _isError || locked,
+      enabled: !locked,
+      onCompleted: _verify,
+      onBack: _isConfirmation ? () => Navigator.of(context).pop(false) : null,
+      onBiometric: widget.allowBiometric && auth.biometricEnabled && auth.biometricAvailable && !locked
+          ? _tryBiometrics
+          : null,
+      footer: TextButton(onPressed: _forgotPin, child: const Text('Forgot PIN?')),
     );
   }
+}
+
+/// Asks for the PIN before a sensitive action. True when there is no PIN.
+Future<bool> confirmIdentity(
+  BuildContext context,
+  WidgetRef ref, {
+  required String reason,
+  bool allowBiometric = true,
+}) async {
+  final auth = ref.read(authProvider);
+  if (!auth.isLoading && !auth.isPinSet) return true;
+  final result = await Navigator.of(context).push<bool>(MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (ctx) => LockScreen(
+      reason: reason,
+      allowBiometric: allowBiometric,
+      onVerified: () => Navigator.of(ctx).pop(true),
+    ),
+  ));
+  return result ?? false;
+}
+
+class _RecoveryDialog extends ConsumerStatefulWidget {
+  const _RecoveryDialog();
+
+  @override
+  ConsumerState<_RecoveryDialog> createState() => _RecoveryDialogState();
+}
+
+class _RecoveryDialogState extends ConsumerState<_RecoveryDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final ok = await ref.read(authProvider.notifier).recoverWithCode(_controller.text);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() => _error =
+          ref.read(authProvider).isLocked ? 'Too many attempts. Wait and try again.' : 'That code is not right.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Enter recovery code'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('This removes the PIN. You can set a new one in Settings.'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(labelText: 'XXXX-XXXX-XXXX', errorText: _error),
+              onSubmitted: (_) => _submit(),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: _submit, child: const Text('Remove PIN')),
+        ],
+      );
 }

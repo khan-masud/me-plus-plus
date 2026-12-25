@@ -8,7 +8,7 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/providers/undo_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/notes_provider.dart';
 import 'note_editor_screen.dart';
@@ -127,8 +127,7 @@ class NotesScreen extends ConsumerWidget {
             Expanded(
               child: notesAsync.when(
                 data: (allNotes) {
-                  final hidden = ref.watch(hiddenItemsProvider);
-                  final notes = allNotes.where((n) => !hidden.contains('note_${n.id}')).toList();
+                  final notes = allNotes;
                   if (notes.isEmpty) return _emptyState(context);
 
                   final isGrid = ref.watch(noteViewModeProvider);
@@ -242,57 +241,15 @@ class NotesScreen extends ConsumerWidget {
     );
   }
 
-  void _deleteNote(BuildContext context, WidgetRef ref, Note note) {
-    final itemKey = 'note_${note.id}';
-    final db = ref.read(databaseProvider);
-    final hiddenNotifier = ref.read(hiddenItemsProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
-    
-    // Hide immediately
-    hiddenNotifier.update((state) => {...state, itemKey});
-    
-    messenger.clearSnackBars();
-    
-    bool undone = false;
-    // Schedule actual deletion
-    final timer = Timer(const Duration(seconds: 3), () async {
-      if (!undone) {
-        await db.deleteNote(note.id);
-        hiddenNotifier.update((state) {
-          final s = {...state};
-          s.remove(itemKey);
-          return s;
-        });
-        // Log activity
-        ref.read(activityLogProvider.notifier).log(
-          type: 'delete',
-          entityType: 'note',
-          entityTitle: note.title,
-        );
-      }
-      messenger.hideCurrentSnackBar();
-    });
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Note deleted'),
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'UNDO',
-          onPressed: () {
-            undone = true;
-            timer.cancel();
-            messenger.hideCurrentSnackBar();
-            hiddenNotifier.update((state) {
-              final s = {...state};
-              s.remove(itemKey);
-              return s;
-            });
-          },
-        ),
-      ),
-    );
-  }
+  void _deleteNote(BuildContext context, WidgetRef ref, Note note) => deleteWithUndo(
+        context,
+        ref,
+        type: 'note',
+        id: note.id,
+        title: note.title,
+        message: 'Note deleted',
+        delete: (db) => db.deleteNote(note.id),
+      );
 
   Widget _emptyState(BuildContext context) {
     final theme = Theme.of(context);

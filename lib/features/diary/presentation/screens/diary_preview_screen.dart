@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../data/diary_provider.dart';
 import 'diary_editor_screen.dart';
 
@@ -234,28 +235,31 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
     );
   }
 
-  void _confirmDelete(BuildContext context, WidgetRef ref) {
-    showDialog(
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Diary Entry?'),
-        content: const Text('Are you sure you want to permanently delete this diary entry?'),
+        title: const Text('Delete diary entry?'),
+        content: const Text('It stays in Trash for 30 days.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () async {
-              await ref.read(databaseProvider).deleteDiaryEntry(_entry.id);
-              ref.invalidate(diaryEntriesProvider);
-              ref.invalidate(diaryStreakProvider);
-              ref.invalidate(diaryStatsProvider);
-              if (ctx.mounted) Navigator.pop(ctx);
-              if (context.mounted) Navigator.pop(context);
-            },
+            onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
         ],
       ),
     );
+    if (confirmed != true || !context.mounted) return;
+    deleteWithUndo(
+      context,
+      ref,
+      type: 'diary',
+      id: _entry.id,
+      message: 'Diary entry deleted',
+      delete: (db) => db.deleteDiaryEntry(_entry.id),
+    );
+    Navigator.pop(context);
   }
 }

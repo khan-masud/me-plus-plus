@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -8,7 +10,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
-import '../../data/diary_provider.dart';
+import '../../../../providers/auth_provider.dart';
+import '../../../auth/presentation/screens/pin_setup_screen.dart';
 
 class DiaryEditorScreen extends ConsumerStatefulWidget {
   final DiaryEntry? entry;
@@ -24,7 +27,7 @@ class DiaryEditorScreen extends ConsumerStatefulWidget {
   ConsumerState<DiaryEditorScreen> createState() => _DiaryEditorScreenState();
 }
 
-class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
+class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with WidgetsBindingObserver {
   late TextEditingController _titleCtrl;
   late TextEditingController _contentCtrl;
   late TextEditingController _locationCtrl;
@@ -37,13 +40,21 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
   bool _isLocked = false;
   bool _hasChanges = false;
   bool _isPreviewMode = false;
+  bool _didSave = false;
+  int? _entryId;
+  Timer? _autosave;
+  Future<void> _pendingSave = Future.value();
+  String _lastText = '';
+  late final AppDatabase _db = ref.read(databaseProvider);
 
   bool get isEditing => widget.entry != null;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final entry = widget.entry;
+    _entryId = entry?.id;
     _selectedDate = entry?.date ?? widget.initialDate ?? DateTime.now();
     _titleCtrl = TextEditingController(text: entry?.title ?? '');
     _contentCtrl = TextEditingController(text: entry?.content ?? '');
@@ -55,6 +66,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
     _contentFocus = FocusNode();
     _titleFocus = FocusNode();
 
+    _lastText = [_titleCtrl, _contentCtrl, _locationCtrl, _tagsCtrl].map((c) => c.text).join('\u0000');
     _titleCtrl.addListener(_onTextChanged);
     _contentCtrl.addListener(_onTextChanged);
     _locationCtrl.addListener(_onTextChanged);
@@ -62,12 +74,22 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
   }
 
   void _onTextChanged() {
-    _hasChanges = true;
-    setState(() {});
+    // Moving the cursor also notifies; only edits count as changes.
+    final text = [_titleCtrl, _contentCtrl, _locationCtrl, _tagsCtrl].map((c) => c.text).join('\u0000');
+    if (text == _lastText) return;
+    _lastText = text;
+    _change(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _persist();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autosave?.cancel();
     _titleCtrl.dispose();
     _contentCtrl.dispose();
     _locationCtrl.dispose();
@@ -84,71 +106,74 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
   }
 
   // ── Save Entry ──
-  Future<void> _save() async {
+  void _scheduleAutosave() {
+    _autosave?.cancel();
+    _autosave = Timer(const Duration(seconds: 2), _persist);
+  }
+
+  /// Writes the current text. Calls are queued, so a new entry is inserted
+  /// once and every later call updates that row.
+  Future<void> _persist() => _pendingSave = _pendingSave.then((_) => _write());
+
+  Future<void> _write() async {
+    _autosave?.cancel();
+    if (!_hasChanges) return;
     final title = _titleCtrl.text.trim();
     final content = _contentCtrl.text.trim();
+    if (content.isEmpty && title.isEmpty) return;
+    _hasChanges = false;
+
     final location = _locationCtrl.text.trim();
     final tags = _tagsCtrl.text.trim();
-
-    if (content.isEmpty && title.isEmpty) {
-      if (mounted) Navigator.pop(context);
-      return;
-    }
-
-    final db = ref.read(databaseProvider);
     final now = DateTime.now();
-    final dateNormalized = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
-    final count = _wordCount;
-
-    if (isEditing) {
-      await db.updateDiaryEntry(
-        DiaryEntriesCompanion(
-          id: Value(widget.entry!.id),
-          date: Value(dateNormalized),
-          title: Value(title.isEmpty ? null : title),
-          content: Value(content),
-          weather: const Value(null),
-          location: Value(location.isEmpty ? null : location),
-          tags: Value(tags.isEmpty ? null : tags),
-          isFavorite: Value(_isFavorite),
-          isLocked: Value(_isLocked),
-          wordCount: Value(count),
-          updatedAt: Value(now),
-        ),
-      );
-      ref.read(activityLogProvider.notifier).log(
-            type: 'update',
-            entityType: 'journal',
-            entityTitle: title.isNotEmpty ? title : 'Journal entry for ${DateFormat('MMM d').format(dateNormalized)}',
-          );
+    final entry = DiaryEntriesCompanion(
+      date: Value(DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day)),
+      title: Value(title.isEmpty ? null : title),
+      content: Value(content),
+      location: Value(location.isEmpty ? null : location),
+      tags: Value(tags.isEmpty ? null : tags),
+      isFavorite: Value(_isFavorite),
+      isLocked: Value(_isLocked),
+      wordCount: Value(_wordCount),
+      updatedAt: Value(now),
+    );
+    final id = _entryId;
+    if (id == null) {
+      _entryId = await _db.addDiaryEntry(entry.copyWith(createdAt: Value(now)));
     } else {
-      await db.addDiaryEntry(
-        DiaryEntriesCompanion(
-          date: Value(dateNormalized),
-          title: Value(title.isEmpty ? null : title),
-          content: Value(content),
-          weather: const Value(null),
-          location: Value(location.isEmpty ? null : location),
-          tags: Value(tags.isEmpty ? null : tags),
-          isFavorite: Value(_isFavorite),
-          isLocked: Value(_isLocked),
-          wordCount: Value(count),
-          createdAt: Value(now),
-          updatedAt: Value(now),
-        ),
-      );
-      ref.read(activityLogProvider.notifier).log(
-            type: 'add',
-            entityType: 'journal',
-            entityTitle: title.isNotEmpty ? title : 'Journal entry for ${DateFormat('MMM d').format(dateNormalized)}',
-          );
+      await _db.updateDiaryEntry(entry.copyWith(id: Value(id)));
     }
+    _didSave = true;
+  }
 
-    ref.invalidate(diaryEntriesProvider);
-    ref.invalidate(diaryStreakProvider);
-    ref.invalidate(diaryStatsProvider);
+  Future<void> _finish() async {
+    final log = ref.read(activityLogProvider.notifier);
+    final title = _titleCtrl.text.trim();
+    final fallback = 'Diary entry for ${DateFormat('MMM d').format(_selectedDate)}';
+    await _persist();
+    if (_didSave) {
+      log.log(
+        type: isEditing ? 'update' : 'add',
+        entityType: 'journal',
+        entityTitle: _isLocked || title.isEmpty ? fallback : title,
+      );
+    }
+  }
 
-    if (mounted) Navigator.pop(context);
+  Future<void> _toggleLock() async {
+    if (!_isLocked && !ref.read(authProvider).isPinSet) {
+      final created = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => const PinSetupScreen()),
+      );
+      if (created != true || !mounted) return;
+    }
+    _change(() => _isLocked = !_isLocked);
+  }
+
+  void _change(VoidCallback update) {
+    setState(update);
+    _hasChanges = true;
+    _scheduleAutosave();
   }
 
   // ── Markdown Formatting Helpers (Reused from Notes Engine) ──
@@ -332,9 +357,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
-        if (_hasChanges) {
-          _save();
-        }
+        if (didPop) _finish();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -359,7 +382,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
                 color: _isLocked ? AppColors.error : theme.colorScheme.onSurfaceVariant,
               ),
               tooltip: _isLocked ? 'Protected Entry' : 'Lock Entry',
-              onPressed: () => setState(() => _isLocked = !_isLocked),
+              onPressed: _toggleLock,
             ),
             // Favorite Bookmark
             IconButton(
@@ -368,13 +391,13 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
                 color: _isFavorite ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
               ),
               tooltip: 'Bookmark Entry',
-              onPressed: () => setState(() => _isFavorite = !_isFavorite),
+              onPressed: () => _change(() => _isFavorite = !_isFavorite),
             ),
             // Save Button
             IconButton(
               icon: const Icon(Icons.check_rounded, color: AppColors.primary, size: 26),
               tooltip: 'Save Diary Entry',
-              onPressed: _save,
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ],
         ),
@@ -401,7 +424,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> {
                             lastDate: DateTime(2100),
                           );
                           if (picked != null) {
-                            setState(() => _selectedDate = picked);
+                            _change(() => _selectedDate = picked);
                           }
                         },
                         child: Container(

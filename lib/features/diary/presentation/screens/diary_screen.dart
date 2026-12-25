@@ -6,6 +6,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
+import '../../data/diary_lock.dart';
 import '../../data/diary_provider.dart';
 import 'diary_editor_screen.dart';
 import 'diary_preview_screen.dart';
@@ -36,6 +38,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     final allTags = ref.watch(diaryAllTagsProvider);
     final activeTag = ref.watch(diaryTagFilterProvider);
     final favoriteOnly = ref.watch(diaryFavoriteOnlyProvider);
+    final unlocked = ref.watch(diaryUnlockedProvider);
 
     final totalCount = entriesAsync.valueOrNull?.length ?? 0;
     final streak = streakAsync.valueOrNull ?? 0;
@@ -172,7 +175,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            memory.title ?? memory.content,
+                            memory.isLocked && !unlocked ? memory.publicTitle : memory.title ?? memory.content,
                             style: AppTypography.labelMedium.copyWith(fontWeight: FontWeight.w700),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -238,6 +241,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                     final entry = entries[i];
                     return _ExecutiveJournalCard(
                       entry: entry,
+                      hidden: entry.isLocked && !unlocked,
                       onTap: () => _openReader(entry),
                       onEdit: () => _openEditor(entry: entry),
                       onToggleFavorite: () => ref.read(databaseProvider).toggleDiaryFavorite(entry.id, !entry.isFavorite),
@@ -261,14 +265,17 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     );
   }
 
-  void _openEditor({DiaryEntry? entry}) {
+  Future<void> _openEditor({DiaryEntry? entry}) async {
+    if (entry != null && !await confirmDiaryAccess(context, ref, entry)) return;
+    if (!mounted) return;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => DiaryEditorScreen(entry: entry)),
     );
   }
 
-  void _openReader(DiaryEntry entry) {
+  Future<void> _openReader(DiaryEntry entry) async {
+    if (!await confirmDiaryAccess(context, ref, entry) || !mounted) return;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => DiaryPreviewScreen(entry: entry)),
@@ -286,11 +293,15 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () {
-              ref.read(databaseProvider).deleteDiaryEntry(entry.id);
-              ref.invalidate(diaryEntriesProvider);
-              ref.invalidate(diaryStreakProvider);
-              ref.invalidate(diaryStatsProvider);
               Navigator.pop(ctx);
+              deleteWithUndo(
+                context,
+                ref,
+                type: 'diary',
+                id: entry.id,
+                message: 'Diary entry deleted',
+                delete: (db) => db.deleteDiaryEntry(entry.id),
+              );
             },
             child: const Text('Delete'),
           ),
@@ -465,6 +476,9 @@ class _TagPill extends StatelessWidget {
 
 class _ExecutiveJournalCard extends StatelessWidget {
   final DiaryEntry entry;
+
+  /// Shows only that a locked entry exists.
+  final bool hidden;
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -472,6 +486,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
 
   const _ExecutiveJournalCard({
     required this.entry,
+    required this.hidden,
     required this.onTap,
     required this.onEdit,
     required this.onDelete,
@@ -562,7 +577,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                       // Header: Location + Word Count + Bookmark
                       Row(
                         children: [
-                          if (entry.location != null && entry.location!.isNotEmpty) ...[
+                          if (!hidden && entry.location != null && entry.location!.isNotEmpty) ...[
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
@@ -607,7 +622,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
 
                       // Title
                       Text(
-                        entry.title != null && entry.title!.isNotEmpty ? entry.title! : 'Diary Entry',
+                        hidden ? entry.publicTitle : entry.title != null && entry.title!.isNotEmpty ? entry.title! : 'Diary entry',
                         style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.w700),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -616,7 +631,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
 
                       // Content Preview
                       Text(
-                        _stripMarkdown(entry.content),
+                        hidden ? 'Enter your PIN to read it' : _stripMarkdown(entry.content),
                         style: AppTypography.bodySmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           height: 1.35,
@@ -627,7 +642,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                       ),
 
                       // Tags
-                      if (entry.tags != null && entry.tags!.isNotEmpty) ...[
+                      if (!hidden && entry.tags != null && entry.tags!.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 4,

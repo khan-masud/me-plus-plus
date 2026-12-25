@@ -14,6 +14,7 @@ import '../../../todo/presentation/screens/todo_screen.dart' show AddEditTodoShe
 import '../../../money/presentation/widgets/add_transaction_sheet.dart';
 import '../../../money/presentation/screens/debts_screen.dart' show showAddEditDebtModal;
 import '../../../money/presentation/widgets/debt_share_reminder_sheet.dart';
+import '../../../diary/data/diary_lock.dart';
 import '../../../diary/presentation/screens/diary_editor_screen.dart';
 import '../../../diary/presentation/screens/diary_preview_screen.dart';
 
@@ -970,7 +971,7 @@ class _InteractiveEventTile extends ConsumerWidget {
     } else if (type == 'diary' && id != null) {
       final db = ref.read(databaseProvider);
       final entry = await (db.select(db.diaryEntries)..where((d) => d.id.equals(id))).getSingleOrNull();
-      if (entry != null && context.mounted) {
+      if (entry != null && context.mounted && await confirmDiaryAccess(context, ref, entry) && context.mounted) {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => DiaryPreviewScreen(entry: entry)),

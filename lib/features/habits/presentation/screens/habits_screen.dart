@@ -11,7 +11,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../providers/notification_preferences_provider.dart';
-import '../../../../core/providers/undo_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/habits_provider.dart';
 import 'package:flutter/services.dart';
@@ -32,8 +32,7 @@ class HabitsScreen extends ConsumerWidget {
       ),
       body: habitsAsync.when(
         data: (allHabits) {
-          final hidden = ref.watch(hiddenItemsProvider);
-          final habits = allHabits.where((h) => !hidden.contains('habit_${h.id}')).toList();
+          final habits = allHabits;
           if (habits.isEmpty) return _emptyState(context);
           return completionsAsync.when(
             data: (completions) {
@@ -109,55 +108,15 @@ class HabitsScreen extends ConsumerWidget {
                               // Invalidate streak
                               ref.invalidate(habitStreakProvider(habit.id));
                             },
-                            onDelete: () {
-                              final itemKey = 'habit_${habit.id}';
-                              final db = ref.read(databaseProvider);
-                              final notif = ref.read(notificationServiceProvider);
-                              final hiddenNotifier = ref.read(hiddenItemsProvider.notifier);
-                              final messenger = ScaffoldMessenger.of(context);
-                              
-                              hiddenNotifier.update((state) => {...state, itemKey});
-                              messenger.clearSnackBars();
-                              
-                              bool undone = false;
-                              final timer = Timer(const Duration(seconds: 5), () async {
-                                if (!undone) {
-                                  await notif.cancelHabitReminders(habit.id);
-                                  await db.deleteHabit(habit.id);
-                                  hiddenNotifier.update((state) {
-                                    final s = {...state};
-                                    s.remove(itemKey);
-                                    return s;
-                                  });
-                                  ref.read(activityLogProvider.notifier).log(
-                                    entityType: 'habit',
-                                    entityTitle: habit.title,
-                                    action: 'deleted',
-                                  );
-                                }
-                                messenger.hideCurrentSnackBar();
-                              });
-                              
-                              messenger.showSnackBar(
-                                SnackBar(
-                                  content: const Text('Habit deleted'),
-                                  duration: const Duration(seconds: 5),
-                                  action: SnackBarAction(
-                                    label: 'UNDO',
-                                    onPressed: () {
-                                      undone = true;
-                                      timer.cancel();
-                                      messenger.hideCurrentSnackBar();
-                                      hiddenNotifier.update((state) {
-                                        final s = {...state};
-                                        s.remove(itemKey);
-                                        return s;
-                                      });
-                                    },
-                                  ),
-                                ),
-                              );
-                            },
+                            onDelete: () => deleteWithUndo(
+        context,
+        ref,
+        type: 'habit',
+        id: habit.id,
+        title: habit.title,
+        message: 'Habit deleted',
+        delete: (db) => db.deleteHabit(habit.id),
+      ),
                             onEdit: () => _showAddHabitSheet(context, ref, habit: habit),
                           ).animate().fadeIn(delay: (80 * i).ms, duration: 300.ms);
                         },

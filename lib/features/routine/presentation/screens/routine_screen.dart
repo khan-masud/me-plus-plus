@@ -9,7 +9,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../providers/notification_preferences_provider.dart';
-import '../../../../core/providers/undo_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/routine_provider.dart';
 import 'routine_timer_dialog.dart';
@@ -426,8 +426,7 @@ class _RoutineSection extends ConsumerWidget {
 
               return completionsAsync.when(
                 data: (completions) {
-                  final hidden = ref.watch(hiddenItemsProvider);
-                  final visibleItems = items.where((i) => !hidden.contains('routine_item_${i.id}')).toList();
+                  final visibleItems = items;
                   final completedIds = completions.map((c) => c.routineItemId).toSet();
                   final completed = visibleItems.where((i) => completedIds.contains(i.id)).length;
                   final total = visibleItems.length;
@@ -1854,8 +1853,7 @@ class _ManageRoutinesScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Manage Routines')),
       body: routinesAsync.when(
         data: (allRoutines) {
-          final hidden = ref.watch(hiddenItemsProvider);
-          final routines = allRoutines.where((r) => !hidden.contains('routine_${r.id}')).toList();
+          final routines = allRoutines;
 
           if (routines.isEmpty) {
             return Center(
@@ -1913,55 +1911,15 @@ class _ManageRoutinesScreen extends ConsumerWidget {
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                      onPressed: () {
-                        final itemKey = 'routine_${r.id}';
-                        final db = ref.read(databaseProvider);
-                        final hiddenNotifier = ref.read(hiddenItemsProvider.notifier);
-                        final notif = ref.read(notificationServiceProvider);
-                        final messenger = ScaffoldMessenger.of(context);
-
-                        hiddenNotifier.update((state) => {...state, itemKey});
-                        messenger.clearSnackBars();
-
-                        bool undone = false;
-                        final timer = Timer(const Duration(seconds: 3), () async {
-                          if (!undone) {
-                            await notif.cancelRoutineReminders(r.id);
-                            await db.deleteRoutine(r.id);
-                            hiddenNotifier.update((state) {
-                              final s = {...state};
-                              s.remove(itemKey);
-                              return s;
-                            });
-                            ref.read(activityLogProvider.notifier).log(
-                              type: 'delete',
-                              entityType: 'routine',
-                              entityTitle: r.title,
-                            );
-                          }
-                          messenger.hideCurrentSnackBar();
-                        });
-
-                        messenger.showSnackBar(
-                          SnackBar(
-                            content: Text('Routine "${r.title}" deleted'),
-                            duration: const Duration(seconds: 3),
-                            action: SnackBarAction(
-                              label: 'UNDO',
-                              onPressed: () {
-                                undone = true;
-                                timer.cancel();
-                                messenger.hideCurrentSnackBar();
-                                hiddenNotifier.update((state) {
-                                  final s = {...state};
-                                  s.remove(itemKey);
-                                  return s;
-                                });
-                              },
-                            ),
-                          ),
-                        );
-                      },
+                      onPressed: () => deleteWithUndo(
+        context,
+        ref,
+        type: 'routine',
+        id: r.id,
+        title: r.title,
+        message: 'Routine "${r.title}" deleted',
+        delete: (db) => db.deleteRoutine(r.id),
+      ),
                     ),
                   ],
                 ),

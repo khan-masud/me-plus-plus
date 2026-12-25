@@ -68,15 +68,43 @@ void main() async {
     );
   }
 
-  runApp(
-    ProviderScope(
-      child: _AppWithStartupTasks(),
-    ),
-  );
+  runApp(const AppRestart(child: _AppWithStartupTasks()));
+}
+
+/// Owns the provider scope, so that a restored backup can start the app over
+/// with fresh state instead of patching every provider.
+class AppRestart extends StatefulWidget {
+  const AppRestart({super.key, required this.child});
+
+  final Widget child;
+
+  static void restart(BuildContext context) => context.findAncestorStateOfType<_AppRestartState>()?._restart();
+
+  @override
+  State<AppRestart> createState() => _AppRestartState();
+}
+
+class _AppRestartState extends State<AppRestart> {
+  bool _visible = true;
+
+  void _restart() {
+    // One empty frame in between: the navigator has a global key, which would
+    // otherwise carry its old routes into the new tree.
+    setState(() => _visible = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _visible = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _visible ? ProviderScope(child: widget.child) : const ColoredBox(color: Colors.black);
 }
 
 /// Wrapper widget to run startup tasks that need provider access
 class _AppWithStartupTasks extends ConsumerStatefulWidget {
+  const _AppWithStartupTasks();
+
   @override
   ConsumerState<_AppWithStartupTasks> createState() => _AppWithStartupTasksState();
 }

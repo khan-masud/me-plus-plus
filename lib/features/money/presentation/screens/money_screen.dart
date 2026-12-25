@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/providers/undo_provider.dart';
-import '../../../../core/providers/activity_log_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../data/money_provider.dart';
 import '../../data/recurring_transaction_service.dart';
 import 'debts_screen.dart';
@@ -480,8 +478,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                   // ── Transaction List ──
                   filteredTxAsync.when(
                     data: (allTxList) {
-                      final hidden = ref.watch(hiddenItemsProvider);
-                      final txList = allTxList.where((t) => !hidden.contains('tx_${t.id}')).toList();
+                      final txList = allTxList;
 
                       if (txList.isEmpty) {
                         return SliverFillRemaining(
@@ -521,53 +518,15 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                                   ...group.value.map((tx) {
                                     return _TransactionTile(
                                       transaction: tx,
-                                      onDelete: () {
-                                        final itemKey = 'tx_${tx.id}';
-                                        final db = ref.read(databaseProvider);
-                                        final hiddenNotifier = ref.read(hiddenItemsProvider.notifier);
-                                        final messenger = ScaffoldMessenger.of(context);
-
-                                        hiddenNotifier.update((state) => {...state, itemKey});
-                                        messenger.clearSnackBars();
-
-                                        bool undone = false;
-                                        final timer = Timer(const Duration(seconds: 3), () async {
-                                          if (!undone) {
-                                            await db.deleteTransaction(tx.id);
-                                            hiddenNotifier.update((state) {
-                                              final s = {...state};
-                                              s.remove(itemKey);
-                                              return s;
-                                            });
-                                            ref.read(activityLogProvider.notifier).log(
-                                              type: 'delete',
-                                              entityType: 'transaction',
-                                              entityTitle: tx.title,
-                                            );
-                                          }
-                                          messenger.hideCurrentSnackBar();
-                                        });
-
-                                        messenger.showSnackBar(
-                                          SnackBar(
-                                            content: const Text('Transaction deleted'),
-                                            duration: const Duration(seconds: 3),
-                                            action: SnackBarAction(
-                                              label: 'UNDO',
-                                              onPressed: () {
-                                                undone = true;
-                                                timer.cancel();
-                                                messenger.hideCurrentSnackBar();
-                                                hiddenNotifier.update((state) {
-                                                  final s = {...state};
-                                                  s.remove(itemKey);
-                                                  return s;
-                                                });
-                                              },
-                                            ),
-                                          ),
-                                        );
-                                      },
+                                      onDelete: () => deleteWithUndo(
+        context,
+        ref,
+        type: 'transaction',
+        id: tx.id,
+        title: tx.title,
+        message: 'Transaction deleted',
+        delete: (db) => db.deleteTransaction(tx.id),
+      ),
                                       onEdit: () => _showAddEditSheet(context, ref, transaction: tx),
                                     );
                                   }),
