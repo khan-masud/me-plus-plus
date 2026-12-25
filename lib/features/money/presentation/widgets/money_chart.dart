@@ -112,8 +112,10 @@ class MoneyChart extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       SizedBox(
-                        width: 44,
+                        width: 48,
                         child: Text(
+                          maxLines: 1,
+                          softWrap: false,
                           '$percent%',
                           textAlign: TextAlign.right,
                           style: TextStyle(

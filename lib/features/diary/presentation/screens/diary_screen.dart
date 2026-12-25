@@ -1,3 +1,4 @@
+import '../../data/mood.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -314,6 +315,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
 
   void _showStatsModal(BuildContext context, WidgetRef ref) async {
     final stats = await ref.read(databaseProvider).getDiaryStats();
+    final moods = stats['moods'] as Map<int, int>;
     if (!context.mounted) return;
 
     showModalBottomSheet(
@@ -344,6 +346,26 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                 _StatTile(title: tr('Active Streak'), value: tr('{0} Days', [stats['streak']]), icon: Icons.bolt_rounded, color: AppColors.orange),
               ],
             ),
+            if (moods.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Text(tr('Mood, last 30 days'), style: AppTypography.labelLarge),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final m in Mood.values)
+                    MergeSemantics(
+                      child: Column(
+                        children: [
+                          Icon(m.icon, color: m.color, size: 26),
+                          Text('${moods[m.value] ?? 0}', style: AppTypography.labelLarge),
+                          Text(m.label, style: AppTypography.labelSmall),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -602,6 +624,11 @@ class _ExecutiveJournalCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                           ],
+                          if (!hidden)
+                            if (Mood.of(entry.mood) case final mood?) ...[
+                              Icon(mood.icon, size: 16, color: mood.color, semanticLabel: mood.label),
+                              const SizedBox(width: 6),
+                            ],
                           Text(
                             tr('{0} words', [entry.wordCount]),
                             style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),

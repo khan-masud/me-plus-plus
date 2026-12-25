@@ -90,4 +90,20 @@ void main() {
     expect(find.text('Confirm it is you'), findsOneWidget);
     await close(tester);
   });
+
+  testWidgets('the mood is saved, and can be taken back', (tester) async {
+    await open(tester, const DiaryEditorScreen());
+    await tester.enterText(find.byType(TextField).last, 'A long walk');
+    await tester.tap(find.byTooltip('Great'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final entry = (await db.select(db.diaryEntries).get()).single;
+    expect(entry.mood, 5);
+
+    await open(tester, DiaryEditorScreen(entry: entry));
+    await tester.tap(find.byTooltip('Great'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect((await db.select(db.diaryEntries).get()).single.mood, isNull);
+  });
 }

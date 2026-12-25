@@ -1,3 +1,4 @@
+import '../../data/mood.dart';
 import 'dart:async';
 
 import 'package:drift/drift.dart' hide Column;
@@ -39,6 +40,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
   late DateTime _selectedDate;
   bool _isFavorite = false;
   bool _isLocked = false;
+  Mood? _mood;
   bool _hasChanges = false;
   bool _isPreviewMode = false;
   bool _didSave = false;
@@ -63,6 +65,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
     _tagsCtrl = TextEditingController(text: entry?.tags ?? '');
     _isFavorite = entry?.isFavorite ?? false;
     _isLocked = entry?.isLocked ?? false;
+    _mood = Mood.of(entry?.mood);
 
     _contentFocus = FocusNode();
     _titleFocus = FocusNode();
@@ -135,6 +138,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
       tags: Value(tags.isEmpty ? null : tags),
       isFavorite: Value(_isFavorite),
       isLocked: Value(_isLocked),
+      mood: Value(_mood?.value),
       wordCount: Value(_wordCount),
       updatedAt: Value(now),
     );
@@ -472,7 +476,8 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  MoodPicker(mood: _mood, onChanged: (m) => _change(() => _mood = m)),
+                  const SizedBox(height: 4),
 
                   // Location & Tags Inputs Row
                   Row(

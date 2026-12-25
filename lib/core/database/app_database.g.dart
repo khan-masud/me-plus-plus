@@ -10482,6 +10482,15 @@ class $DiaryEntriesTable extends DiaryEntries
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _moodMeta = const VerificationMeta('mood');
+  @override
+  late final GeneratedColumn<int> mood = GeneratedColumn<int>(
+    'mood',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _weatherMeta = const VerificationMeta(
     'weather',
   );
@@ -10594,6 +10603,7 @@ class $DiaryEntriesTable extends DiaryEntries
     date,
     title,
     content,
+    mood,
     weather,
     location,
     tags,
@@ -10640,6 +10650,12 @@ class $DiaryEntriesTable extends DiaryEntries
       );
     } else if (isInserting) {
       context.missing(_contentMeta);
+    }
+    if (data.containsKey('mood')) {
+      context.handle(
+        _moodMeta,
+        mood.isAcceptableOrUnknown(data['mood']!, _moodMeta),
+      );
     }
     if (data.containsKey('weather')) {
       context.handle(
@@ -10730,6 +10746,10 @@ class $DiaryEntriesTable extends DiaryEntries
             DriftSqlType.string,
             data['${effectivePrefix}content'],
           )!,
+      mood: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mood'],
+      ),
       weather: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}weather'],
@@ -10785,6 +10805,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
   final DateTime date;
   final String? title;
   final String content;
+  final int? mood;
   final String? weather;
   final String? location;
   final String? tags;
@@ -10799,6 +10820,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
     required this.date,
     this.title,
     required this.content,
+    this.mood,
     this.weather,
     this.location,
     this.tags,
@@ -10818,6 +10840,9 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
       map['title'] = Variable<String>(title);
     }
     map['content'] = Variable<String>(content);
+    if (!nullToAbsent || mood != null) {
+      map['mood'] = Variable<int>(mood);
+    }
     if (!nullToAbsent || weather != null) {
       map['weather'] = Variable<String>(weather);
     }
@@ -10845,6 +10870,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
       title:
           title == null && nullToAbsent ? const Value.absent() : Value(title),
       content: Value(content),
+      mood: mood == null && nullToAbsent ? const Value.absent() : Value(mood),
       weather:
           weather == null && nullToAbsent
               ? const Value.absent()
@@ -10876,6 +10902,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
       date: serializer.fromJson<DateTime>(json['date']),
       title: serializer.fromJson<String?>(json['title']),
       content: serializer.fromJson<String>(json['content']),
+      mood: serializer.fromJson<int?>(json['mood']),
       weather: serializer.fromJson<String?>(json['weather']),
       location: serializer.fromJson<String?>(json['location']),
       tags: serializer.fromJson<String?>(json['tags']),
@@ -10895,6 +10922,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
       'date': serializer.toJson<DateTime>(date),
       'title': serializer.toJson<String?>(title),
       'content': serializer.toJson<String>(content),
+      'mood': serializer.toJson<int?>(mood),
       'weather': serializer.toJson<String?>(weather),
       'location': serializer.toJson<String?>(location),
       'tags': serializer.toJson<String?>(tags),
@@ -10912,6 +10940,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
     DateTime? date,
     Value<String?> title = const Value.absent(),
     String? content,
+    Value<int?> mood = const Value.absent(),
     Value<String?> weather = const Value.absent(),
     Value<String?> location = const Value.absent(),
     Value<String?> tags = const Value.absent(),
@@ -10926,6 +10955,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
     date: date ?? this.date,
     title: title.present ? title.value : this.title,
     content: content ?? this.content,
+    mood: mood.present ? mood.value : this.mood,
     weather: weather.present ? weather.value : this.weather,
     location: location.present ? location.value : this.location,
     tags: tags.present ? tags.value : this.tags,
@@ -10942,6 +10972,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
       date: data.date.present ? data.date.value : this.date,
       title: data.title.present ? data.title.value : this.title,
       content: data.content.present ? data.content.value : this.content,
+      mood: data.mood.present ? data.mood.value : this.mood,
       weather: data.weather.present ? data.weather.value : this.weather,
       location: data.location.present ? data.location.value : this.location,
       tags: data.tags.present ? data.tags.value : this.tags,
@@ -10965,6 +10996,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
           ..write('date: $date, ')
           ..write('title: $title, ')
           ..write('content: $content, ')
+          ..write('mood: $mood, ')
           ..write('weather: $weather, ')
           ..write('location: $location, ')
           ..write('tags: $tags, ')
@@ -10984,6 +11016,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
     date,
     title,
     content,
+    mood,
     weather,
     location,
     tags,
@@ -11002,6 +11035,7 @@ class DiaryEntry extends DataClass implements Insertable<DiaryEntry> {
           other.date == this.date &&
           other.title == this.title &&
           other.content == this.content &&
+          other.mood == this.mood &&
           other.weather == this.weather &&
           other.location == this.location &&
           other.tags == this.tags &&
@@ -11018,6 +11052,7 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
   final Value<DateTime> date;
   final Value<String?> title;
   final Value<String> content;
+  final Value<int?> mood;
   final Value<String?> weather;
   final Value<String?> location;
   final Value<String?> tags;
@@ -11032,6 +11067,7 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
     this.date = const Value.absent(),
     this.title = const Value.absent(),
     this.content = const Value.absent(),
+    this.mood = const Value.absent(),
     this.weather = const Value.absent(),
     this.location = const Value.absent(),
     this.tags = const Value.absent(),
@@ -11047,6 +11083,7 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
     required DateTime date,
     this.title = const Value.absent(),
     required String content,
+    this.mood = const Value.absent(),
     this.weather = const Value.absent(),
     this.location = const Value.absent(),
     this.tags = const Value.absent(),
@@ -11065,6 +11102,7 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
     Expression<DateTime>? date,
     Expression<String>? title,
     Expression<String>? content,
+    Expression<int>? mood,
     Expression<String>? weather,
     Expression<String>? location,
     Expression<String>? tags,
@@ -11080,6 +11118,7 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
       if (date != null) 'date': date,
       if (title != null) 'title': title,
       if (content != null) 'content': content,
+      if (mood != null) 'mood': mood,
       if (weather != null) 'weather': weather,
       if (location != null) 'location': location,
       if (tags != null) 'tags': tags,
@@ -11097,6 +11136,7 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
     Value<DateTime>? date,
     Value<String?>? title,
     Value<String>? content,
+    Value<int?>? mood,
     Value<String?>? weather,
     Value<String?>? location,
     Value<String?>? tags,
@@ -11112,6 +11152,7 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
       date: date ?? this.date,
       title: title ?? this.title,
       content: content ?? this.content,
+      mood: mood ?? this.mood,
       weather: weather ?? this.weather,
       location: location ?? this.location,
       tags: tags ?? this.tags,
@@ -11138,6 +11179,9 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
     }
     if (content.present) {
       map['content'] = Variable<String>(content.value);
+    }
+    if (mood.present) {
+      map['mood'] = Variable<int>(mood.value);
     }
     if (weather.present) {
       map['weather'] = Variable<String>(weather.value);
@@ -11176,6 +11220,7 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
           ..write('date: $date, ')
           ..write('title: $title, ')
           ..write('content: $content, ')
+          ..write('mood: $mood, ')
           ..write('weather: $weather, ')
           ..write('location: $location, ')
           ..write('tags: $tags, ')
@@ -20617,6 +20662,7 @@ typedef $$DiaryEntriesTableCreateCompanionBuilder =
       required DateTime date,
       Value<String?> title,
       required String content,
+      Value<int?> mood,
       Value<String?> weather,
       Value<String?> location,
       Value<String?> tags,
@@ -20633,6 +20679,7 @@ typedef $$DiaryEntriesTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<String?> title,
       Value<String> content,
+      Value<int?> mood,
       Value<String?> weather,
       Value<String?> location,
       Value<String?> tags,
@@ -20670,6 +20717,11 @@ class $$DiaryEntriesTableFilterComposer
 
   ColumnFilters<String> get content => $composableBuilder(
     column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mood => $composableBuilder(
+    column: $table.mood,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20748,6 +20800,11 @@ class $$DiaryEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get mood => $composableBuilder(
+    column: $table.mood,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get weather => $composableBuilder(
     column: $table.weather,
     builder: (column) => ColumnOrderings(column),
@@ -20814,6 +20871,9 @@ class $$DiaryEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get content =>
       $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<int> get mood =>
+      $composableBuilder(column: $table.mood, builder: (column) => column);
 
   GeneratedColumn<String> get weather =>
       $composableBuilder(column: $table.weather, builder: (column) => column);
@@ -20883,6 +20943,7 @@ class $$DiaryEntriesTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<String?> title = const Value.absent(),
                 Value<String> content = const Value.absent(),
+                Value<int?> mood = const Value.absent(),
                 Value<String?> weather = const Value.absent(),
                 Value<String?> location = const Value.absent(),
                 Value<String?> tags = const Value.absent(),
@@ -20897,6 +20958,7 @@ class $$DiaryEntriesTableTableManager
                 date: date,
                 title: title,
                 content: content,
+                mood: mood,
                 weather: weather,
                 location: location,
                 tags: tags,
@@ -20913,6 +20975,7 @@ class $$DiaryEntriesTableTableManager
                 required DateTime date,
                 Value<String?> title = const Value.absent(),
                 required String content,
+                Value<int?> mood = const Value.absent(),
                 Value<String?> weather = const Value.absent(),
                 Value<String?> location = const Value.absent(),
                 Value<String?> tags = const Value.absent(),
@@ -20927,6 +20990,7 @@ class $$DiaryEntriesTableTableManager
                 date: date,
                 title: title,
                 content: content,
+                mood: mood,
                 weather: weather,
                 location: location,
                 tags: tags,

@@ -1,3 +1,4 @@
+import '../../data/mood.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -138,6 +139,15 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
                   ),
 
                   // Location
+                  if (Mood.of(_entry.mood) case final mood?)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(mood.icon, size: 16, color: mood.color),
+                        const SizedBox(width: 4),
+                        Text(mood.label, style: AppTypography.labelSmall),
+                      ],
+                    ),
                   if (_entry.location != null && _entry.location!.isNotEmpty)
                     Row(
                       mainAxisSize: MainAxisSize.min,

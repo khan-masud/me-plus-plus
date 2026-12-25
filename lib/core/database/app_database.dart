@@ -293,6 +293,7 @@ class DiaryEntries extends Table {
   DateTimeColumn get date => dateTime()(); // normalized entry date
   TextColumn get title => text().nullable()();
   TextColumn get content => text()();
+  IntColumn get mood => integer().nullable()(); // 1 (awful) to 5 (great)
   TextColumn get weather => text().nullable()(); // 'sunny', 'rainy', 'cloudy', 'clear_night'
   TextColumn get location => text().nullable()();
   TextColumn get tags => text().nullable()(); // comma-separated tags
@@ -321,7 +322,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forExecutor(super.e);
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -412,6 +413,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 19) {
         await m.createTable(diaryEntries);
+      }
+      if (from < 21 && from >= 19) {
+        await _addColumn(m, diaryEntries, diaryEntries.mood);
       }
       if (from < 20) {
         await m.createTable(recurringRules);
@@ -2327,7 +2331,14 @@ class AppDatabase extends _$AppDatabase {
       totalWords += e.wordCount;
     }
     final streak = await getDiaryStreak();
+    final monthAgo = addDays(startOfDay(DateTime.now()), -29);
+    final moods = <int, int>{};
+    for (final e in all) {
+      if (e.mood == null || e.date.isBefore(monthAgo)) continue;
+      moods[e.mood!] = (moods[e.mood!] ?? 0) + 1;
+    }
     return {
+      'moods': moods,
       'totalEntries': all.length,
       'totalWords': totalWords,
       'streak': streak,

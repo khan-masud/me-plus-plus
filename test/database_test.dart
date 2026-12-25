@@ -58,7 +58,7 @@ void main() {
   });
 
   group('upgrade', () {
-    for (final v in [4, 9, 12, 14, 19]) {
+    for (final v in [4, 9, 12, 14, 19, 20]) {
       test('from schema $v has every table and column', () async {
         final old = databaseFromFixture(v);
         for (final t in old.allTables) {

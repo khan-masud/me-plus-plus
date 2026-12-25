@@ -1177,4 +1177,9 @@ const bangla = <String, String>{
   'Added': 'যোগ',
   'Updated': 'বদল',
   'Deleted': 'মোছা',
+  'Awful': 'খুব খারাপ',
+  'Bad': 'খারাপ',
+  'Okay': 'চলনসই',
+  'Great': 'দারুণ',
+  'Mood, last 30 days': 'মন কেমন ছিল, গত 30 দিন',
 };
