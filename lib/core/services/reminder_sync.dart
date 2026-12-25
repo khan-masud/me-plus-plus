@@ -1,7 +1,9 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../providers/notification_preferences_provider.dart';
+import '../../providers/currency_provider.dart';
 import '../database/app_database.dart';
+import '../utils/money.dart';
 import 'notification_service.dart';
 import 'reminder_planner.dart';
 
@@ -29,11 +31,13 @@ Future<void> _sync(AppDatabase db) async {
 
 Future<ReminderInput> loadReminderInput(AppDatabase db, NotificationPreferencesState prefs, DateTime now) async {
   final store = await SharedPreferences.getInstance();
+  // This also runs without the app, for a tapped notification button.
+  await loadCurrency();
   return ReminderInput(
     now: now,
     prefs: prefs,
     userName: (store.getString('profile_name') ?? '').trim(),
-    currencySymbol: store.getString('currency_symbol') ?? '৳',
+    currencySymbol: currencySymbol,
     todos: await (db.select(db.todos)..where((t) => t.isCompleted.equals(false))).get(),
     routines: await db.getAllRoutines(),
     routineItems: await db.watchAllRoutineItems().first,

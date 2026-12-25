@@ -116,6 +116,11 @@ class GreetingHeader extends ConsumerWidget {
                   ),
                 ),
 
+                IconButton(
+                  tooltip: 'Search everything',
+                  icon: const Icon(Icons.search_rounded, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pushNamed('/search'),
+                ),
                 // User Avatar
                 Container(
                   width: 52,

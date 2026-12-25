@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/main_shell.dart';
 import 'core/services/usage_reports.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/search/search_screen.dart';
 import 'features/auth/presentation/screens/lock_screen.dart';
 import 'features/settings/presentation/screens/settings_screen.dart';
 import 'features/notes/presentation/screens/notes_screen.dart';
@@ -159,9 +161,10 @@ class _TODAppState extends ConsumerState<TODApp> with WidgetsBindingObserver {
       themeMode: themeMode,
       navigatorObservers: [_navigatorObserver],
       builder: _withLock,
-      home: const MainShell(),
+      home: needsOnboarding ? OnboardingScreen(onDone: () => setState(() {})) : const MainShell(),
       routes: {
         '/settings': (context) => const SettingsScreen(),
+        '/search': (context) => const SearchScreen(),
         '/notes': (context) => const NotesScreen(),
         '/links': (context) => const LinksScreen(),
         '/stopwatch': (context) => const StopwatchScreen(),

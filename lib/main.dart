@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/services/backup_service.dart';
+import 'core/services/home_widget.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/reminder_navigation.dart';
 import 'core/services/reminder_sync.dart';
@@ -14,6 +15,11 @@ import 'core/services/usage_reports.dart';
 import 'core/utils/recurrence.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
+import 'core/widgets/form_sheet.dart';
+import 'core/widgets/main_shell.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
+import 'providers/auth_provider.dart';
 import 'providers/currency_provider.dart';
 import 'providers/notification_preferences_provider.dart';
 import 'providers/profile_provider.dart';
@@ -26,7 +32,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await UsageReports.init();
-  await loadCurrency();
+  await _loadGlobals();
 
   if (!kIsWeb) {
     await NotificationService().init(onOpen: openReminderTarget);
@@ -35,6 +41,12 @@ void main() async {
   }
 
   runApp(const AppRestart(child: _AppWithStartupTasks()));
+}
+
+/// Settings that widgets and formatters read without a provider.
+Future<void> _loadGlobals() async {
+  await loadCurrency();
+  await loadOnboarding();
 }
 
 /// Owns the provider scope, so that a restored backup can start the app over
@@ -57,7 +69,8 @@ class _AppRestartState extends State<AppRestart> {
     // One empty frame in between: the navigator has a global key, which would
     // otherwise carry its old routes into the new tree.
     setState(() => _visible = false);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _loadGlobals();
       if (mounted) setState(() => _visible = true);
     });
   }
@@ -103,6 +116,7 @@ class _AppWithStartupTasksState extends ConsumerState<_AppWithStartupTasks> with
     }
     ref.listenManual(notificationPreferencesProvider, (_, __) => _queueSync());
     ref.listenManual(userProfileProvider.select((p) => p.name), (_, __) => _queueSync());
+    ref.listenManual(authProvider.select((a) => (a.isLoading, a.isPinSet)), (_, __) => _queueSync());
     WidgetsBinding.instance.addPostFrameCallback((_) => _startup(db));
   }
 
@@ -131,9 +145,22 @@ class _AppWithStartupTasksState extends ConsumerState<_AppWithStartupTasks> with
     if (kIsWeb) return;
     final target = await NotificationService().launchTarget();
     if (target != null) openReminderTarget(target);
-    await NotificationService().requestPermission();
+    await listenForWidgetTaps(_onWidgetTap);
+    // The welcome screen asks for it itself.
+    if (!needsOnboarding) await NotificationService().requestPermission();
     await _dailyJobs(db);
     _queueSync();
+  }
+
+  /// Like a tapped reminder, this waits behind the lock.
+  void _onWidgetTap(String action) {
+    final context = globalNavigatorKey.currentContext;
+    if (context == null || needsOnboarding) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    ref.read(shellTabProvider.notifier).state = 1;
+    if (action == 'add_task') {
+      showFormSheet<void>(context, AddEditTodoSheet(initialDueDate: startOfDay(DateTime.now())));
+    }
   }
 
   /// Work that has to happen once on every day the app is used.
@@ -155,7 +182,11 @@ class _AppWithStartupTasksState extends ConsumerState<_AppWithStartupTasks> with
     _debounce = Timer(const Duration(milliseconds: 500), () async {
       if (!mounted) return;
       try {
-        await syncReminders(ref.read(databaseProvider));
+        final db = ref.read(databaseProvider);
+        await syncReminders(db);
+        if (!mounted) return;
+        final auth = ref.read(authProvider);
+        await updateHomeWidget(db, private: auth.isLoading || auth.isPinSet);
       } catch (e, stack) {
         debugPrint('Reminder sync failed: $e\n$stack');
       }

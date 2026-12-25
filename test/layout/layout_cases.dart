@@ -21,6 +21,9 @@ import 'package:tod/features/money/presentation/widgets/add_transaction_sheet.da
 import 'package:tod/features/more/presentation/screens/more_screen.dart';
 import 'package:tod/features/notes/presentation/screens/note_editor_screen.dart';
 import 'package:tod/features/notes/presentation/screens/notes_screen.dart';
+import 'package:tod/features/onboarding/onboarding_screen.dart';
+import 'package:tod/features/search/search_screen.dart';
+import 'package:tod/features/settings/presentation/screens/trash_screen.dart';
 import 'package:tod/features/pomodoro/presentation/screens/pomodoro_screen.dart';
 import 'package:tod/features/routine/presentation/screens/routine_screen.dart';
 import 'package:tod/features/routine/presentation/widgets/routine_sheets.dart';
@@ -50,6 +53,9 @@ final Map<String, Widget Function()> _screens = {
   'note editor': () => const NoteEditorScreen(),
   'diary': () => const DiaryScreen(),
   'diary editor': () => const DiaryEditorScreen(),
+  'search': () => const SearchScreen(),
+  'onboarding': () => OnboardingScreen(onDone: () {}),
+  'trash': () => const TrashScreen(),
   'pomodoro': () => const PomodoroScreen(),
   'stopwatch': () => const StopwatchScreen(),
   'add transaction': () => _sheet(const AddTransactionSheet()),
@@ -118,6 +124,8 @@ Future<AppDatabase> _seed() async {
       title: 'Flutter documentation', url: 'https://docs.flutter.dev', createdAt: now));
   await db.addBirthday(BirthdaysCompanion.insert(
       personName: 'Karim', dateOfBirth: DateTime(1990, now.month, now.day), createdAt: now, updatedAt: now));
+  await db.deleteTodo(await db.addTodo(TodosCompanion.insert(
+      title: 'An old task that was deleted a while ago', createdAt: now, updatedAt: now)));
   return db;
 }
 

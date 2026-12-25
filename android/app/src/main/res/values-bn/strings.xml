@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">আজ</string>
+    <string name="widget_description">আজকের বাকি কাজ</string>
+    <string name="widget_add">নতুন কাজ</string>
+</resources>
