@@ -895,7 +895,7 @@ class _DebtTile extends ConsumerWidget {
             onPressed: () async {
               final db = ref.read(databaseProvider);
               if (debt.linkedToWallet) {
-                await db.settleDebtWithWallet(debt.id);
+                await db.settleDebt(debt.id);
               } else {
                 await db.settleDebt(debt.id);
               }
@@ -978,7 +978,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                   onPressed: () async {
                     final db = ref.read(databaseProvider);
                     if (debt.linkedToWallet) {
-                      await db.settleDebtWithWallet(debtId);
+                      await db.settleDebt(debtId);
                     } else {
                       await db.settleDebt(debtId);
                     }
@@ -996,7 +996,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                   onPressed: () async {
                     final db = ref.read(databaseProvider);
                     if (debt.linkedToWallet && debt.settlementTransactionId != null) {
-                      await db.unsettleDebtWithWallet(debtId);
+                      await db.unsettleDebt(debtId);
                     } else {
                       await db.unsettleDebt(debtId);
                     }

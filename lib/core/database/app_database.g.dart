@@ -153,6 +153,17 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _nextOccurrenceIdMeta = const VerificationMeta(
+    'nextOccurrenceId',
+  );
+  @override
+  late final GeneratedColumn<int> nextOccurrenceId = GeneratedColumn<int>(
+    'next_occurrence_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -189,6 +200,7 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
     sortOrder,
     isRecurring,
     recurringPattern,
+    nextOccurrenceId,
     createdAt,
     updatedAt,
   ];
@@ -287,6 +299,15 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
         ),
       );
     }
+    if (data.containsKey('next_occurrence_id')) {
+      context.handle(
+        _nextOccurrenceIdMeta,
+        nextOccurrenceId.isAcceptableOrUnknown(
+          data['next_occurrence_id']!,
+          _nextOccurrenceIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -367,6 +388,10 @@ class $TodosTable extends Todos with TableInfo<$TodosTable, Todo> {
         DriftSqlType.string,
         data['${effectivePrefix}recurring_pattern'],
       ),
+      nextOccurrenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}next_occurrence_id'],
+      ),
       createdAt:
           attachedDatabase.typeMapping.read(
             DriftSqlType.dateTime,
@@ -399,6 +424,7 @@ class Todo extends DataClass implements Insertable<Todo> {
   final int sortOrder;
   final bool isRecurring;
   final String? recurringPattern;
+  final int? nextOccurrenceId;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Todo({
@@ -414,6 +440,7 @@ class Todo extends DataClass implements Insertable<Todo> {
     required this.sortOrder,
     required this.isRecurring,
     this.recurringPattern,
+    this.nextOccurrenceId,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -441,6 +468,9 @@ class Todo extends DataClass implements Insertable<Todo> {
     map['is_recurring'] = Variable<bool>(isRecurring);
     if (!nullToAbsent || recurringPattern != null) {
       map['recurring_pattern'] = Variable<String>(recurringPattern);
+    }
+    if (!nullToAbsent || nextOccurrenceId != null) {
+      map['next_occurrence_id'] = Variable<int>(nextOccurrenceId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -476,6 +506,10 @@ class Todo extends DataClass implements Insertable<Todo> {
           recurringPattern == null && nullToAbsent
               ? const Value.absent()
               : Value(recurringPattern),
+      nextOccurrenceId:
+          nextOccurrenceId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(nextOccurrenceId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -499,6 +533,7 @@ class Todo extends DataClass implements Insertable<Todo> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       isRecurring: serializer.fromJson<bool>(json['isRecurring']),
       recurringPattern: serializer.fromJson<String?>(json['recurringPattern']),
+      nextOccurrenceId: serializer.fromJson<int?>(json['nextOccurrenceId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -519,6 +554,7 @@ class Todo extends DataClass implements Insertable<Todo> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'isRecurring': serializer.toJson<bool>(isRecurring),
       'recurringPattern': serializer.toJson<String?>(recurringPattern),
+      'nextOccurrenceId': serializer.toJson<int?>(nextOccurrenceId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -537,6 +573,7 @@ class Todo extends DataClass implements Insertable<Todo> {
     int? sortOrder,
     bool? isRecurring,
     Value<String?> recurringPattern = const Value.absent(),
+    Value<int?> nextOccurrenceId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Todo(
@@ -555,6 +592,10 @@ class Todo extends DataClass implements Insertable<Todo> {
         recurringPattern.present
             ? recurringPattern.value
             : this.recurringPattern,
+    nextOccurrenceId:
+        nextOccurrenceId.present
+            ? nextOccurrenceId.value
+            : this.nextOccurrenceId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -578,6 +619,10 @@ class Todo extends DataClass implements Insertable<Todo> {
           data.recurringPattern.present
               ? data.recurringPattern.value
               : this.recurringPattern,
+      nextOccurrenceId:
+          data.nextOccurrenceId.present
+              ? data.nextOccurrenceId.value
+              : this.nextOccurrenceId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -598,6 +643,7 @@ class Todo extends DataClass implements Insertable<Todo> {
           ..write('sortOrder: $sortOrder, ')
           ..write('isRecurring: $isRecurring, ')
           ..write('recurringPattern: $recurringPattern, ')
+          ..write('nextOccurrenceId: $nextOccurrenceId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -618,6 +664,7 @@ class Todo extends DataClass implements Insertable<Todo> {
     sortOrder,
     isRecurring,
     recurringPattern,
+    nextOccurrenceId,
     createdAt,
     updatedAt,
   );
@@ -637,6 +684,7 @@ class Todo extends DataClass implements Insertable<Todo> {
           other.sortOrder == this.sortOrder &&
           other.isRecurring == this.isRecurring &&
           other.recurringPattern == this.recurringPattern &&
+          other.nextOccurrenceId == this.nextOccurrenceId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -654,6 +702,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
   final Value<int> sortOrder;
   final Value<bool> isRecurring;
   final Value<String?> recurringPattern;
+  final Value<int?> nextOccurrenceId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const TodosCompanion({
@@ -669,6 +718,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     this.sortOrder = const Value.absent(),
     this.isRecurring = const Value.absent(),
     this.recurringPattern = const Value.absent(),
+    this.nextOccurrenceId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -685,6 +735,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     this.sortOrder = const Value.absent(),
     this.isRecurring = const Value.absent(),
     this.recurringPattern = const Value.absent(),
+    this.nextOccurrenceId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
   }) : title = Value(title),
@@ -703,6 +754,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     Expression<int>? sortOrder,
     Expression<bool>? isRecurring,
     Expression<String>? recurringPattern,
+    Expression<int>? nextOccurrenceId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -719,6 +771,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (isRecurring != null) 'is_recurring': isRecurring,
       if (recurringPattern != null) 'recurring_pattern': recurringPattern,
+      if (nextOccurrenceId != null) 'next_occurrence_id': nextOccurrenceId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -737,6 +790,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     Value<int>? sortOrder,
     Value<bool>? isRecurring,
     Value<String?>? recurringPattern,
+    Value<int?>? nextOccurrenceId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -753,6 +807,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
       sortOrder: sortOrder ?? this.sortOrder,
       isRecurring: isRecurring ?? this.isRecurring,
       recurringPattern: recurringPattern ?? this.recurringPattern,
+      nextOccurrenceId: nextOccurrenceId ?? this.nextOccurrenceId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -797,6 +852,9 @@ class TodosCompanion extends UpdateCompanion<Todo> {
     if (recurringPattern.present) {
       map['recurring_pattern'] = Variable<String>(recurringPattern.value);
     }
+    if (nextOccurrenceId.present) {
+      map['next_occurrence_id'] = Variable<int>(nextOccurrenceId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -821,6 +879,7 @@ class TodosCompanion extends UpdateCompanion<Todo> {
           ..write('sortOrder: $sortOrder, ')
           ..write('isRecurring: $isRecurring, ')
           ..write('recurringPattern: $recurringPattern, ')
+          ..write('nextOccurrenceId: $nextOccurrenceId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3562,6 +3621,17 @@ class $RoutineSubTasksTable extends RoutineSubTasks
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _completedOnMeta = const VerificationMeta(
+    'completedOn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedOn = GeneratedColumn<DateTime>(
+    'completed_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -3591,6 +3661,7 @@ class $RoutineSubTasksTable extends RoutineSubTasks
     routineItemId,
     title,
     isCompleted,
+    completedOn,
     sortOrder,
     createdAt,
   ];
@@ -3637,6 +3708,15 @@ class $RoutineSubTasksTable extends RoutineSubTasks
         ),
       );
     }
+    if (data.containsKey('completed_on')) {
+      context.handle(
+        _completedOnMeta,
+        completedOn.isAcceptableOrUnknown(
+          data['completed_on']!,
+          _completedOnMeta,
+        ),
+      );
+    }
     if (data.containsKey('sort_order')) {
       context.handle(
         _sortOrderMeta,
@@ -3680,6 +3760,10 @@ class $RoutineSubTasksTable extends RoutineSubTasks
             DriftSqlType.bool,
             data['${effectivePrefix}is_completed'],
           )!,
+      completedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_on'],
+      ),
       sortOrder:
           attachedDatabase.typeMapping.read(
             DriftSqlType.int,
@@ -3704,6 +3788,7 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
   final int routineItemId;
   final String title;
   final bool isCompleted;
+  final DateTime? completedOn;
   final int sortOrder;
   final DateTime createdAt;
   const RoutineSubTask({
@@ -3711,6 +3796,7 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
     required this.routineItemId,
     required this.title,
     required this.isCompleted,
+    this.completedOn,
     required this.sortOrder,
     required this.createdAt,
   });
@@ -3721,6 +3807,9 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
     map['routine_item_id'] = Variable<int>(routineItemId);
     map['title'] = Variable<String>(title);
     map['is_completed'] = Variable<bool>(isCompleted);
+    if (!nullToAbsent || completedOn != null) {
+      map['completed_on'] = Variable<DateTime>(completedOn);
+    }
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -3732,6 +3821,10 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
       routineItemId: Value(routineItemId),
       title: Value(title),
       isCompleted: Value(isCompleted),
+      completedOn:
+          completedOn == null && nullToAbsent
+              ? const Value.absent()
+              : Value(completedOn),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
     );
@@ -3747,6 +3840,7 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
       routineItemId: serializer.fromJson<int>(json['routineItemId']),
       title: serializer.fromJson<String>(json['title']),
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
+      completedOn: serializer.fromJson<DateTime?>(json['completedOn']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -3759,6 +3853,7 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
       'routineItemId': serializer.toJson<int>(routineItemId),
       'title': serializer.toJson<String>(title),
       'isCompleted': serializer.toJson<bool>(isCompleted),
+      'completedOn': serializer.toJson<DateTime?>(completedOn),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -3769,6 +3864,7 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
     int? routineItemId,
     String? title,
     bool? isCompleted,
+    Value<DateTime?> completedOn = const Value.absent(),
     int? sortOrder,
     DateTime? createdAt,
   }) => RoutineSubTask(
@@ -3776,6 +3872,7 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
     routineItemId: routineItemId ?? this.routineItemId,
     title: title ?? this.title,
     isCompleted: isCompleted ?? this.isCompleted,
+    completedOn: completedOn.present ? completedOn.value : this.completedOn,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -3789,6 +3886,8 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
       title: data.title.present ? data.title.value : this.title,
       isCompleted:
           data.isCompleted.present ? data.isCompleted.value : this.isCompleted,
+      completedOn:
+          data.completedOn.present ? data.completedOn.value : this.completedOn,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -3801,6 +3900,7 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
           ..write('routineItemId: $routineItemId, ')
           ..write('title: $title, ')
           ..write('isCompleted: $isCompleted, ')
+          ..write('completedOn: $completedOn, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -3808,8 +3908,15 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, routineItemId, title, isCompleted, sortOrder, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    routineItemId,
+    title,
+    isCompleted,
+    completedOn,
+    sortOrder,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3818,6 +3925,7 @@ class RoutineSubTask extends DataClass implements Insertable<RoutineSubTask> {
           other.routineItemId == this.routineItemId &&
           other.title == this.title &&
           other.isCompleted == this.isCompleted &&
+          other.completedOn == this.completedOn &&
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt);
 }
@@ -3827,6 +3935,7 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
   final Value<int> routineItemId;
   final Value<String> title;
   final Value<bool> isCompleted;
+  final Value<DateTime?> completedOn;
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
   const RoutineSubTasksCompanion({
@@ -3834,6 +3943,7 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
     this.routineItemId = const Value.absent(),
     this.title = const Value.absent(),
     this.isCompleted = const Value.absent(),
+    this.completedOn = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -3842,6 +3952,7 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
     required int routineItemId,
     required String title,
     this.isCompleted = const Value.absent(),
+    this.completedOn = const Value.absent(),
     this.sortOrder = const Value.absent(),
     required DateTime createdAt,
   }) : routineItemId = Value(routineItemId),
@@ -3852,6 +3963,7 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
     Expression<int>? routineItemId,
     Expression<String>? title,
     Expression<bool>? isCompleted,
+    Expression<DateTime>? completedOn,
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
   }) {
@@ -3860,6 +3972,7 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
       if (routineItemId != null) 'routine_item_id': routineItemId,
       if (title != null) 'title': title,
       if (isCompleted != null) 'is_completed': isCompleted,
+      if (completedOn != null) 'completed_on': completedOn,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -3870,6 +3983,7 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
     Value<int>? routineItemId,
     Value<String>? title,
     Value<bool>? isCompleted,
+    Value<DateTime?>? completedOn,
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
   }) {
@@ -3878,6 +3992,7 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
       routineItemId: routineItemId ?? this.routineItemId,
       title: title ?? this.title,
       isCompleted: isCompleted ?? this.isCompleted,
+      completedOn: completedOn ?? this.completedOn,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -3898,6 +4013,9 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
     if (isCompleted.present) {
       map['is_completed'] = Variable<bool>(isCompleted.value);
     }
+    if (completedOn.present) {
+      map['completed_on'] = Variable<DateTime>(completedOn.value);
+    }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
@@ -3914,6 +4032,7 @@ class RoutineSubTasksCompanion extends UpdateCompanion<RoutineSubTask> {
           ..write('routineItemId: $routineItemId, ')
           ..write('title: $title, ')
           ..write('isCompleted: $isCompleted, ')
+          ..write('completedOn: $completedOn, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -4772,6 +4891,28 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _recurringRuleIdMeta = const VerificationMeta(
+    'recurringRuleId',
+  );
+  @override
+  late final GeneratedColumn<int> recurringRuleId = GeneratedColumn<int>(
+    'recurring_rule_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _receiptPathMeta = const VerificationMeta(
+    'receiptPath',
+  );
+  @override
+  late final GeneratedColumn<String> receiptPath = GeneratedColumn<String>(
+    'receipt_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -4795,6 +4936,8 @@ class $TransactionsTable extends Transactions
     isRecurring,
     recurringPattern,
     walletId,
+    recurringRuleId,
+    receiptPath,
     createdAt,
   ];
   @override
@@ -4882,6 +5025,24 @@ class $TransactionsTable extends Transactions
         walletId.isAcceptableOrUnknown(data['wallet_id']!, _walletIdMeta),
       );
     }
+    if (data.containsKey('recurring_rule_id')) {
+      context.handle(
+        _recurringRuleIdMeta,
+        recurringRuleId.isAcceptableOrUnknown(
+          data['recurring_rule_id']!,
+          _recurringRuleIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('receipt_path')) {
+      context.handle(
+        _receiptPathMeta,
+        receiptPath.isAcceptableOrUnknown(
+          data['receipt_path']!,
+          _receiptPathMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -4946,6 +5107,14 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}wallet_id'],
       ),
+      recurringRuleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recurring_rule_id'],
+      ),
+      receiptPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}receipt_path'],
+      ),
       createdAt:
           attachedDatabase.typeMapping.read(
             DriftSqlType.dateTime,
@@ -4971,6 +5140,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final bool isRecurring;
   final String? recurringPattern;
   final int? walletId;
+  final int? recurringRuleId;
+  final String? receiptPath;
   final DateTime createdAt;
   const Transaction({
     required this.id,
@@ -4983,6 +5154,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     required this.isRecurring,
     this.recurringPattern,
     this.walletId,
+    this.recurringRuleId,
+    this.receiptPath,
     required this.createdAt,
   });
   @override
@@ -5003,6 +5176,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     }
     if (!nullToAbsent || walletId != null) {
       map['wallet_id'] = Variable<int>(walletId);
+    }
+    if (!nullToAbsent || recurringRuleId != null) {
+      map['recurring_rule_id'] = Variable<int>(recurringRuleId);
+    }
+    if (!nullToAbsent || receiptPath != null) {
+      map['receipt_path'] = Variable<String>(receiptPath);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -5026,6 +5205,14 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           walletId == null && nullToAbsent
               ? const Value.absent()
               : Value(walletId),
+      recurringRuleId:
+          recurringRuleId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(recurringRuleId),
+      receiptPath:
+          receiptPath == null && nullToAbsent
+              ? const Value.absent()
+              : Value(receiptPath),
       createdAt: Value(createdAt),
     );
   }
@@ -5046,6 +5233,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       isRecurring: serializer.fromJson<bool>(json['isRecurring']),
       recurringPattern: serializer.fromJson<String?>(json['recurringPattern']),
       walletId: serializer.fromJson<int?>(json['walletId']),
+      recurringRuleId: serializer.fromJson<int?>(json['recurringRuleId']),
+      receiptPath: serializer.fromJson<String?>(json['receiptPath']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -5063,6 +5252,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'isRecurring': serializer.toJson<bool>(isRecurring),
       'recurringPattern': serializer.toJson<String?>(recurringPattern),
       'walletId': serializer.toJson<int?>(walletId),
+      'recurringRuleId': serializer.toJson<int?>(recurringRuleId),
+      'receiptPath': serializer.toJson<String?>(receiptPath),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -5078,6 +5269,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     bool? isRecurring,
     Value<String?> recurringPattern = const Value.absent(),
     Value<int?> walletId = const Value.absent(),
+    Value<int?> recurringRuleId = const Value.absent(),
+    Value<String?> receiptPath = const Value.absent(),
     DateTime? createdAt,
   }) => Transaction(
     id: id ?? this.id,
@@ -5093,6 +5286,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
             ? recurringPattern.value
             : this.recurringPattern,
     walletId: walletId.present ? walletId.value : this.walletId,
+    recurringRuleId:
+        recurringRuleId.present ? recurringRuleId.value : this.recurringRuleId,
+    receiptPath: receiptPath.present ? receiptPath.value : this.receiptPath,
     createdAt: createdAt ?? this.createdAt,
   );
   Transaction copyWithCompanion(TransactionsCompanion data) {
@@ -5111,6 +5307,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
               ? data.recurringPattern.value
               : this.recurringPattern,
       walletId: data.walletId.present ? data.walletId.value : this.walletId,
+      recurringRuleId:
+          data.recurringRuleId.present
+              ? data.recurringRuleId.value
+              : this.recurringRuleId,
+      receiptPath:
+          data.receiptPath.present ? data.receiptPath.value : this.receiptPath,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -5128,6 +5330,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('isRecurring: $isRecurring, ')
           ..write('recurringPattern: $recurringPattern, ')
           ..write('walletId: $walletId, ')
+          ..write('recurringRuleId: $recurringRuleId, ')
+          ..write('receiptPath: $receiptPath, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -5145,6 +5349,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     isRecurring,
     recurringPattern,
     walletId,
+    recurringRuleId,
+    receiptPath,
     createdAt,
   );
   @override
@@ -5161,6 +5367,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.isRecurring == this.isRecurring &&
           other.recurringPattern == this.recurringPattern &&
           other.walletId == this.walletId &&
+          other.recurringRuleId == this.recurringRuleId &&
+          other.receiptPath == this.receiptPath &&
           other.createdAt == this.createdAt);
 }
 
@@ -5175,6 +5383,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<bool> isRecurring;
   final Value<String?> recurringPattern;
   final Value<int?> walletId;
+  final Value<int?> recurringRuleId;
+  final Value<String?> receiptPath;
   final Value<DateTime> createdAt;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -5187,6 +5397,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.isRecurring = const Value.absent(),
     this.recurringPattern = const Value.absent(),
     this.walletId = const Value.absent(),
+    this.recurringRuleId = const Value.absent(),
+    this.receiptPath = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -5200,6 +5412,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.isRecurring = const Value.absent(),
     this.recurringPattern = const Value.absent(),
     this.walletId = const Value.absent(),
+    this.recurringRuleId = const Value.absent(),
+    this.receiptPath = const Value.absent(),
     required DateTime createdAt,
   }) : amount = Value(amount),
        type = Value(type),
@@ -5218,6 +5432,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<bool>? isRecurring,
     Expression<String>? recurringPattern,
     Expression<int>? walletId,
+    Expression<int>? recurringRuleId,
+    Expression<String>? receiptPath,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -5231,6 +5447,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (isRecurring != null) 'is_recurring': isRecurring,
       if (recurringPattern != null) 'recurring_pattern': recurringPattern,
       if (walletId != null) 'wallet_id': walletId,
+      if (recurringRuleId != null) 'recurring_rule_id': recurringRuleId,
+      if (receiptPath != null) 'receipt_path': receiptPath,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -5246,6 +5464,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<bool>? isRecurring,
     Value<String?>? recurringPattern,
     Value<int?>? walletId,
+    Value<int?>? recurringRuleId,
+    Value<String?>? receiptPath,
     Value<DateTime>? createdAt,
   }) {
     return TransactionsCompanion(
@@ -5259,6 +5479,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       isRecurring: isRecurring ?? this.isRecurring,
       recurringPattern: recurringPattern ?? this.recurringPattern,
       walletId: walletId ?? this.walletId,
+      recurringRuleId: recurringRuleId ?? this.recurringRuleId,
+      receiptPath: receiptPath ?? this.receiptPath,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -5296,6 +5518,12 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (walletId.present) {
       map['wallet_id'] = Variable<int>(walletId.value);
     }
+    if (recurringRuleId.present) {
+      map['recurring_rule_id'] = Variable<int>(recurringRuleId.value);
+    }
+    if (receiptPath.present) {
+      map['receipt_path'] = Variable<String>(receiptPath.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -5315,6 +5543,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('isRecurring: $isRecurring, ')
           ..write('recurringPattern: $recurringPattern, ')
           ..write('walletId: $walletId, ')
+          ..write('recurringRuleId: $recurringRuleId, ')
+          ..write('receiptPath: $receiptPath, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -7822,6 +8052,16 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
         type: DriftSqlType.int,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _settlementPaymentIdMeta =
+      const VerificationMeta('settlementPaymentId');
+  @override
+  late final GeneratedColumn<int> settlementPaymentId = GeneratedColumn<int>(
+    'settlement_payment_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _walletIdMeta = const VerificationMeta(
     'walletId',
   );
@@ -7869,6 +8109,7 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
     linkedToWallet,
     linkedTransactionId,
     settlementTransactionId,
+    settlementPaymentId,
     walletId,
     createdAt,
     updatedAt,
@@ -7969,6 +8210,15 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
         ),
       );
     }
+    if (data.containsKey('settlement_payment_id')) {
+      context.handle(
+        _settlementPaymentIdMeta,
+        settlementPaymentId.isAcceptableOrUnknown(
+          data['settlement_payment_id']!,
+          _settlementPaymentIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('wallet_id')) {
       context.handle(
         _walletIdMeta,
@@ -8055,6 +8305,10 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
         DriftSqlType.int,
         data['${effectivePrefix}settlement_transaction_id'],
       ),
+      settlementPaymentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}settlement_payment_id'],
+      ),
       walletId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}wallet_id'],
@@ -8091,6 +8345,7 @@ class Debt extends DataClass implements Insertable<Debt> {
   final bool linkedToWallet;
   final int? linkedTransactionId;
   final int? settlementTransactionId;
+  final int? settlementPaymentId;
   final int? walletId;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -8107,6 +8362,7 @@ class Debt extends DataClass implements Insertable<Debt> {
     required this.linkedToWallet,
     this.linkedTransactionId,
     this.settlementTransactionId,
+    this.settlementPaymentId,
     this.walletId,
     required this.createdAt,
     required this.updatedAt,
@@ -8135,6 +8391,9 @@ class Debt extends DataClass implements Insertable<Debt> {
     }
     if (!nullToAbsent || settlementTransactionId != null) {
       map['settlement_transaction_id'] = Variable<int>(settlementTransactionId);
+    }
+    if (!nullToAbsent || settlementPaymentId != null) {
+      map['settlement_payment_id'] = Variable<int>(settlementPaymentId);
     }
     if (!nullToAbsent || walletId != null) {
       map['wallet_id'] = Variable<int>(walletId);
@@ -8168,6 +8427,10 @@ class Debt extends DataClass implements Insertable<Debt> {
           settlementTransactionId == null && nullToAbsent
               ? const Value.absent()
               : Value(settlementTransactionId),
+      settlementPaymentId:
+          settlementPaymentId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(settlementPaymentId),
       walletId:
           walletId == null && nullToAbsent
               ? const Value.absent()
@@ -8199,6 +8462,9 @@ class Debt extends DataClass implements Insertable<Debt> {
       settlementTransactionId: serializer.fromJson<int?>(
         json['settlementTransactionId'],
       ),
+      settlementPaymentId: serializer.fromJson<int?>(
+        json['settlementPaymentId'],
+      ),
       walletId: serializer.fromJson<int?>(json['walletId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -8222,6 +8488,7 @@ class Debt extends DataClass implements Insertable<Debt> {
       'settlementTransactionId': serializer.toJson<int?>(
         settlementTransactionId,
       ),
+      'settlementPaymentId': serializer.toJson<int?>(settlementPaymentId),
       'walletId': serializer.toJson<int?>(walletId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -8241,6 +8508,7 @@ class Debt extends DataClass implements Insertable<Debt> {
     bool? linkedToWallet,
     Value<int?> linkedTransactionId = const Value.absent(),
     Value<int?> settlementTransactionId = const Value.absent(),
+    Value<int?> settlementPaymentId = const Value.absent(),
     Value<int?> walletId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -8263,6 +8531,10 @@ class Debt extends DataClass implements Insertable<Debt> {
         settlementTransactionId.present
             ? settlementTransactionId.value
             : this.settlementTransactionId,
+    settlementPaymentId:
+        settlementPaymentId.present
+            ? settlementPaymentId.value
+            : this.settlementPaymentId,
     walletId: walletId.present ? walletId.value : this.walletId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -8292,6 +8564,10 @@ class Debt extends DataClass implements Insertable<Debt> {
           data.settlementTransactionId.present
               ? data.settlementTransactionId.value
               : this.settlementTransactionId,
+      settlementPaymentId:
+          data.settlementPaymentId.present
+              ? data.settlementPaymentId.value
+              : this.settlementPaymentId,
       walletId: data.walletId.present ? data.walletId.value : this.walletId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -8313,6 +8589,7 @@ class Debt extends DataClass implements Insertable<Debt> {
           ..write('linkedToWallet: $linkedToWallet, ')
           ..write('linkedTransactionId: $linkedTransactionId, ')
           ..write('settlementTransactionId: $settlementTransactionId, ')
+          ..write('settlementPaymentId: $settlementPaymentId, ')
           ..write('walletId: $walletId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -8334,6 +8611,7 @@ class Debt extends DataClass implements Insertable<Debt> {
     linkedToWallet,
     linkedTransactionId,
     settlementTransactionId,
+    settlementPaymentId,
     walletId,
     createdAt,
     updatedAt,
@@ -8354,6 +8632,7 @@ class Debt extends DataClass implements Insertable<Debt> {
           other.linkedToWallet == this.linkedToWallet &&
           other.linkedTransactionId == this.linkedTransactionId &&
           other.settlementTransactionId == this.settlementTransactionId &&
+          other.settlementPaymentId == this.settlementPaymentId &&
           other.walletId == this.walletId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -8372,6 +8651,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
   final Value<bool> linkedToWallet;
   final Value<int?> linkedTransactionId;
   final Value<int?> settlementTransactionId;
+  final Value<int?> settlementPaymentId;
   final Value<int?> walletId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -8388,6 +8668,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     this.linkedToWallet = const Value.absent(),
     this.linkedTransactionId = const Value.absent(),
     this.settlementTransactionId = const Value.absent(),
+    this.settlementPaymentId = const Value.absent(),
     this.walletId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -8405,6 +8686,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     this.linkedToWallet = const Value.absent(),
     this.linkedTransactionId = const Value.absent(),
     this.settlementTransactionId = const Value.absent(),
+    this.settlementPaymentId = const Value.absent(),
     this.walletId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -8426,6 +8708,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     Expression<bool>? linkedToWallet,
     Expression<int>? linkedTransactionId,
     Expression<int>? settlementTransactionId,
+    Expression<int>? settlementPaymentId,
     Expression<int>? walletId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -8445,6 +8728,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
         'linked_transaction_id': linkedTransactionId,
       if (settlementTransactionId != null)
         'settlement_transaction_id': settlementTransactionId,
+      if (settlementPaymentId != null)
+        'settlement_payment_id': settlementPaymentId,
       if (walletId != null) 'wallet_id': walletId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -8464,6 +8749,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     Value<bool>? linkedToWallet,
     Value<int?>? linkedTransactionId,
     Value<int?>? settlementTransactionId,
+    Value<int?>? settlementPaymentId,
     Value<int?>? walletId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -8482,6 +8768,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
       linkedTransactionId: linkedTransactionId ?? this.linkedTransactionId,
       settlementTransactionId:
           settlementTransactionId ?? this.settlementTransactionId,
+      settlementPaymentId: settlementPaymentId ?? this.settlementPaymentId,
       walletId: walletId ?? this.walletId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -8529,6 +8816,9 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
         settlementTransactionId.value,
       );
     }
+    if (settlementPaymentId.present) {
+      map['settlement_payment_id'] = Variable<int>(settlementPaymentId.value);
+    }
     if (walletId.present) {
       map['wallet_id'] = Variable<int>(walletId.value);
     }
@@ -8556,6 +8846,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
           ..write('linkedToWallet: $linkedToWallet, ')
           ..write('linkedTransactionId: $linkedTransactionId, ')
           ..write('settlementTransactionId: $settlementTransactionId, ')
+          ..write('settlementPaymentId: $settlementPaymentId, ')
           ..write('walletId: $walletId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -10899,6 +11190,1876 @@ class DiaryEntriesCompanion extends UpdateCompanion<DiaryEntry> {
   }
 }
 
+class $RecurringRulesTable extends RecurringRules
+    with TableInfo<$RecurringRulesTable, RecurringRule> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecurringRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 500,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _walletIdMeta = const VerificationMeta(
+    'walletId',
+  );
+  @override
+  late final GeneratedColumn<int> walletId = GeneratedColumn<int>(
+    'wallet_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _patternMeta = const VerificationMeta(
+    'pattern',
+  );
+  @override
+  late final GeneratedColumn<String> pattern = GeneratedColumn<String>(
+    'pattern',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _anchorDateMeta = const VerificationMeta(
+    'anchorDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> anchorDate = GeneratedColumn<DateTime>(
+    'anchor_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nextDateMeta = const VerificationMeta(
+    'nextDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextDate = GeneratedColumn<DateTime>(
+    'next_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    amount,
+    type,
+    category,
+    note,
+    walletId,
+    pattern,
+    anchorDate,
+    nextDate,
+    isActive,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recurring_rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecurringRule> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('wallet_id')) {
+      context.handle(
+        _walletIdMeta,
+        walletId.isAcceptableOrUnknown(data['wallet_id']!, _walletIdMeta),
+      );
+    }
+    if (data.containsKey('pattern')) {
+      context.handle(
+        _patternMeta,
+        pattern.isAcceptableOrUnknown(data['pattern']!, _patternMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_patternMeta);
+    }
+    if (data.containsKey('anchor_date')) {
+      context.handle(
+        _anchorDateMeta,
+        anchorDate.isAcceptableOrUnknown(data['anchor_date']!, _anchorDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_anchorDateMeta);
+    }
+    if (data.containsKey('next_date')) {
+      context.handle(
+        _nextDateMeta,
+        nextDate.isAcceptableOrUnknown(data['next_date']!, _nextDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nextDateMeta);
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RecurringRule map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecurringRule(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      title:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}title'],
+          )!,
+      amount:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}amount'],
+          )!,
+      type:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}type'],
+          )!,
+      category:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}category'],
+          )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      walletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wallet_id'],
+      ),
+      pattern:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}pattern'],
+          )!,
+      anchorDate:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}anchor_date'],
+          )!,
+      nextDate:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}next_date'],
+          )!,
+      isActive:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.bool,
+            data['${effectivePrefix}is_active'],
+          )!,
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $RecurringRulesTable createAlias(String alias) {
+    return $RecurringRulesTable(attachedDatabase, alias);
+  }
+}
+
+class RecurringRule extends DataClass implements Insertable<RecurringRule> {
+  final int id;
+  final String title;
+  final double amount;
+  final String type;
+  final String category;
+  final String? note;
+  final int? walletId;
+  final String pattern;
+  final DateTime anchorDate;
+  final DateTime nextDate;
+  final bool isActive;
+  final DateTime createdAt;
+  const RecurringRule({
+    required this.id,
+    required this.title,
+    required this.amount,
+    required this.type,
+    required this.category,
+    this.note,
+    this.walletId,
+    required this.pattern,
+    required this.anchorDate,
+    required this.nextDate,
+    required this.isActive,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['amount'] = Variable<double>(amount);
+    map['type'] = Variable<String>(type);
+    map['category'] = Variable<String>(category);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || walletId != null) {
+      map['wallet_id'] = Variable<int>(walletId);
+    }
+    map['pattern'] = Variable<String>(pattern);
+    map['anchor_date'] = Variable<DateTime>(anchorDate);
+    map['next_date'] = Variable<DateTime>(nextDate);
+    map['is_active'] = Variable<bool>(isActive);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  RecurringRulesCompanion toCompanion(bool nullToAbsent) {
+    return RecurringRulesCompanion(
+      id: Value(id),
+      title: Value(title),
+      amount: Value(amount),
+      type: Value(type),
+      category: Value(category),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      walletId:
+          walletId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(walletId),
+      pattern: Value(pattern),
+      anchorDate: Value(anchorDate),
+      nextDate: Value(nextDate),
+      isActive: Value(isActive),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory RecurringRule.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecurringRule(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      amount: serializer.fromJson<double>(json['amount']),
+      type: serializer.fromJson<String>(json['type']),
+      category: serializer.fromJson<String>(json['category']),
+      note: serializer.fromJson<String?>(json['note']),
+      walletId: serializer.fromJson<int?>(json['walletId']),
+      pattern: serializer.fromJson<String>(json['pattern']),
+      anchorDate: serializer.fromJson<DateTime>(json['anchorDate']),
+      nextDate: serializer.fromJson<DateTime>(json['nextDate']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'amount': serializer.toJson<double>(amount),
+      'type': serializer.toJson<String>(type),
+      'category': serializer.toJson<String>(category),
+      'note': serializer.toJson<String?>(note),
+      'walletId': serializer.toJson<int?>(walletId),
+      'pattern': serializer.toJson<String>(pattern),
+      'anchorDate': serializer.toJson<DateTime>(anchorDate),
+      'nextDate': serializer.toJson<DateTime>(nextDate),
+      'isActive': serializer.toJson<bool>(isActive),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  RecurringRule copyWith({
+    int? id,
+    String? title,
+    double? amount,
+    String? type,
+    String? category,
+    Value<String?> note = const Value.absent(),
+    Value<int?> walletId = const Value.absent(),
+    String? pattern,
+    DateTime? anchorDate,
+    DateTime? nextDate,
+    bool? isActive,
+    DateTime? createdAt,
+  }) => RecurringRule(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    amount: amount ?? this.amount,
+    type: type ?? this.type,
+    category: category ?? this.category,
+    note: note.present ? note.value : this.note,
+    walletId: walletId.present ? walletId.value : this.walletId,
+    pattern: pattern ?? this.pattern,
+    anchorDate: anchorDate ?? this.anchorDate,
+    nextDate: nextDate ?? this.nextDate,
+    isActive: isActive ?? this.isActive,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  RecurringRule copyWithCompanion(RecurringRulesCompanion data) {
+    return RecurringRule(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      type: data.type.present ? data.type.value : this.type,
+      category: data.category.present ? data.category.value : this.category,
+      note: data.note.present ? data.note.value : this.note,
+      walletId: data.walletId.present ? data.walletId.value : this.walletId,
+      pattern: data.pattern.present ? data.pattern.value : this.pattern,
+      anchorDate:
+          data.anchorDate.present ? data.anchorDate.value : this.anchorDate,
+      nextDate: data.nextDate.present ? data.nextDate.value : this.nextDate,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringRule(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('amount: $amount, ')
+          ..write('type: $type, ')
+          ..write('category: $category, ')
+          ..write('note: $note, ')
+          ..write('walletId: $walletId, ')
+          ..write('pattern: $pattern, ')
+          ..write('anchorDate: $anchorDate, ')
+          ..write('nextDate: $nextDate, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    amount,
+    type,
+    category,
+    note,
+    walletId,
+    pattern,
+    anchorDate,
+    nextDate,
+    isActive,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecurringRule &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.amount == this.amount &&
+          other.type == this.type &&
+          other.category == this.category &&
+          other.note == this.note &&
+          other.walletId == this.walletId &&
+          other.pattern == this.pattern &&
+          other.anchorDate == this.anchorDate &&
+          other.nextDate == this.nextDate &&
+          other.isActive == this.isActive &&
+          other.createdAt == this.createdAt);
+}
+
+class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<double> amount;
+  final Value<String> type;
+  final Value<String> category;
+  final Value<String?> note;
+  final Value<int?> walletId;
+  final Value<String> pattern;
+  final Value<DateTime> anchorDate;
+  final Value<DateTime> nextDate;
+  final Value<bool> isActive;
+  final Value<DateTime> createdAt;
+  const RecurringRulesCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.type = const Value.absent(),
+    this.category = const Value.absent(),
+    this.note = const Value.absent(),
+    this.walletId = const Value.absent(),
+    this.pattern = const Value.absent(),
+    this.anchorDate = const Value.absent(),
+    this.nextDate = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  RecurringRulesCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required double amount,
+    required String type,
+    required String category,
+    this.note = const Value.absent(),
+    this.walletId = const Value.absent(),
+    required String pattern,
+    required DateTime anchorDate,
+    required DateTime nextDate,
+    this.isActive = const Value.absent(),
+    required DateTime createdAt,
+  }) : title = Value(title),
+       amount = Value(amount),
+       type = Value(type),
+       category = Value(category),
+       pattern = Value(pattern),
+       anchorDate = Value(anchorDate),
+       nextDate = Value(nextDate),
+       createdAt = Value(createdAt);
+  static Insertable<RecurringRule> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<double>? amount,
+    Expression<String>? type,
+    Expression<String>? category,
+    Expression<String>? note,
+    Expression<int>? walletId,
+    Expression<String>? pattern,
+    Expression<DateTime>? anchorDate,
+    Expression<DateTime>? nextDate,
+    Expression<bool>? isActive,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (amount != null) 'amount': amount,
+      if (type != null) 'type': type,
+      if (category != null) 'category': category,
+      if (note != null) 'note': note,
+      if (walletId != null) 'wallet_id': walletId,
+      if (pattern != null) 'pattern': pattern,
+      if (anchorDate != null) 'anchor_date': anchorDate,
+      if (nextDate != null) 'next_date': nextDate,
+      if (isActive != null) 'is_active': isActive,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  RecurringRulesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<double>? amount,
+    Value<String>? type,
+    Value<String>? category,
+    Value<String?>? note,
+    Value<int?>? walletId,
+    Value<String>? pattern,
+    Value<DateTime>? anchorDate,
+    Value<DateTime>? nextDate,
+    Value<bool>? isActive,
+    Value<DateTime>? createdAt,
+  }) {
+    return RecurringRulesCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      amount: amount ?? this.amount,
+      type: type ?? this.type,
+      category: category ?? this.category,
+      note: note ?? this.note,
+      walletId: walletId ?? this.walletId,
+      pattern: pattern ?? this.pattern,
+      anchorDate: anchorDate ?? this.anchorDate,
+      nextDate: nextDate ?? this.nextDate,
+      isActive: isActive ?? this.isActive,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (walletId.present) {
+      map['wallet_id'] = Variable<int>(walletId.value);
+    }
+    if (pattern.present) {
+      map['pattern'] = Variable<String>(pattern.value);
+    }
+    if (anchorDate.present) {
+      map['anchor_date'] = Variable<DateTime>(anchorDate.value);
+    }
+    if (nextDate.present) {
+      map['next_date'] = Variable<DateTime>(nextDate.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringRulesCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('amount: $amount, ')
+          ..write('type: $type, ')
+          ..write('category: $category, ')
+          ..write('note: $note, ')
+          ..write('walletId: $walletId, ')
+          ..write('pattern: $pattern, ')
+          ..write('anchorDate: $anchorDate, ')
+          ..write('nextDate: $nextDate, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WalletTransfersTable extends WalletTransfers
+    with TableInfo<$WalletTransfersTable, WalletTransfer> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WalletTransfersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _fromWalletIdMeta = const VerificationMeta(
+    'fromWalletId',
+  );
+  @override
+  late final GeneratedColumn<int> fromWalletId = GeneratedColumn<int>(
+    'from_wallet_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _toWalletIdMeta = const VerificationMeta(
+    'toWalletId',
+  );
+  @override
+  late final GeneratedColumn<int> toWalletId = GeneratedColumn<int>(
+    'to_wallet_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    fromWalletId,
+    toWalletId,
+    amount,
+    note,
+    date,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'wallet_transfers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WalletTransfer> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('from_wallet_id')) {
+      context.handle(
+        _fromWalletIdMeta,
+        fromWalletId.isAcceptableOrUnknown(
+          data['from_wallet_id']!,
+          _fromWalletIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('to_wallet_id')) {
+      context.handle(
+        _toWalletIdMeta,
+        toWalletId.isAcceptableOrUnknown(
+          data['to_wallet_id']!,
+          _toWalletIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WalletTransfer map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WalletTransfer(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      fromWalletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_wallet_id'],
+      ),
+      toWalletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_wallet_id'],
+      ),
+      amount:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}amount'],
+          )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      date:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}date'],
+          )!,
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $WalletTransfersTable createAlias(String alias) {
+    return $WalletTransfersTable(attachedDatabase, alias);
+  }
+}
+
+class WalletTransfer extends DataClass implements Insertable<WalletTransfer> {
+  final int id;
+  final int? fromWalletId;
+  final int? toWalletId;
+  final double amount;
+  final String? note;
+  final DateTime date;
+  final DateTime createdAt;
+  const WalletTransfer({
+    required this.id,
+    this.fromWalletId,
+    this.toWalletId,
+    required this.amount,
+    this.note,
+    required this.date,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || fromWalletId != null) {
+      map['from_wallet_id'] = Variable<int>(fromWalletId);
+    }
+    if (!nullToAbsent || toWalletId != null) {
+      map['to_wallet_id'] = Variable<int>(toWalletId);
+    }
+    map['amount'] = Variable<double>(amount);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['date'] = Variable<DateTime>(date);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  WalletTransfersCompanion toCompanion(bool nullToAbsent) {
+    return WalletTransfersCompanion(
+      id: Value(id),
+      fromWalletId:
+          fromWalletId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(fromWalletId),
+      toWalletId:
+          toWalletId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(toWalletId),
+      amount: Value(amount),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      date: Value(date),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory WalletTransfer.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WalletTransfer(
+      id: serializer.fromJson<int>(json['id']),
+      fromWalletId: serializer.fromJson<int?>(json['fromWalletId']),
+      toWalletId: serializer.fromJson<int?>(json['toWalletId']),
+      amount: serializer.fromJson<double>(json['amount']),
+      note: serializer.fromJson<String?>(json['note']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'fromWalletId': serializer.toJson<int?>(fromWalletId),
+      'toWalletId': serializer.toJson<int?>(toWalletId),
+      'amount': serializer.toJson<double>(amount),
+      'note': serializer.toJson<String?>(note),
+      'date': serializer.toJson<DateTime>(date),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  WalletTransfer copyWith({
+    int? id,
+    Value<int?> fromWalletId = const Value.absent(),
+    Value<int?> toWalletId = const Value.absent(),
+    double? amount,
+    Value<String?> note = const Value.absent(),
+    DateTime? date,
+    DateTime? createdAt,
+  }) => WalletTransfer(
+    id: id ?? this.id,
+    fromWalletId: fromWalletId.present ? fromWalletId.value : this.fromWalletId,
+    toWalletId: toWalletId.present ? toWalletId.value : this.toWalletId,
+    amount: amount ?? this.amount,
+    note: note.present ? note.value : this.note,
+    date: date ?? this.date,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  WalletTransfer copyWithCompanion(WalletTransfersCompanion data) {
+    return WalletTransfer(
+      id: data.id.present ? data.id.value : this.id,
+      fromWalletId:
+          data.fromWalletId.present
+              ? data.fromWalletId.value
+              : this.fromWalletId,
+      toWalletId:
+          data.toWalletId.present ? data.toWalletId.value : this.toWalletId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      note: data.note.present ? data.note.value : this.note,
+      date: data.date.present ? data.date.value : this.date,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WalletTransfer(')
+          ..write('id: $id, ')
+          ..write('fromWalletId: $fromWalletId, ')
+          ..write('toWalletId: $toWalletId, ')
+          ..write('amount: $amount, ')
+          ..write('note: $note, ')
+          ..write('date: $date, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, fromWalletId, toWalletId, amount, note, date, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WalletTransfer &&
+          other.id == this.id &&
+          other.fromWalletId == this.fromWalletId &&
+          other.toWalletId == this.toWalletId &&
+          other.amount == this.amount &&
+          other.note == this.note &&
+          other.date == this.date &&
+          other.createdAt == this.createdAt);
+}
+
+class WalletTransfersCompanion extends UpdateCompanion<WalletTransfer> {
+  final Value<int> id;
+  final Value<int?> fromWalletId;
+  final Value<int?> toWalletId;
+  final Value<double> amount;
+  final Value<String?> note;
+  final Value<DateTime> date;
+  final Value<DateTime> createdAt;
+  const WalletTransfersCompanion({
+    this.id = const Value.absent(),
+    this.fromWalletId = const Value.absent(),
+    this.toWalletId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.note = const Value.absent(),
+    this.date = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  WalletTransfersCompanion.insert({
+    this.id = const Value.absent(),
+    this.fromWalletId = const Value.absent(),
+    this.toWalletId = const Value.absent(),
+    required double amount,
+    this.note = const Value.absent(),
+    required DateTime date,
+    required DateTime createdAt,
+  }) : amount = Value(amount),
+       date = Value(date),
+       createdAt = Value(createdAt);
+  static Insertable<WalletTransfer> custom({
+    Expression<int>? id,
+    Expression<int>? fromWalletId,
+    Expression<int>? toWalletId,
+    Expression<double>? amount,
+    Expression<String>? note,
+    Expression<DateTime>? date,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (fromWalletId != null) 'from_wallet_id': fromWalletId,
+      if (toWalletId != null) 'to_wallet_id': toWalletId,
+      if (amount != null) 'amount': amount,
+      if (note != null) 'note': note,
+      if (date != null) 'date': date,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  WalletTransfersCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? fromWalletId,
+    Value<int?>? toWalletId,
+    Value<double>? amount,
+    Value<String?>? note,
+    Value<DateTime>? date,
+    Value<DateTime>? createdAt,
+  }) {
+    return WalletTransfersCompanion(
+      id: id ?? this.id,
+      fromWalletId: fromWalletId ?? this.fromWalletId,
+      toWalletId: toWalletId ?? this.toWalletId,
+      amount: amount ?? this.amount,
+      note: note ?? this.note,
+      date: date ?? this.date,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (fromWalletId.present) {
+      map['from_wallet_id'] = Variable<int>(fromWalletId.value);
+    }
+    if (toWalletId.present) {
+      map['to_wallet_id'] = Variable<int>(toWalletId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WalletTransfersCompanion(')
+          ..write('id: $id, ')
+          ..write('fromWalletId: $fromWalletId, ')
+          ..write('toWalletId: $toWalletId, ')
+          ..write('amount: $amount, ')
+          ..write('note: $note, ')
+          ..write('date: $date, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomCategoriesTable extends CustomCategories
+    with TableInfo<$CustomCategoriesTable, CustomCategory> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 60,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, type, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomCategory> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomCategory(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      name:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}name'],
+          )!,
+      type:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}type'],
+          )!,
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $CustomCategoriesTable createAlias(String alias) {
+    return $CustomCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class CustomCategory extends DataClass implements Insertable<CustomCategory> {
+  final int id;
+  final String name;
+  final String type;
+  final DateTime createdAt;
+  const CustomCategory({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['type'] = Variable<String>(type);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  CustomCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return CustomCategoriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      type: Value(type),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory CustomCategory.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomCategory(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      type: serializer.fromJson<String>(json['type']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String>(type),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  CustomCategory copyWith({
+    int? id,
+    String? name,
+    String? type,
+    DateTime? createdAt,
+  }) => CustomCategory(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    type: type ?? this.type,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  CustomCategory copyWithCompanion(CustomCategoriesCompanion data) {
+    return CustomCategory(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomCategory(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, type, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomCategory &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.createdAt == this.createdAt);
+}
+
+class CustomCategoriesCompanion extends UpdateCompanion<CustomCategory> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String> type;
+  final Value<DateTime> createdAt;
+  const CustomCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  CustomCategoriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required String type,
+    required DateTime createdAt,
+  }) : name = Value(name),
+       type = Value(type),
+       createdAt = Value(createdAt);
+  static Insertable<CustomCategory> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  CustomCategoriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String>? type,
+    Value<DateTime>? createdAt,
+  }) {
+    return CustomCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TrashItemsTable extends TrashItems
+    with TableInfo<$TrashItemsTable, TrashItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TrashItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<int> entityId = GeneratedColumn<int>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    entityType,
+    entityId,
+    title,
+    payload,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trash_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TrashItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TrashItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TrashItem(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      entityType:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}entity_type'],
+          )!,
+      entityId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}entity_id'],
+          )!,
+      title:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}title'],
+          )!,
+      payload:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}payload'],
+          )!,
+      deletedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}deleted_at'],
+          )!,
+    );
+  }
+
+  @override
+  $TrashItemsTable createAlias(String alias) {
+    return $TrashItemsTable(attachedDatabase, alias);
+  }
+}
+
+class TrashItem extends DataClass implements Insertable<TrashItem> {
+  final int id;
+  final String entityType;
+  final int entityId;
+  final String title;
+  final String payload;
+  final DateTime deletedAt;
+  const TrashItem({
+    required this.id,
+    required this.entityType,
+    required this.entityId,
+    required this.title,
+    required this.payload,
+    required this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['entity_type'] = Variable<String>(entityType);
+    map['entity_id'] = Variable<int>(entityId);
+    map['title'] = Variable<String>(title);
+    map['payload'] = Variable<String>(payload);
+    map['deleted_at'] = Variable<DateTime>(deletedAt);
+    return map;
+  }
+
+  TrashItemsCompanion toCompanion(bool nullToAbsent) {
+    return TrashItemsCompanion(
+      id: Value(id),
+      entityType: Value(entityType),
+      entityId: Value(entityId),
+      title: Value(title),
+      payload: Value(payload),
+      deletedAt: Value(deletedAt),
+    );
+  }
+
+  factory TrashItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TrashItem(
+      id: serializer.fromJson<int>(json['id']),
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entityId: serializer.fromJson<int>(json['entityId']),
+      title: serializer.fromJson<String>(json['title']),
+      payload: serializer.fromJson<String>(json['payload']),
+      deletedAt: serializer.fromJson<DateTime>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'entityType': serializer.toJson<String>(entityType),
+      'entityId': serializer.toJson<int>(entityId),
+      'title': serializer.toJson<String>(title),
+      'payload': serializer.toJson<String>(payload),
+      'deletedAt': serializer.toJson<DateTime>(deletedAt),
+    };
+  }
+
+  TrashItem copyWith({
+    int? id,
+    String? entityType,
+    int? entityId,
+    String? title,
+    String? payload,
+    DateTime? deletedAt,
+  }) => TrashItem(
+    id: id ?? this.id,
+    entityType: entityType ?? this.entityType,
+    entityId: entityId ?? this.entityId,
+    title: title ?? this.title,
+    payload: payload ?? this.payload,
+    deletedAt: deletedAt ?? this.deletedAt,
+  );
+  TrashItem copyWithCompanion(TrashItemsCompanion data) {
+    return TrashItem(
+      id: data.id.present ? data.id.value : this.id,
+      entityType:
+          data.entityType.present ? data.entityType.value : this.entityType,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      title: data.title.present ? data.title.value : this.title,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrashItem(')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('title: $title, ')
+          ..write('payload: $payload, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, entityType, entityId, title, payload, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TrashItem &&
+          other.id == this.id &&
+          other.entityType == this.entityType &&
+          other.entityId == this.entityId &&
+          other.title == this.title &&
+          other.payload == this.payload &&
+          other.deletedAt == this.deletedAt);
+}
+
+class TrashItemsCompanion extends UpdateCompanion<TrashItem> {
+  final Value<int> id;
+  final Value<String> entityType;
+  final Value<int> entityId;
+  final Value<String> title;
+  final Value<String> payload;
+  final Value<DateTime> deletedAt;
+  const TrashItemsCompanion({
+    this.id = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+  });
+  TrashItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required String entityType,
+    required int entityId,
+    required String title,
+    required String payload,
+    required DateTime deletedAt,
+  }) : entityType = Value(entityType),
+       entityId = Value(entityId),
+       title = Value(title),
+       payload = Value(payload),
+       deletedAt = Value(deletedAt);
+  static Insertable<TrashItem> custom({
+    Expression<int>? id,
+    Expression<String>? entityType,
+    Expression<int>? entityId,
+    Expression<String>? title,
+    Expression<String>? payload,
+    Expression<DateTime>? deletedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (entityType != null) 'entity_type': entityType,
+      if (entityId != null) 'entity_id': entityId,
+      if (title != null) 'title': title,
+      if (payload != null) 'payload': payload,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+    });
+  }
+
+  TrashItemsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? entityType,
+    Value<int>? entityId,
+    Value<String>? title,
+    Value<String>? payload,
+    Value<DateTime>? deletedAt,
+  }) {
+    return TrashItemsCompanion(
+      id: id ?? this.id,
+      entityType: entityType ?? this.entityType,
+      entityId: entityId ?? this.entityId,
+      title: title ?? this.title,
+      payload: payload ?? this.payload,
+      deletedAt: deletedAt ?? this.deletedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<int>(entityId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrashItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('title: $title, ')
+          ..write('payload: $payload, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10931,6 +13092,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BirthdaysTable birthdays = $BirthdaysTable(this);
   late final $ContactEntriesTable contactEntries = $ContactEntriesTable(this);
   late final $DiaryEntriesTable diaryEntries = $DiaryEntriesTable(this);
+  late final $RecurringRulesTable recurringRules = $RecurringRulesTable(this);
+  late final $WalletTransfersTable walletTransfers = $WalletTransfersTable(
+    this,
+  );
+  late final $CustomCategoriesTable customCategories = $CustomCategoriesTable(
+    this,
+  );
+  late final $TrashItemsTable trashItems = $TrashItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10958,6 +13127,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     birthdays,
     contactEntries,
     diaryEntries,
+    recurringRules,
+    walletTransfers,
+    customCategories,
+    trashItems,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -10985,6 +13158,7 @@ typedef $$TodosTableCreateCompanionBuilder =
       Value<int> sortOrder,
       Value<bool> isRecurring,
       Value<String?> recurringPattern,
+      Value<int?> nextOccurrenceId,
       required DateTime createdAt,
       required DateTime updatedAt,
     });
@@ -11002,6 +13176,7 @@ typedef $$TodosTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<bool> isRecurring,
       Value<String?> recurringPattern,
+      Value<int?> nextOccurrenceId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
     });
@@ -11113,6 +13288,11 @@ class $$TodosTableFilterComposer extends Composer<_$AppDatabase, $TodosTable> {
 
   ColumnFilters<String> get recurringPattern => $composableBuilder(
     column: $table.recurringPattern,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nextOccurrenceId => $composableBuilder(
+    column: $table.nextOccurrenceId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11246,6 +13426,11 @@ class $$TodosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get nextOccurrenceId => $composableBuilder(
+    column: $table.nextOccurrenceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -11307,6 +13492,11 @@ class $$TodosTableAnnotationComposer
 
   GeneratedColumn<String> get recurringPattern => $composableBuilder(
     column: $table.recurringPattern,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get nextOccurrenceId => $composableBuilder(
+    column: $table.nextOccurrenceId,
     builder: (column) => column,
   );
 
@@ -11407,6 +13597,7 @@ class $$TodosTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isRecurring = const Value.absent(),
                 Value<String?> recurringPattern = const Value.absent(),
+                Value<int?> nextOccurrenceId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => TodosCompanion(
@@ -11422,6 +13613,7 @@ class $$TodosTableTableManager
                 sortOrder: sortOrder,
                 isRecurring: isRecurring,
                 recurringPattern: recurringPattern,
+                nextOccurrenceId: nextOccurrenceId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -11439,6 +13631,7 @@ class $$TodosTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isRecurring = const Value.absent(),
                 Value<String?> recurringPattern = const Value.absent(),
+                Value<int?> nextOccurrenceId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
               }) => TodosCompanion.insert(
@@ -11454,6 +13647,7 @@ class $$TodosTableTableManager
                 sortOrder: sortOrder,
                 isRecurring: isRecurring,
                 recurringPattern: recurringPattern,
+                nextOccurrenceId: nextOccurrenceId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -13982,6 +16176,7 @@ typedef $$RoutineSubTasksTableCreateCompanionBuilder =
       required int routineItemId,
       required String title,
       Value<bool> isCompleted,
+      Value<DateTime?> completedOn,
       Value<int> sortOrder,
       required DateTime createdAt,
     });
@@ -13991,6 +16186,7 @@ typedef $$RoutineSubTasksTableUpdateCompanionBuilder =
       Value<int> routineItemId,
       Value<String> title,
       Value<bool> isCompleted,
+      Value<DateTime?> completedOn,
       Value<int> sortOrder,
       Value<DateTime> createdAt,
     });
@@ -14044,6 +16240,11 @@ class $$RoutineSubTasksTableFilterComposer
 
   ColumnFilters<bool> get isCompleted => $composableBuilder(
     column: $table.isCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedOn => $composableBuilder(
+    column: $table.completedOn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14105,6 +16306,11 @@ class $$RoutineSubTasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get completedOn => $composableBuilder(
+    column: $table.completedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
@@ -14156,6 +16362,11 @@ class $$RoutineSubTasksTableAnnotationComposer
 
   GeneratedColumn<bool> get isCompleted => $composableBuilder(
     column: $table.isCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get completedOn => $composableBuilder(
+    column: $table.completedOn,
     builder: (column) => column,
   );
 
@@ -14230,6 +16441,7 @@ class $$RoutineSubTasksTableTableManager
                 Value<int> routineItemId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
+                Value<DateTime?> completedOn = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => RoutineSubTasksCompanion(
@@ -14237,6 +16449,7 @@ class $$RoutineSubTasksTableTableManager
                 routineItemId: routineItemId,
                 title: title,
                 isCompleted: isCompleted,
+                completedOn: completedOn,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
               ),
@@ -14246,6 +16459,7 @@ class $$RoutineSubTasksTableTableManager
                 required int routineItemId,
                 required String title,
                 Value<bool> isCompleted = const Value.absent(),
+                Value<DateTime?> completedOn = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 required DateTime createdAt,
               }) => RoutineSubTasksCompanion.insert(
@@ -14253,6 +16467,7 @@ class $$RoutineSubTasksTableTableManager
                 routineItemId: routineItemId,
                 title: title,
                 isCompleted: isCompleted,
+                completedOn: completedOn,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
               ),
@@ -14872,6 +17087,8 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<bool> isRecurring,
       Value<String?> recurringPattern,
       Value<int?> walletId,
+      Value<int?> recurringRuleId,
+      Value<String?> receiptPath,
       required DateTime createdAt,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -14886,6 +17103,8 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<bool> isRecurring,
       Value<String?> recurringPattern,
       Value<int?> walletId,
+      Value<int?> recurringRuleId,
+      Value<String?> receiptPath,
       Value<DateTime> createdAt,
     });
 
@@ -14945,6 +17164,16 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<int> get walletId => $composableBuilder(
     column: $table.walletId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recurringRuleId => $composableBuilder(
+    column: $table.recurringRuleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get receiptPath => $composableBuilder(
+    column: $table.receiptPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15013,6 +17242,16 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get recurringRuleId => $composableBuilder(
+    column: $table.recurringRuleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get receiptPath => $composableBuilder(
+    column: $table.receiptPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -15062,6 +17301,16 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<int> get walletId =>
       $composableBuilder(column: $table.walletId, builder: (column) => column);
 
+  GeneratedColumn<int> get recurringRuleId => $composableBuilder(
+    column: $table.recurringRuleId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get receiptPath => $composableBuilder(
+    column: $table.receiptPath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
@@ -15108,6 +17357,8 @@ class $$TransactionsTableTableManager
                 Value<bool> isRecurring = const Value.absent(),
                 Value<String?> recurringPattern = const Value.absent(),
                 Value<int?> walletId = const Value.absent(),
+                Value<int?> recurringRuleId = const Value.absent(),
+                Value<String?> receiptPath = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -15120,6 +17371,8 @@ class $$TransactionsTableTableManager
                 isRecurring: isRecurring,
                 recurringPattern: recurringPattern,
                 walletId: walletId,
+                recurringRuleId: recurringRuleId,
+                receiptPath: receiptPath,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -15134,6 +17387,8 @@ class $$TransactionsTableTableManager
                 Value<bool> isRecurring = const Value.absent(),
                 Value<String?> recurringPattern = const Value.absent(),
                 Value<int?> walletId = const Value.absent(),
+                Value<int?> recurringRuleId = const Value.absent(),
+                Value<String?> receiptPath = const Value.absent(),
                 required DateTime createdAt,
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -15146,6 +17401,8 @@ class $$TransactionsTableTableManager
                 isRecurring: isRecurring,
                 recurringPattern: recurringPattern,
                 walletId: walletId,
+                recurringRuleId: recurringRuleId,
+                receiptPath: receiptPath,
                 createdAt: createdAt,
               ),
           withReferenceMapper:
@@ -16950,6 +19207,7 @@ typedef $$DebtsTableCreateCompanionBuilder =
       Value<bool> linkedToWallet,
       Value<int?> linkedTransactionId,
       Value<int?> settlementTransactionId,
+      Value<int?> settlementPaymentId,
       Value<int?> walletId,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -16968,6 +19226,7 @@ typedef $$DebtsTableUpdateCompanionBuilder =
       Value<bool> linkedToWallet,
       Value<int?> linkedTransactionId,
       Value<int?> settlementTransactionId,
+      Value<int?> settlementPaymentId,
       Value<int?> walletId,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -17061,6 +19320,11 @@ class $$DebtsTableFilterComposer extends Composer<_$AppDatabase, $DebtsTable> {
 
   ColumnFilters<int> get settlementTransactionId => $composableBuilder(
     column: $table.settlementTransactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get settlementPaymentId => $composableBuilder(
+    column: $table.settlementPaymentId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17174,6 +19438,11 @@ class $$DebtsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get settlementPaymentId => $composableBuilder(
+    column: $table.settlementPaymentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get walletId => $composableBuilder(
     column: $table.walletId,
     builder: (column) => ColumnOrderings(column),
@@ -17242,6 +19511,11 @@ class $$DebtsTableAnnotationComposer
 
   GeneratedColumn<int> get settlementTransactionId => $composableBuilder(
     column: $table.settlementTransactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get settlementPaymentId => $composableBuilder(
+    column: $table.settlementPaymentId,
     builder: (column) => column,
   );
 
@@ -17320,6 +19594,7 @@ class $$DebtsTableTableManager
                 Value<bool> linkedToWallet = const Value.absent(),
                 Value<int?> linkedTransactionId = const Value.absent(),
                 Value<int?> settlementTransactionId = const Value.absent(),
+                Value<int?> settlementPaymentId = const Value.absent(),
                 Value<int?> walletId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -17336,6 +19611,7 @@ class $$DebtsTableTableManager
                 linkedToWallet: linkedToWallet,
                 linkedTransactionId: linkedTransactionId,
                 settlementTransactionId: settlementTransactionId,
+                settlementPaymentId: settlementPaymentId,
                 walletId: walletId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -17354,6 +19630,7 @@ class $$DebtsTableTableManager
                 Value<bool> linkedToWallet = const Value.absent(),
                 Value<int?> linkedTransactionId = const Value.absent(),
                 Value<int?> settlementTransactionId = const Value.absent(),
+                Value<int?> settlementPaymentId = const Value.absent(),
                 Value<int?> walletId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -17370,6 +19647,7 @@ class $$DebtsTableTableManager
                 linkedToWallet: linkedToWallet,
                 linkedTransactionId: linkedTransactionId,
                 settlementTransactionId: settlementTransactionId,
+                settlementPaymentId: settlementPaymentId,
                 walletId: walletId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -18691,6 +20969,1018 @@ typedef $$DiaryEntriesTableProcessedTableManager =
       DiaryEntry,
       PrefetchHooks Function()
     >;
+typedef $$RecurringRulesTableCreateCompanionBuilder =
+    RecurringRulesCompanion Function({
+      Value<int> id,
+      required String title,
+      required double amount,
+      required String type,
+      required String category,
+      Value<String?> note,
+      Value<int?> walletId,
+      required String pattern,
+      required DateTime anchorDate,
+      required DateTime nextDate,
+      Value<bool> isActive,
+      required DateTime createdAt,
+    });
+typedef $$RecurringRulesTableUpdateCompanionBuilder =
+    RecurringRulesCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<double> amount,
+      Value<String> type,
+      Value<String> category,
+      Value<String?> note,
+      Value<int?> walletId,
+      Value<String> pattern,
+      Value<DateTime> anchorDate,
+      Value<DateTime> nextDate,
+      Value<bool> isActive,
+      Value<DateTime> createdAt,
+    });
+
+class $$RecurringRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get walletId => $composableBuilder(
+    column: $table.walletId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pattern => $composableBuilder(
+    column: $table.pattern,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get anchorDate => $composableBuilder(
+    column: $table.anchorDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextDate => $composableBuilder(
+    column: $table.nextDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RecurringRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get walletId => $composableBuilder(
+    column: $table.walletId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pattern => $composableBuilder(
+    column: $table.pattern,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get anchorDate => $composableBuilder(
+    column: $table.anchorDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get nextDate => $composableBuilder(
+    column: $table.nextDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RecurringRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecurringRulesTable> {
+  $$RecurringRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get walletId =>
+      $composableBuilder(column: $table.walletId, builder: (column) => column);
+
+  GeneratedColumn<String> get pattern =>
+      $composableBuilder(column: $table.pattern, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get anchorDate => $composableBuilder(
+    column: $table.anchorDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get nextDate =>
+      $composableBuilder(column: $table.nextDate, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$RecurringRulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecurringRulesTable,
+          RecurringRule,
+          $$RecurringRulesTableFilterComposer,
+          $$RecurringRulesTableOrderingComposer,
+          $$RecurringRulesTableAnnotationComposer,
+          $$RecurringRulesTableCreateCompanionBuilder,
+          $$RecurringRulesTableUpdateCompanionBuilder,
+          (
+            RecurringRule,
+            BaseReferences<_$AppDatabase, $RecurringRulesTable, RecurringRule>,
+          ),
+          RecurringRule,
+          PrefetchHooks Function()
+        > {
+  $$RecurringRulesTableTableManager(
+    _$AppDatabase db,
+    $RecurringRulesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$RecurringRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () =>
+                  $$RecurringRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$RecurringRulesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int?> walletId = const Value.absent(),
+                Value<String> pattern = const Value.absent(),
+                Value<DateTime> anchorDate = const Value.absent(),
+                Value<DateTime> nextDate = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => RecurringRulesCompanion(
+                id: id,
+                title: title,
+                amount: amount,
+                type: type,
+                category: category,
+                note: note,
+                walletId: walletId,
+                pattern: pattern,
+                anchorDate: anchorDate,
+                nextDate: nextDate,
+                isActive: isActive,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required double amount,
+                required String type,
+                required String category,
+                Value<String?> note = const Value.absent(),
+                Value<int?> walletId = const Value.absent(),
+                required String pattern,
+                required DateTime anchorDate,
+                required DateTime nextDate,
+                Value<bool> isActive = const Value.absent(),
+                required DateTime createdAt,
+              }) => RecurringRulesCompanion.insert(
+                id: id,
+                title: title,
+                amount: amount,
+                type: type,
+                category: category,
+                note: note,
+                walletId: walletId,
+                pattern: pattern,
+                anchorDate: anchorDate,
+                nextDate: nextDate,
+                isActive: isActive,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RecurringRulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecurringRulesTable,
+      RecurringRule,
+      $$RecurringRulesTableFilterComposer,
+      $$RecurringRulesTableOrderingComposer,
+      $$RecurringRulesTableAnnotationComposer,
+      $$RecurringRulesTableCreateCompanionBuilder,
+      $$RecurringRulesTableUpdateCompanionBuilder,
+      (
+        RecurringRule,
+        BaseReferences<_$AppDatabase, $RecurringRulesTable, RecurringRule>,
+      ),
+      RecurringRule,
+      PrefetchHooks Function()
+    >;
+typedef $$WalletTransfersTableCreateCompanionBuilder =
+    WalletTransfersCompanion Function({
+      Value<int> id,
+      Value<int?> fromWalletId,
+      Value<int?> toWalletId,
+      required double amount,
+      Value<String?> note,
+      required DateTime date,
+      required DateTime createdAt,
+    });
+typedef $$WalletTransfersTableUpdateCompanionBuilder =
+    WalletTransfersCompanion Function({
+      Value<int> id,
+      Value<int?> fromWalletId,
+      Value<int?> toWalletId,
+      Value<double> amount,
+      Value<String?> note,
+      Value<DateTime> date,
+      Value<DateTime> createdAt,
+    });
+
+class $$WalletTransfersTableFilterComposer
+    extends Composer<_$AppDatabase, $WalletTransfersTable> {
+  $$WalletTransfersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fromWalletId => $composableBuilder(
+    column: $table.fromWalletId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toWalletId => $composableBuilder(
+    column: $table.toWalletId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WalletTransfersTableOrderingComposer
+    extends Composer<_$AppDatabase, $WalletTransfersTable> {
+  $$WalletTransfersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fromWalletId => $composableBuilder(
+    column: $table.fromWalletId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toWalletId => $composableBuilder(
+    column: $table.toWalletId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WalletTransfersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WalletTransfersTable> {
+  $$WalletTransfersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get fromWalletId => $composableBuilder(
+    column: $table.fromWalletId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get toWalletId => $composableBuilder(
+    column: $table.toWalletId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$WalletTransfersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WalletTransfersTable,
+          WalletTransfer,
+          $$WalletTransfersTableFilterComposer,
+          $$WalletTransfersTableOrderingComposer,
+          $$WalletTransfersTableAnnotationComposer,
+          $$WalletTransfersTableCreateCompanionBuilder,
+          $$WalletTransfersTableUpdateCompanionBuilder,
+          (
+            WalletTransfer,
+            BaseReferences<
+              _$AppDatabase,
+              $WalletTransfersTable,
+              WalletTransfer
+            >,
+          ),
+          WalletTransfer,
+          PrefetchHooks Function()
+        > {
+  $$WalletTransfersTableTableManager(
+    _$AppDatabase db,
+    $WalletTransfersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () =>
+                  $$WalletTransfersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$WalletTransfersTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$WalletTransfersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> fromWalletId = const Value.absent(),
+                Value<int?> toWalletId = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => WalletTransfersCompanion(
+                id: id,
+                fromWalletId: fromWalletId,
+                toWalletId: toWalletId,
+                amount: amount,
+                note: note,
+                date: date,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> fromWalletId = const Value.absent(),
+                Value<int?> toWalletId = const Value.absent(),
+                required double amount,
+                Value<String?> note = const Value.absent(),
+                required DateTime date,
+                required DateTime createdAt,
+              }) => WalletTransfersCompanion.insert(
+                id: id,
+                fromWalletId: fromWalletId,
+                toWalletId: toWalletId,
+                amount: amount,
+                note: note,
+                date: date,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WalletTransfersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WalletTransfersTable,
+      WalletTransfer,
+      $$WalletTransfersTableFilterComposer,
+      $$WalletTransfersTableOrderingComposer,
+      $$WalletTransfersTableAnnotationComposer,
+      $$WalletTransfersTableCreateCompanionBuilder,
+      $$WalletTransfersTableUpdateCompanionBuilder,
+      (
+        WalletTransfer,
+        BaseReferences<_$AppDatabase, $WalletTransfersTable, WalletTransfer>,
+      ),
+      WalletTransfer,
+      PrefetchHooks Function()
+    >;
+typedef $$CustomCategoriesTableCreateCompanionBuilder =
+    CustomCategoriesCompanion Function({
+      Value<int> id,
+      required String name,
+      required String type,
+      required DateTime createdAt,
+    });
+typedef $$CustomCategoriesTableUpdateCompanionBuilder =
+    CustomCategoriesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String> type,
+      Value<DateTime> createdAt,
+    });
+
+class $$CustomCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $CustomCategoriesTable> {
+  $$CustomCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CustomCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CustomCategoriesTable> {
+  $$CustomCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CustomCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CustomCategoriesTable> {
+  $$CustomCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$CustomCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CustomCategoriesTable,
+          CustomCategory,
+          $$CustomCategoriesTableFilterComposer,
+          $$CustomCategoriesTableOrderingComposer,
+          $$CustomCategoriesTableAnnotationComposer,
+          $$CustomCategoriesTableCreateCompanionBuilder,
+          $$CustomCategoriesTableUpdateCompanionBuilder,
+          (
+            CustomCategory,
+            BaseReferences<
+              _$AppDatabase,
+              $CustomCategoriesTable,
+              CustomCategory
+            >,
+          ),
+          CustomCategory,
+          PrefetchHooks Function()
+        > {
+  $$CustomCategoriesTableTableManager(
+    _$AppDatabase db,
+    $CustomCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () =>
+                  $$CustomCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$CustomCategoriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$CustomCategoriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => CustomCategoriesCompanion(
+                id: id,
+                name: name,
+                type: type,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required String type,
+                required DateTime createdAt,
+              }) => CustomCategoriesCompanion.insert(
+                id: id,
+                name: name,
+                type: type,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CustomCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CustomCategoriesTable,
+      CustomCategory,
+      $$CustomCategoriesTableFilterComposer,
+      $$CustomCategoriesTableOrderingComposer,
+      $$CustomCategoriesTableAnnotationComposer,
+      $$CustomCategoriesTableCreateCompanionBuilder,
+      $$CustomCategoriesTableUpdateCompanionBuilder,
+      (
+        CustomCategory,
+        BaseReferences<_$AppDatabase, $CustomCategoriesTable, CustomCategory>,
+      ),
+      CustomCategory,
+      PrefetchHooks Function()
+    >;
+typedef $$TrashItemsTableCreateCompanionBuilder =
+    TrashItemsCompanion Function({
+      Value<int> id,
+      required String entityType,
+      required int entityId,
+      required String title,
+      required String payload,
+      required DateTime deletedAt,
+    });
+typedef $$TrashItemsTableUpdateCompanionBuilder =
+    TrashItemsCompanion Function({
+      Value<int> id,
+      Value<String> entityType,
+      Value<int> entityId,
+      Value<String> title,
+      Value<String> payload,
+      Value<DateTime> deletedAt,
+    });
+
+class $$TrashItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $TrashItemsTable> {
+  $$TrashItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TrashItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrashItemsTable> {
+  $$TrashItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TrashItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrashItemsTable> {
+  $$TrashItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$TrashItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TrashItemsTable,
+          TrashItem,
+          $$TrashItemsTableFilterComposer,
+          $$TrashItemsTableOrderingComposer,
+          $$TrashItemsTableAnnotationComposer,
+          $$TrashItemsTableCreateCompanionBuilder,
+          $$TrashItemsTableUpdateCompanionBuilder,
+          (
+            TrashItem,
+            BaseReferences<_$AppDatabase, $TrashItemsTable, TrashItem>,
+          ),
+          TrashItem,
+          PrefetchHooks Function()
+        > {
+  $$TrashItemsTableTableManager(_$AppDatabase db, $TrashItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$TrashItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$TrashItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer:
+              () => $$TrashItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> entityType = const Value.absent(),
+                Value<int> entityId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<DateTime> deletedAt = const Value.absent(),
+              }) => TrashItemsCompanion(
+                id: id,
+                entityType: entityType,
+                entityId: entityId,
+                title: title,
+                payload: payload,
+                deletedAt: deletedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String entityType,
+                required int entityId,
+                required String title,
+                required String payload,
+                required DateTime deletedAt,
+              }) => TrashItemsCompanion.insert(
+                id: id,
+                entityType: entityType,
+                entityId: entityId,
+                title: title,
+                payload: payload,
+                deletedAt: deletedAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TrashItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TrashItemsTable,
+      TrashItem,
+      $$TrashItemsTableFilterComposer,
+      $$TrashItemsTableOrderingComposer,
+      $$TrashItemsTableAnnotationComposer,
+      $$TrashItemsTableCreateCompanionBuilder,
+      $$TrashItemsTableUpdateCompanionBuilder,
+      (TrashItem, BaseReferences<_$AppDatabase, $TrashItemsTable, TrashItem>),
+      TrashItem,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -18739,4 +22029,12 @@ class $AppDatabaseManager {
       $$ContactEntriesTableTableManager(_db, _db.contactEntries);
   $$DiaryEntriesTableTableManager get diaryEntries =>
       $$DiaryEntriesTableTableManager(_db, _db.diaryEntries);
+  $$RecurringRulesTableTableManager get recurringRules =>
+      $$RecurringRulesTableTableManager(_db, _db.recurringRules);
+  $$WalletTransfersTableTableManager get walletTransfers =>
+      $$WalletTransfersTableTableManager(_db, _db.walletTransfers);
+  $$CustomCategoriesTableTableManager get customCategories =>
+      $$CustomCategoriesTableTableManager(_db, _db.customCategories);
+  $$TrashItemsTableTableManager get trashItems =>
+      $$TrashItemsTableTableManager(_db, _db.trashItems);
 }
