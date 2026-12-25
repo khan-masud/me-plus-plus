@@ -84,10 +84,10 @@ tooltip: tr('Close'),
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.1),
+                                color: context.me.soft,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.account_balance_wallet_outlined, size: 36, color: AppColors.primary),
+                              child: Icon(Icons.account_balance_wallet_outlined, size: 36, color: context.me.accent),
                             ),
                             const SizedBox(height: 12),
                             Text(
@@ -121,11 +121,8 @@ tooltip: tr('Close'),
                       return Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+                          color: theme.colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: theme.colorScheme.outline.withValues(alpha: 0.1),
-                          ),
                         ),
                         child: Row(
                           children: [
@@ -175,7 +172,7 @@ tooltip: tr('Close'),
                                   style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.bold,
-                                    color: balance >= 0 ? AppColors.success : AppColors.error,
+                                    color: balance >= 0 ? context.me.good : context.me.bad,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -235,7 +232,7 @@ tooltip: tr('Close'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: context.me.accent,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
@@ -380,7 +377,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: context.me.bad),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(tr('Delete')),
           ),
@@ -436,7 +433,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                     children: [
                       if (isEditing) ...[
                         IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
+                          icon: Icon(Icons.delete_outline_rounded, size: 20, color: context.me.bad),
                           onPressed: _delete,
                           tooltip: tr('Delete Wallet'),
                           visualDensity: VisualDensity.compact,
@@ -446,10 +443,10 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                       FilledButton.icon(
                         onPressed: _isSaving ? null : _save,
                         icon: _isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 14,
                                 height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: context.me.onAccent),
                               )
                             : const Icon(Icons.check_rounded, size: 16),
                         label: Text(tr('Save')),
@@ -501,9 +498,8 @@ tooltip: tr('Close'),
                           margin: const EdgeInsets.only(right: 6),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.3 : 0.4),
+                            color: theme.colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -530,15 +526,7 @@ tooltip: tr('Close'),
                   labelText: tr('Wallet / Account Name'),
                   hintText: tr('e.g. City Bank, Upay, Savings, Petty Cash...'),
                   filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: activeThemeColor, width: 1.2),
-                  ),
+                  fillColor: theme.colorScheme.surfaceContainerHighest,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
               ),
@@ -556,15 +544,7 @@ tooltip: tr('Close'),
                   hintText: '0',
                   prefixText: '$currencySymbol ',
                   filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: activeThemeColor, width: 1.2),
-                  ),
+                  fillColor: theme.colorScheme.surfaceContainerHighest,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
               ),
@@ -595,12 +575,8 @@ tooltip: tr('Close'),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? activeThemeColor.withValues(alpha: isDark ? 0.22 : 0.12)
-                            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+                            : theme.colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isSelected ? activeThemeColor : theme.colorScheme.outline.withValues(alpha: 0.12),
-                          width: isSelected ? 1.4 : 1.0,
-                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -651,20 +627,11 @@ tooltip: tr('Close'),
                         shape: BoxShape.circle,
                         color: opt.color,
                         border: Border.all(
-                          color: isSelected ? Colors.white : Colors.transparent,
+                          color: isSelected ? context.me.onAccent : Colors.transparent,
                           width: 2.5,
                         ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: opt.color.withValues(alpha: 0.4),
-                                  blurRadius: 6,
-                                  spreadRadius: 1,
-                                ),
-                              ]
-                            : null,
                       ),
-                      child: isSelected ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
+                      child: isSelected ? Icon(Icons.check_rounded, size: 16, color: context.me.onAccent) : null,
                     ),
                   ));
                 }).toList(),

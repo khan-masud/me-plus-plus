@@ -51,10 +51,6 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.3),
-                        width: 1.2,
-                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,9 +271,9 @@ class _VersionCard extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: charDiff > 0
-                          ? AppColors.teal.withValues(alpha: 0.15)
+                          ? context.me.soft
                           : (charDiff < 0
-                              ? AppColors.error.withValues(alpha: 0.12)
+                              ? context.me.bad.withValues(alpha: 0.12)
                               : theme.colorScheme.surfaceContainerHighest),
                       borderRadius: BorderRadius.circular(4),
                     ),
@@ -286,8 +282,8 @@ class _VersionCard extends ConsumerWidget {
                       style: AppTypography.labelSmall.copyWith(
                         fontSize: 12,
                         color: charDiff > 0
-                            ? AppColors.teal
-                            : (charDiff < 0 ? AppColors.error : theme.colorScheme.onSurfaceVariant),
+                            ? context.me.accent
+                            : (charDiff < 0 ? context.me.bad : theme.colorScheme.onSurfaceVariant),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -322,7 +318,7 @@ class _VersionCard extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
+                    icon: Icon(Icons.delete_outline_rounded, size: 20, color: context.me.bad),
                     tooltip: tr('Delete this version'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _confirmDeleteVersion(context, ref),
@@ -424,7 +420,7 @@ class _VersionCard extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            style: TextButton.styleFrom(foregroundColor: context.me.bad),
             child: Text(tr('Delete')),
           ),
         ],

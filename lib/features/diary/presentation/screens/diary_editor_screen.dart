@@ -323,7 +323,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
             Text(tr('Insert Executive Template'), style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
             ListTile(
-              leading: const Icon(Icons.assignment_turned_in_outlined, color: AppColors.primary),
+              leading: Icon(Icons.assignment_turned_in_outlined, color: context.me.accent),
               title: Text(tr('Daily Standup & Focus Plan'), style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(tr('Top priorities, meetings, and anticipated blockers')),
               onTap: () {
@@ -332,7 +332,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
               },
             ),
             ListTile(
-              leading: const Icon(Icons.emoji_events_outlined, color: AppColors.warning),
+              leading: Icon(Icons.emoji_events_outlined, color: context.me.accent),
               title: Text(tr('Evening Review & Wins'), style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(tr('Accomplishments, key learnings, and next day intentions')),
               onTap: () {
@@ -341,7 +341,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
               },
             ),
             ListTile(
-              leading: const Icon(Icons.lightbulb_outline_rounded, color: AppColors.purple),
+              leading: Icon(Icons.lightbulb_outline_rounded, color: context.me.accent),
               title: Text(tr('Strategy & Idea Memo'), style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(tr('Context, solutions, and immediate execution steps')),
               onTap: () {
@@ -384,7 +384,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
             IconButton(
               icon: Icon(
                 _isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
-                color: _isLocked ? AppColors.error : theme.colorScheme.onSurfaceVariant,
+                color: _isLocked ? context.me.bad : theme.colorScheme.onSurfaceVariant,
               ),
               tooltip: _isLocked ? tr('Protected Entry') : tr('Lock Entry'),
               onPressed: _toggleLock,
@@ -393,14 +393,14 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
             IconButton(
               icon: Icon(
                 _isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                color: _isFavorite ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+                color: _isFavorite ? context.me.accent : theme.colorScheme.onSurfaceVariant,
               ),
               tooltip: tr('Bookmark Entry'),
               onPressed: () => _change(() => _isFavorite = !_isFavorite),
             ),
             // Save Button
             IconButton(
-              icon: const Icon(Icons.check_rounded, color: AppColors.primary, size: 26),
+              icon: Icon(Icons.check_rounded, color: context.me.accent, size: 26),
               tooltip: tr('Save Diary Entry'),
               onPressed: () => Navigator.of(context).pop(),
             ),
@@ -412,7 +412,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                color: theme.colorScheme.surfaceContainerHighest,
                 border: Border(bottom: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.12))),
               ),
               child: Column(
@@ -435,14 +435,13 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.surface,
+                            color: theme.colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.2)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.primary),
+                              Icon(Icons.calendar_today_rounded, size: 14, color: context.me.accent),
                               const SizedBox(width: 6),
                               Text(
                                 DateFormat.yMMMEd().format(_selectedDate),
@@ -462,7 +461,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                          color: theme.colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -498,14 +497,6 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                               filled: true,
                               fillColor: theme.colorScheme.surface,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                              ),
                             ),
                           ),
                         ),
@@ -527,14 +518,6 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                               filled: true,
                               fillColor: theme.colorScheme.surface,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                              ),
                             ),
                           ),
                         ),

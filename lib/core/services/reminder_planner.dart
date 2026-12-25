@@ -260,7 +260,7 @@ Iterable<PlannedReminder> _birthdays(ReminderInput input) sync* {
           entityId: b.id,
           slot: year * 2,
           at: dayBefore,
-          title: tr('🎂 Birthday tomorrow'),
+          title: tr('Birthday tomorrow'),
           body: tr('{0}\'s birthday is tomorrow', [b.personName]),
         );
       }
@@ -270,7 +270,7 @@ Iterable<PlannedReminder> _birthdays(ReminderInput input) sync* {
           entityId: b.id,
           slot: year * 2 + 1,
           at: onDay,
-          title: tr('🎂 Birthday today'),
+          title: tr('Birthday today'),
           body: tr('Today is {0}\'s birthday', [b.personName]),
         );
       }

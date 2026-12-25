@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide Column, isNull, isNotNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -31,7 +32,9 @@ import 'package:tod/features/routine/presentation/screens/routine_screen.dart';
 import 'package:tod/features/routine/presentation/widgets/routine_sheets.dart';
 import 'package:tod/features/settings/presentation/screens/settings_screen.dart';
 import 'package:tod/features/stopwatch/presentation/screens/stopwatch_screen.dart';
+import 'package:tod/features/add/add_sheet.dart';
 import 'package:tod/features/todo/presentation/screens/todo_screen.dart';
+import 'package:tod/features/todo/presentation/widgets/add_edit_todo_sheet.dart';
 
 import '../support/test_database.dart';
 
@@ -61,6 +64,8 @@ final Map<String, Widget Function()> _screens = {
   'pomodoro': () => const PomodoroScreen(),
   'stopwatch': () => const StopwatchScreen(),
   'add transaction': () => _sheet(const AddTransactionSheet()),
+  'add': () => _sheet(const AddSheet()),
+  'add expense': () => _sheet(const AddSheet(kind: AddKind.expense)),
   'add task': () => _sheet(const AddEditTodoSheet()),
   'add routine': () => _sheet(const RoutineSheet()),
 };
@@ -82,6 +87,13 @@ Future<AppDatabase> _seed() async {
       createdAt: now,
       updatedAt: now));
   await db.addTodo(TodosCompanion.insert(title: 'বাজার করা', dueDate: at, createdAt: now, updatedAt: now));
+  final today = DateTime(now.year, now.month, now.day);
+  final timed = await db.addTodo(TodosCompanion.insert(
+      title: 'Groceries on the way home', dueDate: Value(today.add(const Duration(hours: 23, minutes: 50))), createdAt: now, updatedAt: now));
+  for (final (i, name) in ['Rice', 'Eggs', 'Onions'].indexed) {
+    await db.addSubTask(
+        SubTasksCompanion.insert(todoId: timed, title: name, isCompleted: Value(i == 0), createdAt: now));
+  }
   final routine = await db.addRoutine(RoutinesCompanion.insert(
       title: 'Morning routine before going to the office',
       days: const Value('1,2,3,4,5,6,7'),
@@ -101,6 +113,26 @@ Future<AppDatabase> _seed() async {
   ]) {
     await db.addTransaction(TransactionsCompanion.insert(
         title: title, amount: amount, type: type, category: category, date: now, createdAt: now, walletId: Value(wallet)));
+  }
+  for (final (title, amount) in [('Tea', 20.0), ('Tea', 20.0), ('Bus', 40.0), ('Bus', 40.0)]) {
+    await db.addTransaction(TransactionsCompanion.insert(
+        title: title, amount: amount, type: 'expense', category: 'Transport', date: now, createdAt: now));
+  }
+  final month = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+  await db.setBudget(month, 200000);
+  await db.setCategoryBudget(month, 'Bills', 100000);
+  await db.setCategoryBudget(month, 'Transport', 5000);
+  await db.saveTransaction(TransactionsCompanion.insert(
+      title: 'Internet',
+      amount: 1050,
+      type: 'expense',
+      category: 'Bills',
+      date: now,
+      createdAt: now,
+      isRecurring: const Value(true),
+      recurringPattern: const Value('weekly')));
+  for (final title in ['No sugar', 'English']) {
+    await db.markHabitCompleted(await db.addHabit(HabitsCompanion.insert(title: title, createdAt: now)));
   }
   await db.addHabit(HabitsCompanion.insert(
       title: 'Walk for half an hour in the evening',
@@ -142,6 +174,7 @@ void layoutTests(int shard) {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
   });
 
   const sizes = [
@@ -203,6 +236,10 @@ void layoutTests(int shard) {
           for (var n = 0; n < 6; n++) {
             await tester.dragFrom(Offset(size.width / 2, size.height * .7), const Offset(0, -400));
             await tester.pump(const Duration(milliseconds: 300));
+            if (shots && n == 1) {
+              final name = '${screen.key}_${label}_down'.replaceAll(RegExp('[ ,]+'), '_');
+              await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/$name.png'));
+            }
           }
         }
         FlutterError.onError = report;

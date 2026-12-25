@@ -6,7 +6,6 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/utils/money.dart';
 import '../../data/money_provider.dart';
 import '../../../../core/l10n/tr.dart';
 
@@ -43,7 +42,7 @@ class RecurringScreen extends ConsumerWidget {
                             children: [
                               Icon(
                                 categoryIcon(rule.category),
-                                color: rule.type == 'income' ? AppColors.success : AppColors.error,
+                                color: context.me.ink,
                               ),
                               const SizedBox(width: 12),
                               Expanded(

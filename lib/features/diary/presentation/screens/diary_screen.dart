@@ -1,6 +1,5 @@
 import '../../data/mood.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -60,49 +59,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                 ),
                 onChanged: (v) => ref.read(diarySearchProvider.notifier).state = v,
               )
-            : Row(
-                children: [
-                  Flexible(child: Text(tr('Diary'))),
-                  if (totalCount > 0) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '$totalCount',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+            : Text(tr('Diary')),
         actions: [
-          // Streak Badge
-          if (streak > 0 && !_isSearching)
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.orange.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.orange.withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.bolt_rounded, size: 15, color: AppColors.orange),
-                  const SizedBox(width: 3),
-                  Text(
-                    tr('{0} Day{1}', [streak, streak > 1 ? 's' : '']),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.orange),
-                  ),
-                ],
-              ),
-            ),
-
           // Search Toggle
           IconButton(
             icon: Icon(_isSearching ? Icons.close_rounded : Icons.search_rounded),
@@ -122,7 +80,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
           IconButton(
             icon: Icon(
               favoriteOnly ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: favoriteOnly ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+              color: favoriteOnly ? context.me.accent : theme.colorScheme.onSurfaceVariant,
             ),
             tooltip: favoriteOnly ? tr('Show All') : tr('Bookmarks Only'),
             onPressed: () => ref.read(diaryFavoriteOnlyProvider.notifier).state = !favoriteOnly,
@@ -137,7 +95,16 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
         ],
       ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (totalCount > 0 && !_isSearching)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                streak > 1 ? tr('{0} entries, {1} days in a row', [totalCount, streak]) : (totalCount == 1 ? tr('1 entry') : tr('{0} entries', [totalCount])),
+                style: AppTypography.bodyMedium.copyWith(color: context.me.mute),
+              ),
+            ),
           // ── "On This Day" Memory Recall Card ──
           onThisDayAsync.when(
             data: (memories) {
@@ -148,19 +115,18 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                 margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.purple.withValues(alpha: 0.08),
+                  color: context.me.soft,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.purple.withValues(alpha: 0.25)),
                 ),
                 child: Row(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.purple.withValues(alpha: 0.15),
+                        color: context.me.soft,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.history_rounded, size: 20, color: AppColors.purple),
+                      child: Icon(Icons.history_rounded, size: 20, color: context.me.accent),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -168,12 +134,11 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            tr('ON THIS DAY ({0} YEAR{1} AGO)', [yearsAgo, yearsAgo > 1 ? 'S' : '']),
+                            yearsAgo == 1 ? tr('A year ago today') : tr('{0} years ago today', [yearsAgo]),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.purple.withValues(alpha: 0.9),
-                              letterSpacing: 0.5,
+                              color: context.me.accent.withValues(alpha: 0.9),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -189,14 +154,14 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                     TextButton(
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
-                        foregroundColor: AppColors.purple,
+                        foregroundColor: context.me.accent,
                       ),
                       onPressed: () => _openReader(memory),
                       child: Text(tr('View'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
                   ],
                 ),
-              ).animate().fadeIn(duration: 300.ms).slideY(begin: -0.1, end: 0);
+              );
             },
             loading: () => const SizedBox.shrink(),
             error: (_, __) => const SizedBox.shrink(),
@@ -249,7 +214,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                       onEdit: () => _openEditor(entry: entry),
                       onToggleFavorite: () => ref.read(databaseProvider).toggleDiaryFavorite(entry.id, !entry.isFavorite),
                       onDelete: () => _deleteEntry(context, ref, entry),
-                    ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.05, end: 0);
+                    );
                   },
                 );
               },
@@ -294,7 +259,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: context.me.bad),
             onPressed: () {
               Navigator.pop(ctx);
               deleteWithUndo(
@@ -339,11 +304,11 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
             const SizedBox(height: 18),
             Row(
               children: [
-                _StatTile(title: tr('Total Entries'), value: '${stats['totalEntries']}', icon: Icons.book_outlined, color: AppColors.primary),
+                _StatTile(title: tr('Total Entries'), value: '${stats['totalEntries']}', icon: Icons.book_outlined, color: context.me.accent),
                 const SizedBox(width: 12),
-                _StatTile(title: tr('Words Written'), value: '${stats['totalWords']}', icon: Icons.notes_rounded, color: AppColors.teal),
+                _StatTile(title: tr('Words Written'), value: '${stats['totalWords']}', icon: Icons.notes_rounded, color: context.me.accent),
                 const SizedBox(width: 12),
-                _StatTile(title: tr('Active Streak'), value: tr('{0} Days', [stats['streak']]), icon: Icons.bolt_rounded, color: AppColors.orange),
+                _StatTile(title: tr('Active Streak'), value: tr('{0} Days', [stats['streak']]), icon: Icons.bolt_rounded, color: context.me.accent),
               ],
             ),
             if (moods.isNotEmpty) ...[
@@ -434,9 +399,8 @@ class _StatTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+          color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,19 +440,15 @@ class _TagPill extends StatelessWidget {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+          color: isActive ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isActive ? theme.colorScheme.primary : theme.colorScheme.outline.withValues(alpha: 0.2),
-            width: 1,
-          ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-            color: isActive ? Colors.white : theme.colorScheme.onSurface,
+            color: isActive ? context.me.onAccent : theme.colorScheme.onSurface,
           ),
         ),
       ),
@@ -520,7 +480,6 @@ class _ExecutiveJournalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     final date = entry.date;
     final dayNum = DateFormat('dd').format(date);
@@ -529,19 +488,8 @@ class _ExecutiveJournalCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.12),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -559,9 +507,8 @@ class _ExecutiveJournalCard extends StatelessWidget {
                   width: 48,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                    color: theme.colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.12)),
                   ),
                   child: Column(
                     children: [
@@ -607,13 +554,13 @@ class _ExecutiveJournalCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                                color: theme.colorScheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.location_on_outlined, size: 10, color: AppColors.error),
+                                  Icon(Icons.location_on_outlined, size: 10, color: context.me.bad),
                                   const SizedBox(width: 3),
                                   Text(
                                     entry.location!,
@@ -647,7 +594,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                               child: Icon(
                                 entry.isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                                 size: 20,
-                                color: entry.isFavorite ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+                                color: entry.isFavorite ? context.me.accent : theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
                           )),
@@ -664,8 +611,8 @@ class _ExecutiveJournalCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
 
-                      // Content Preview
-                      Text(
+                      // A day with only a mood has no text.
+                      if (hidden || entry.content.trim().isNotEmpty) Text(
                         hidden ? tr('Enter your PIN to read it') : _stripMarkdown(entry.content),
                         style: AppTypography.bodySmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,

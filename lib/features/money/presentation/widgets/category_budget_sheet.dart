@@ -15,7 +15,6 @@ class CategoryBudgetSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final selectedMonth = ref.watch(selectedMonthProvider);
     final monthStr = '${selectedMonth.year}-${selectedMonth.month.toString().padLeft(2, '0')}';
     final progressListAsync = ref.watch(categoryBudgetProgressListProvider);
@@ -82,10 +81,10 @@ tooltip: tr('Close'),
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: AppColors.teal.withValues(alpha: 0.1),
+                                color: context.me.soft,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.savings_outlined, size: 36, color: AppColors.teal),
+                              child: Icon(Icons.savings_outlined, size: 36, color: context.me.accent),
                             ),
                             const SizedBox(height: 12),
                             Text(
@@ -112,21 +111,16 @@ tooltip: tr('Close'),
                       final isOver = item.alertLevel == 'exceeded';
                       final isWarning = item.alertLevel == 'warning';
                       final color = isOver
-                          ? AppColors.error
-                          : (isWarning ? AppColors.warning : AppColors.primary);
+                          ? context.me.bad
+                          : (isWarning ? context.me.accent : context.me.accent);
                       final icon = categoryMaterialIcons[item.category] ?? Icons.category_outlined;
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+                          color: theme.colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isOver
-                                ? AppColors.error.withValues(alpha: 0.35)
-                                : theme.colorScheme.outline.withValues(alpha: 0.1),
-                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +169,7 @@ tooltip: tr('Edit'),
                               borderRadius: BorderRadius.circular(4),
                               child: LinearProgressIndicator(
                                 value: item.progress.clamp(0.0, 1.0),
-                                backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                                backgroundColor: theme.colorScheme.surfaceContainerHighest,
                                 valueColor: AlwaysStoppedAnimation<Color>(color),
                                 minHeight: 5,
                               ),
@@ -184,14 +178,14 @@ tooltip: tr('Edit'),
                               const SizedBox(height: 6),
                               Row(
                                 children: [
-                                  const Icon(Icons.warning_amber_rounded, size: 13, color: AppColors.error),
+                                  Icon(Icons.warning_amber_rounded, size: 13, color: context.me.bad),
                                   const SizedBox(width: 4),
                                   Text(
                                     tr('Over budget by {0}', [formatMoney((item.spentAmount - item.budgetAmount))]),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.error,
+                                      color: context.me.bad,
                                     ),
                                   ),
                                 ],
@@ -325,8 +319,8 @@ tooltip: tr('Edit'),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.error),
-                label: Text(tr('Remove limit'), style: TextStyle(color: AppColors.error)),
+                icon: Icon(Icons.delete_outline, size: 18, color: context.me.bad),
+                label: Text(tr('Remove limit'), style: TextStyle(color: context.me.bad)),
                 onPressed: () {
                   ref.read(databaseProvider).deleteCategoryBudget(monthStr, category);
                   Navigator.pop(ctx);

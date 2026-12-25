@@ -8,7 +8,16 @@ import '../../data/money_provider.dart';
 import '../../../../core/l10n/tr.dart';
 
 class CategoryPicker extends ConsumerWidget {
-  const CategoryPicker({super.key, required this.type, required this.selected, required this.onChanged});
+  const CategoryPicker({
+    super.key,
+    required this.type,
+    required this.selected,
+    required this.onChanged,
+    this.short = false,
+  });
+
+  /// Leaves out the categories that debts use.
+  final bool short;
 
   final String type;
   final String selected;
@@ -18,7 +27,8 @@ class CategoryPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final custom = (ref.watch(customCategoriesProvider).valueOrNull ?? const []).where((c) => c.type == type).toList();
     final names = [
-      ...type == 'income' ? incomeCategories : expenseCategories,
+      for (final c in type == 'income' ? incomeCategories : expenseCategories)
+        if (!short || !debtCategories.contains(c)) c,
       for (final c in custom) c.name,
     ];
     // Entries made by a debt, or with a category deleted since, keep theirs.
@@ -26,7 +36,6 @@ class CategoryPicker extends ConsumerWidget {
 
     return Wrap(
       spacing: 8,
-      runSpacing: 4,
       children: [
         for (final name in names)
           _deletable(

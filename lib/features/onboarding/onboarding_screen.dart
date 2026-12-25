@@ -75,7 +75,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(tr('Welcome to Me++'), style: AppTypography.displayMedium.copyWith(color: scheme.onSurface)),
+                  Text(tr('Welcome to Me++').replaceAll('++', '\u2060+\u2060+'), style: AppTypography.displayMedium.copyWith(color: scheme.onSurface)),
                   const SizedBox(height: 8),
                   Text(
                     tr('Tasks, routines, money, notes and diary in one place. Everything you write stays on this phone.'),
@@ -92,12 +92,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.translate_rounded),
-                    title: Text(tr('Language')),
-                    trailing: SegmentedButton<AppLanguage>(
+                    title: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: SegmentedButton<AppLanguage>(
                       showSelectedIcon: false,
                       segments: [for (final l in AppLanguage.values) ButtonSegment(value: l, label: Text(l.label))],
                       selected: {ref.watch(languageProvider)},
                       onSelectionChanged: (s) => ref.read(languageProvider.notifier).choose(s.single),
+                      ),
                     ),
                   ),
                   ListTile(

@@ -40,13 +40,13 @@ class _RoutineHeatmapSheetState extends ConsumerState<RoutineHeatmapSheet> {
 
   Color _getCellColor(double rate, bool isDark) {
     if (rate == 0.0) {
-      return isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04);
+      return isDark ? context.me.onAccent.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04);
     } else if (rate < 0.4) {
-      return AppColors.success.withValues(alpha: 0.25);
+      return context.me.good.withValues(alpha: 0.25);
     } else if (rate < 0.8) {
-      return AppColors.success.withValues(alpha: 0.6);
+      return context.me.good.withValues(alpha: 0.6);
     } else {
-      return AppColors.success;
+      return context.me.good;
     }
   }
 
@@ -116,9 +116,8 @@ tooltip: tr('Close'),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
+                color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.2)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -128,10 +127,10 @@ tooltip: tr('Close'),
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: AppColors.orange.withValues(alpha: 0.15),
+                          color: context.me.soft,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.local_fire_department_rounded, color: AppColors.orange, size: 22),
+                        child: Icon(Icons.local_fire_department_rounded, color: context.me.accent, size: 22),
                       ),
                       const SizedBox(width: 12),
                       Column(
@@ -150,7 +149,7 @@ tooltip: tr('Close'),
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(tr('Perfect Days'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                          Text('$completedDays / $daysInMonth', style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
+                          Text('$completedDays / $daysInMonth', style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold, color: context.me.good)),
                         ],
                       );
                     },
@@ -236,7 +235,7 @@ tooltip: tr('Next month'),
                         color: cellColor,
                         borderRadius: BorderRadius.circular(8),
                         border: isToday
-                            ? Border.all(color: AppColors.primary, width: 2)
+                            ? Border.all(color: context.me.accent, width: 2)
                             : Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
                       ),
                       child: Center(
@@ -246,8 +245,8 @@ tooltip: tr('Next month'),
                             fontSize: 12,
                             fontWeight: isToday || rate > 0.5 ? FontWeight.bold : FontWeight.normal,
                             color: rate >= 0.8
-                                ? Colors.white
-                                : (isToday ? AppColors.primary : theme.colorScheme.onSurface),
+                                ? context.me.onAccent
+                                : (isToday ? context.me.accent : theme.colorScheme.onSurface),
                           ),
                         ),
                       ),

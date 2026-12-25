@@ -79,23 +79,23 @@ flutter:
   assets:
     - assets/logo.png
   fonts:
-    - family: Inter
+    - family: Geist
       fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-Medium.ttf
+        - asset: assets/fonts/Geist-Regular.ttf
+        - asset: assets/fonts/Geist-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
+        - asset: assets/fonts/Geist-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
+        - asset: assets/fonts/Geist-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Inter-ExtraBold.ttf
-          weight: 800
-    - family: NotoSansBengali
+    - family: AnekBangla
       fonts:
-        - asset: assets/fonts/NotoSansBengali-Regular.ttf
-        - asset: assets/fonts/NotoSansBengali-SemiBold.ttf
+        - asset: assets/fonts/AnekBangla-Regular.ttf
+        - asset: assets/fonts/AnekBangla-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/AnekBangla-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/NotoSansBengali-Bold.ttf
+        - asset: assets/fonts/AnekBangla-Bold.ttf
           weight: 700
 
 flutter_launcher_icons:

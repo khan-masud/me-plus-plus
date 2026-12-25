@@ -18,7 +18,7 @@ import 'core/database/database_provider.dart';
 import 'core/widgets/form_sheet.dart';
 import 'core/widgets/main_shell.dart';
 import 'features/onboarding/onboarding_screen.dart';
-import 'features/todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
+import 'features/todo/presentation/widgets/add_edit_todo_sheet.dart';
 import 'providers/auth_provider.dart';
 import 'providers/currency_provider.dart';
 import 'providers/language_provider.dart';
@@ -160,7 +160,7 @@ class _AppWithStartupTasksState extends ConsumerState<_AppWithStartupTasks> with
     final context = globalNavigatorKey.currentContext;
     if (context == null || needsOnboarding) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
-    ref.read(shellTabProvider.notifier).state = 1;
+    ref.read(shellTabProvider.notifier).state = ShellTab.tasks;
     if (action == 'add_task') {
       showFormSheet<void>(context, AddEditTodoSheet(initialDueDate: startOfDay(DateTime.now())));
     }

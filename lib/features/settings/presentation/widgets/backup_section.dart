@@ -116,7 +116,7 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
               FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+                style: FilledButton.styleFrom(backgroundColor: context.me.bad),
                 onPressed: () => Navigator.pop(ctx, true),
                 child: Text(tr('Replace')),
               ),
@@ -156,11 +156,9 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     final last = _lastExport;
     return SettingsSection(
       title: tr('Data & backups'),
-      icon: Icons.storage_outlined,
       children: [
         SettingsTile(
           icon: Icons.download_outlined,
-          iconColor: AppColors.success,
           title: _busy ? tr('Working...') : tr('Save a backup file'),
           subtitle: last == null ? tr('You have not saved one yet') : tr('Last saved {0}', [DateFormat.yMMMd().format(last)]),
           onTap: _busy ? null : () => _export(share: false),
@@ -168,21 +166,18 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
         if (!kIsWeb)
           SettingsTile(
             icon: Icons.ios_share_rounded,
-            iconColor: AppColors.info,
             title: tr('Send a backup to another app'),
             subtitle: tr('Google Drive, email and others'),
             onTap: _busy ? null : () => _export(share: true),
           ),
         SettingsTile(
           icon: Icons.restore_rounded,
-          iconColor: AppColors.warning,
           title: tr('Restore from a file'),
           onTap: _busy ? null : _restoreFromFile,
         ),
         if (!kIsWeb)
           SettingsTile(
             icon: Icons.history_rounded,
-            iconColor: AppColors.purple,
             title: tr('Automatic copies'),
             subtitle: tr('Kept on this phone for the last 5 days of use, without photos'),
             onTap: _busy ? null : _restoreLocal,

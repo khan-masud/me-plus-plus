@@ -11,7 +11,10 @@ import 'package:tod/core/database/database_provider.dart';
 import 'package:tod/core/services/unused_images.dart';
 import 'package:tod/core/theme/app_theme.dart';
 import 'package:tod/core/widgets/form_sheet.dart';
+import 'package:tod/core/widgets/me_widgets.dart';
 import 'package:tod/core/widgets/task_checkbox.dart';
+import 'package:tod/features/add/add_sheet.dart';
+import 'package:tod/features/dashboard/data/day_plan.dart';
 import 'package:tod/features/habits/data/habits_provider.dart';
 import 'package:tod/features/links/data/link_metadata_service.dart';
 import 'package:tod/features/notes/presentation/screens/note_editor_screen.dart';
@@ -20,9 +23,13 @@ import 'package:tod/features/routine/data/routine_provider.dart';
 import 'package:tod/features/routine/presentation/widgets/routine_sheets.dart';
 import 'package:tod/features/stopwatch/data/stopwatch_provider.dart';
 import 'package:tod/features/todo/data/due.dart';
+import 'package:tod/features/todo/data/todo_provider.dart';
 import 'package:tod/features/todo/presentation/screens/todo_screen.dart';
+import 'package:tod/features/todo/presentation/widgets/add_edit_todo_sheet.dart';
 
 import 'support/test_database.dart';
+
+final isSorted = predicate<List<double>>((l) => [for (var i = 1; i < l.length; i++) l[i - 1] < l[i]].every((x) => x), 'is sorted');
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -77,6 +84,30 @@ void main() {
       expect(isDueByToday(todo(null), noon), isFalse);
     });
 
+    test('groups', () {
+      TaskGroup group(DateTime? due) => groupOf(todo(due), noon);
+      expect(group(DateTime(2026, 3, 9, 23)), TaskGroup.late);
+      expect(group(DateTime(2026, 3, 10, 9)), TaskGroup.today);
+      expect(group(DateTime(2026, 3, 11)), TaskGroup.tomorrow);
+      expect(group(DateTime(2026, 3, 17, 20)), TaskGroup.week);
+      expect(group(DateTime(2026, 3, 18)), TaskGroup.later);
+      expect(group(null), TaskGroup.someday);
+    });
+
+    test('the next thing to do is not over and not done', () {
+      final morning = todo(DateTime(2026, 3, 10, 9));
+      final evening = todo(DateTime(2026, 3, 10, 18));
+      final allDay = todo(DateTime(2026, 3, 10));
+      final day = DateTime(2026, 3, 10);
+      final tasks = tasksOn(day, [allDay, evening, morning, todo(DateTime(2026, 3, 11))], noon);
+      expect(tasks, [morning, evening, allDay]);
+      expect(nextUp(timedPlan(day, tasks, [], {}), tasks, noon)?.todo, evening);
+      expect(nextUp([], [allDay], noon)?.start, isNull);
+      expect(nextUp([], [todo(day, done: true)], noon), isNull);
+      expect(partDone(day, [todo(day, done: true), evening], noon), .5);
+      expect(partDone(day, [], noon), isNull);
+    });
+
     test('labels', () {
       expect(dueLabel(DateTime(2026, 3, 10), noon), 'Today');
       expect(dueLabel(DateTime(2026, 3, 11, 18), noon), startsWith('Tomorrow, 6:00'));
@@ -84,30 +115,30 @@ void main() {
     });
   });
 
-  testWidgets('Today has overdue tasks, search looks everywhere and can be cleared', (tester) async {
+  testWidgets('tasks are grouped by day, search looks everywhere and can be cleared', (tester) async {
     await addTodo('Late one', due: day(-3));
-    await addTodo('Someday');
+    await addTodo('Learn to swim');
     await show(tester, const TodoScreen());
-    expect(find.text('Late one'), findsOneWidget);
-    expect(find.text('Someday'), findsNothing);
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect([top('Late'), top('Late one'), top('Someday'), top('Learn to swim')], isSorted);
 
-    await tester.enterText(find.byType(TextField), 'some');
+    await tester.tap(find.byTooltip('Search tasks'));
     await tester.pumpAndSettle();
-    expect(find.text('Someday'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'swim');
+    await tester.pumpAndSettle();
+    expect(find.text('Learn to swim'), findsOneWidget);
     expect(find.text('Late one'), findsNothing);
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
-    expect(find.text('some'), findsNothing);
+    expect(find.text('swim'), findsNothing);
     expect(find.text('Late one'), findsOneWidget);
 
     expect(tester.getSize(find.byType(TaskCheckbox).first).width, greaterThanOrEqualTo(44));
     await close(tester);
   });
 
-  testWidgets('a task added in Today is due today, and keeps its subtasks apart', (tester) async {
-    await show(tester, const TodoScreen());
-    await tester.tap(find.text('New Task'));
-    await tester.pumpAndSettle();
+  testWidgets('a task added on a day is due that day, and keeps its subtasks apart', (tester) async {
+    await show(tester, Scaffold(body: AddEditTodoSheet(initialDueDate: today)));
     await tester.enterText(find.widgetWithText(TextField, 'What needs to be done?'), 'Trip');
     for (final name in ['one', 'two', 'three']) {
       await tester.ensureVisible(find.text('Add Item'));
@@ -127,6 +158,39 @@ void main() {
     expect(todo.dueDate, today);
     final subTasks = await db.select(db.subTasks).get();
     expect([for (final s in subTasks) s.title], ['two', 'three']);
+    await close(tester);
+  });
+
+  testWidgets('the slider needs a full slide', (tester) async {
+    var finished = 0;
+    await show(tester, Scaffold(body: SlideToFinish(label: 'Slide when done', onDone: () => finished++)));
+    final thumb = tester.getTopLeft(find.byType(SlideToFinish)) + const Offset(30, 25);
+    await tester.dragFrom(thumb, const Offset(120, 0));
+    await tester.pumpAndSettle();
+    expect(finished, 0);
+    await tester.dragFrom(thumb, const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(finished, 1);
+    await close(tester);
+  });
+
+  testWidgets('the add sheet saves a task for today and an expense', (tester) async {
+    await show(tester, const Scaffold(body: AddSheet()));
+    await tester.enterText(find.widgetWithText(TextField, 'What needs to be done?'), 'Call home');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect((await db.select(db.todos).get()).single.dueDate, today);
+
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, const Scaffold(body: AddSheet(kind: AddKind.expense)));
+    await tester.enterText(find.byType(TextField).first, '45');
+    await tester.enterText(find.widgetWithText(TextField, 'What was it for?'), 'Tea');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final saved = (await db.select(db.transactions).get()).single;
+    expect((saved.title, saved.amount, saved.type), ('Tea', 45, 'expense'));
+    expect(saved.walletId, isNotNull);
     await close(tester);
   });
 

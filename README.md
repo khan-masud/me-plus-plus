@@ -19,15 +19,15 @@ Everything you write is stored on your phone. There is no account and there are 
 
 ## Features
 
-**Home**: today's progress, agenda, weather with air quality and UV index, a quote, a search across the whole app, and an Android home screen widget with today's tasks.
+**Today**: your week, the plan of the day on one line, the next thing to do, weather with air quality and UV index, a quote, a search across the whole app, and an Android home screen widget with today's tasks.
 
-**Tasks**: due dates, reminders, three priority levels, subtasks, tags, repeating tasks, manual order.
+**Tasks**: due dates, reminders, three priority levels, subtasks, tags, repeating tasks, manual order, grouped by day.
 
 **Routines**: steps with times for chosen days of the week, a player that guides you through them, streaks and a monthly heatmap.
 
 **Habits**: a daily goal or a number of days per week, streaks and reminders.
 
-**Money**: income and expenses, wallets (cash, bank, bKash, Nagad, cards), transfers, monthly and category budgets, repeating entries, receipt photos, your own categories, 16 currencies, CSV export, and a calculator.
+**Money**: income and expenses, wallets (cash, bank, bKash, Nagad, cards), transfers, monthly and category budgets, repeating entries, what you can still spend each day, receipt photos, your own categories, 16 currencies, CSV export, and a calculator.
 
 **Debts**: money lent and borrowed, part payments, due date reminders, and ready messages for WhatsApp or SMS.
 
@@ -110,4 +110,4 @@ Bug reports and pull requests are welcome.
 
 ## License
 
-[MIT](LICENSE), by [Abdullah Al Masud](https://github.com/khan-masud). The fonts Inter and Noto Sans Bengali are under the [SIL Open Font License](assets/fonts/OFL-Inter.txt).
+[MIT](LICENSE), by [Abdullah Al Masud](https://github.com/khan-masud). The fonts [Geist](assets/fonts/OFL-Geist.txt) and [Anek Bangla](assets/fonts/OFL-AnekBangla.txt) are under the SIL Open Font License.

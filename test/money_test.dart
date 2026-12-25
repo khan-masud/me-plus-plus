@@ -108,6 +108,49 @@ void main() {
       await db.close();
     });
 
+    test('what is safe to spend leaves room for what is coming', () async {
+      final month = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+      final left = DateTime(now.year, now.month + 1, 0).day - now.day + 1;
+      for (final p in [monthTransactionsProvider, monthBudgetProvider, recurringRulesProvider, monthSpentProvider]) {
+        container.listen(p as ProviderListenable<Object?>, (_, __) {});
+      }
+      await pumpEventQueue();
+      expect(container.read(safeToSpendProvider), isNull, reason: 'no budget and no income');
+      await db.setBudget(month, 10000);
+      await add('expense', 1000, 'Food', 1);
+      await pumpEventQueue();
+      expect(container.read(safeToSpendProvider), closeTo(9000 / left, .01));
+      await add('expense', 20000, 'Food', 1);
+      await pumpEventQueue();
+      expect(container.read(safeToSpendProvider), 0);
+      container.dispose();
+      await db.close();
+    });
+
+    test('a bill that is paid early is booked once and can be taken back', () async {
+      await db.saveTransaction(TransactionsCompanion.insert(
+          title: 'Rent',
+          amount: 500,
+          type: 'expense',
+          category: 'Bills',
+          date: now,
+          createdAt: now,
+          isRecurring: const Value(true),
+          recurringPattern: const Value('monthly')));
+      Future<RecurringRule> rule() => db.select(db.recurringRules).getSingle();
+      Future<int> booked() async => (await db.select(db.transactions).get()).length;
+      final before = await rule();
+      final id = await db.payRecurringNow(before);
+      expect(await db.payRecurringNow(before), isNull, reason: 'a second tap');
+      expect(await booked(), 2);
+      expect((await rule()).nextDate.isAfter(before.nextDate), isTrue);
+      await db.undoPayRecurring(before, id!);
+      expect(await booked(), 1);
+      expect((await rule()).nextDate, before.nextDate);
+      container.dispose();
+      await db.close();
+    });
+
     test('deleted wallets do not come back', () async {
       for (final w in await db.getAllWallets()) {
         await db.deleteWallet(w.id);

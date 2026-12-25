@@ -75,7 +75,7 @@ class UpdateChecker {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
-              Icon(Icons.system_update_rounded, color: AppColors.primary, size: 24),
+              Icon(Icons.system_update_rounded, color: context.me.accent, size: 24),
               const SizedBox(width: 10),
               Text(tr('Update Available!')),
             ],
@@ -99,7 +99,7 @@ class UpdateChecker {
                 width: double.maxFinite,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                  color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: SingleChildScrollView(

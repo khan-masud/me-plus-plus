@@ -84,17 +84,7 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? const [Color(0xFF090D16), Color(0xFF111827), Color(0xFF090D16)]
-                : const [Color(0xFFF8FAFC), Color(0xFFEEF2F7), Color(0xFFF1F5F9)],
-          ),
-        ),
-        child: SafeArea(
+      body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
               final keySize = (constraints.maxHeight * 0.1).clamp(48.0, 72.0);
@@ -120,7 +110,6 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
             },
           ),
         ),
-      ),
     );
   }
 
@@ -130,17 +119,10 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
             width: size,
             height: size,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [AppColors.primary, Color(0xFF6366F1)]),
+              color: context.me.accent,
               borderRadius: BorderRadius.circular(size * 0.28),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: isDark ? 0.35 : 0.25),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
             ),
-            child: Icon(widget.icon, color: Colors.white, size: size * 0.46),
+            child: Icon(widget.icon, color: context.me.onAccent, size: size * 0.46),
           ),
           const SizedBox(height: 16),
           Text(widget.title, style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.w700)),
@@ -153,7 +135,7 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
                 widget.message,
                 textAlign: TextAlign.center,
                 style: AppTypography.bodyMedium.copyWith(
-                  color: widget.isError ? AppColors.error : theme.colorScheme.onSurfaceVariant,
+                  color: widget.isError ? context.me.bad : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -183,9 +165,9 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: i < _pin.length
-                          ? AppColors.primary
+                          ? context.me.accent
                           : widget.isError
-                              ? AppColors.error
+                              ? context.me.bad
                               : null,
                       border: i < _pin.length || widget.isError
                           ? null

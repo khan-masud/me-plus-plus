@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/settings_tile.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../auth/presentation/screens/lock_screen.dart';
@@ -34,11 +33,9 @@ class SecuritySection extends ConsumerWidget {
 
     return SettingsSection(
       title: tr('Security'),
-      icon: Icons.shield_outlined,
       children: [
         SettingsTile(
           icon: Icons.lock_outline_rounded,
-          iconColor: AppColors.primary,
           title: tr('App lock'),
           subtitle: auth.isPinSet ? tr('A PIN protects the app') : tr('Anyone with this phone can open the app'),
           value: auth.isPinSet,
@@ -54,7 +51,6 @@ class SecuritySection extends ConsumerWidget {
         if (auth.isPinSet) ...[
           SettingsTile(
             icon: Icons.password_rounded,
-            iconColor: AppColors.purple,
             title: tr('Change PIN'),
             onTap: () async {
               if (await confirmPin(tr('Enter your current PIN')) && context.mounted) await setUpPin();
@@ -63,7 +59,6 @@ class SecuritySection extends ConsumerWidget {
           if (auth.biometricAvailable)
             SettingsTile(
               icon: Icons.fingerprint_rounded,
-              iconColor: AppColors.teal,
               title: tr('Fingerprint or face'),
               subtitle: tr('Unlock without typing the PIN'),
               value: auth.biometricEnabled,
@@ -75,7 +70,6 @@ class SecuritySection extends ConsumerWidget {
             ),
           SettingsTile(
             icon: Icons.timer_outlined,
-            iconColor: AppColors.orange,
             title: tr('Lock when in the background'),
             subtitle: _autoLockOptions[auth.autoLockAfter] ?? tr('After {0} minutes', [auth.autoLockAfter.inMinutes]),
             onTap: () async {
@@ -98,7 +92,6 @@ class SecuritySection extends ConsumerWidget {
           ),
           SettingsTile(
             icon: Icons.key_rounded,
-            iconColor: AppColors.warning,
             title: tr('New recovery code'),
             subtitle: auth.hasRecoveryCode
                 ? tr('Replaces the code you saved before')

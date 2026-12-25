@@ -267,7 +267,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
             ],
           ),
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+            icon: Icon(Icons.delete_outline_rounded, color: context.me.bad),
             tooltip: tr('Delete note'),
             onPressed: () => _deleteWithUndo(context, ref, currentNote),
           ),
@@ -320,9 +320,8 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
             const SizedBox(height: 14),
             Container(
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.42),
+                color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.25)),
               ),
               child: Column(
                 children: [
@@ -597,60 +596,15 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     required Color textColor,
   }) {
     final display = title.isEmpty ? tr('Heading') : title;
-    TextStyle style;
-    Color bg;
-    Color border;
-    Color accent;
-    EdgeInsets pad;
-
-    final isDark = theme.brightness == Brightness.dark;
-
-    if (level <= 1) {
-      style = AppTypography.headingMedium.copyWith(color: isDark ? const Color(0xFFD0E2FF) : textColor);
-      bg = isDark ? const Color(0xFF1E293B) : const Color(0xFFE6F0FF);
-      border = isDark ? const Color(0xFF334E68) : const Color(0xFF91B5FF);
-      accent = const Color(0xFF2F6FED);
-      pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 10);
-    } else if (level == 2) {
-      style = AppTypography.headingSmall.copyWith(color: isDark ? const Color(0xFFD1F2D9) : textColor);
-      bg = isDark ? const Color(0xFF193226) : const Color(0xFFE8F7EF);
-      border = isDark ? const Color(0xFF2A5940) : const Color(0xFF8ECFA9);
-      accent = const Color(0xFF228B5A);
-      pad = const EdgeInsets.symmetric(horizontal: 12, vertical: 8);
-    } else {
-      style = AppTypography.labelLarge.copyWith(
-        color: isDark ? const Color(0xFFFFDFBA) : textColor,
-        fontWeight: FontWeight.w700,
-      );
-      bg = isDark ? const Color(0xFF362419) : const Color(0xFFFFF2E6);
-      border = isDark ? const Color(0xFF664024) : const Color(0xFFFFC38A);
-      accent = const Color(0xFFE07A22);
-      pad = const EdgeInsets.symmetric(horizontal: 10, vertical: 6);
-    }
-
-    return Container(
+    final style = switch (level) {
+      <= 1 => AppTypography.headingLarge,
+      2 => AppTypography.headingMedium,
+      _ => AppTypography.headingSmall,
+    };
+    return Padding(
       key: anchorKey,
-      width: double.infinity,
-      padding: pad,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: border.withValues(alpha: 0.75), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 24,
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(99),
-            ),
-          ),
-          const SizedBox(width: 11),
-          Expanded(child: Text(display, style: style)),
-        ],
-      ),
+      padding: const EdgeInsets.only(top: 6),
+      child: SizedBox(width: double.infinity, child: Text(display, style: style.copyWith(color: textColor))),
     );
   }
 
@@ -709,7 +663,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         ),
         blockquotePadding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         blockquoteDecoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(10),
           border: Border(
             left: BorderSide(color: theme.colorScheme.primary, width: 4),
@@ -726,10 +680,10 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         code: AppTypography.bodySmall.copyWith(
           fontFamily: 'monospace',
           color: textColor,
-          backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+          backgroundColor: theme.colorScheme.surfaceContainerHighest,
         ),
         codeblockDecoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
         ),
         codeblockPadding: const EdgeInsets.all(12),
@@ -750,7 +704,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.52),
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
         border: Border(
           left: BorderSide(color: theme.colorScheme.primary, width: 4),
@@ -825,9 +779,8 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.42),
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.25)),
       ),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -27,9 +28,8 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
   }) => Container(
     padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
     decoration: BoxDecoration(
-      color: theme.colorScheme.surface,
+      color: theme.colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.3)),
     ),
     child: Row(
       children: [
@@ -88,20 +88,12 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
         final look = describeWeather(shown.code, isDay: shown.isDay);
         final displayCondition = look.label;
         final weatherIcon = look.icon;
-        final weatherAccentColor = isDark ? Color.lerp(look.color, Colors.white, .35)! : look.color;
+        final weatherAccentColor = isDark ? Color.lerp(look.color, context.me.onAccent, .35)! : look.color;
 
         return Container(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
+            color: theme.colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: weatherAccentColor.withValues(alpha: isDark ? 0.25 : 0.16), width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: isDark ? Colors.black.withValues(alpha: 0.25) : weatherAccentColor.withValues(alpha: 0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
           ),
           padding: const EdgeInsets.all(18),
           child: Column(
@@ -140,7 +132,7 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
                       child: Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                          color: theme.colorScheme.surfaceContainerHighest,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
@@ -213,7 +205,6 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
                     decoration: BoxDecoration(
                       color: weatherAccentColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: weatherAccentColor.withValues(alpha: 0.25)),
                     ),
                     child: Icon(weatherIcon, size: 28, color: weatherAccentColor),
                   ),
@@ -269,7 +260,7 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
                     final isNow = index == 0;
                     final itemLook = describeWeather(item.code, isDay: item.isDay);
                     final hourIcon = itemLook.icon;
-                    final hourColor = isDark ? Color.lerp(itemLook.color, Colors.white, .35)! : itemLook.color;
+                    final hourColor = isDark ? Color.lerp(itemLook.color, context.me.onAccent, .35)! : itemLook.color;
 
                     return GestureDetector(
                       onTap: () {
@@ -284,22 +275,8 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
                           color:
                               isSelected
                                   ? hourColor.withValues(alpha: isDark ? 0.25 : 0.12)
-                                  : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                                  : theme.colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isSelected ? hourColor : theme.colorScheme.outline.withValues(alpha: 0.1),
-                            width: isSelected ? 1.5 : 1.0,
-                          ),
-                          boxShadow:
-                              isSelected
-                                  ? [
-                                    BoxShadow(
-                                      color: hourColor.withValues(alpha: 0.15),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ]
-                                  : null,
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -340,9 +317,8 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
           () => Container(
             height: 170,
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+              color: theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.08)),
             ),
             child: const Center(
               child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2)),

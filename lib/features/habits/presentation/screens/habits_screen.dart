@@ -12,6 +12,7 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../../../core/services/reminder_planner.dart';
+import '../../../../core/widgets/me_widgets.dart';
 import '../../../../core/widgets/notice.dart';
 import '../../data/habits_provider.dart';
 import 'package:flutter/services.dart';
@@ -22,7 +23,6 @@ class HabitsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final habitsAsync = ref.watch(habitsProvider);
     final completionsAsync = ref.watch(habitsDoneTodayProvider);
 
@@ -42,53 +42,25 @@ class HabitsScreen extends ConsumerWidget {
               return CustomScrollView(
                 physics: const BouncingScrollPhysics(),
                 slivers: [
-                  // Today's progress
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      child: AppCard(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Text('📊', style: TextStyle(fontSize: 20)),
-                                const SizedBox(width: 8),
-                                Text(tr('Today\'s Progress'), style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
-                                const Spacer(),
-                                Text(
-                                  '$completedCount/${habits.length}',
-                                  style: AppTypography.headingSmall.copyWith(
-                                    color: completedCount == habits.length ? AppColors.success : AppColors.primary,
-                                  ),
-                                ),
-                              ],
+                      padding: const EdgeInsets.fromLTRB(pagePadding, 4, pagePadding, 16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              tr('{0} of {1} done', [completedCount, habits.length]),
+                              style: AppTypography.bodyMedium.copyWith(color: context.me.mute),
                             ),
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: LinearProgressIndicator(
-                                value: habits.isEmpty ? 0 : completedCount / habits.length,
-                                backgroundColor: theme.colorScheme.outline,
-                                color: completedCount == habits.length ? AppColors.success : AppColors.primary,
-                                minHeight: 8,
-                              ),
-                            ),
-                            if (completedCount == habits.length && habits.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Center(
-                                child: Text(tr('🎉 All habits done today!'), style: AppTypography.labelMedium.copyWith(color: AppColors.success)),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ).animate().fadeIn(duration: 400.ms),
+                          ),
+                          StepBars(done: completedCount, total: habits.length),
+                        ],
+                      ),
                     ),
                   ),
                   // Habit list
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: pagePadding),
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (context, i) {
@@ -116,7 +88,7 @@ class HabitsScreen extends ConsumerWidget {
         delete: (db) => db.deleteHabit(habit.id),
       ),
                             onEdit: () => _showAddHabitSheet(context, ref, habit: habit),
-                          ).animate().fadeIn(delay: (80 * i).ms, duration: 300.ms);
+                          );
                         },
                         childCount: habits.length,
                       ),
@@ -161,8 +133,8 @@ class HabitsScreen extends ConsumerWidget {
         heroTag: 'habits_fab',
         tooltip: tr('New habit'),
         onPressed: () => _showAddHabitSheet(context, ref),
-        backgroundColor: AppColors.primary,
-        child: const Icon(Icons.add_rounded, color: Colors.white),
+        backgroundColor: context.me.accent,
+        child: Icon(Icons.add_rounded, color: context.me.onAccent),
       ),
     );
   }
@@ -175,8 +147,8 @@ class HabitsScreen extends ConsumerWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(color: AppColors.purple.withValues(alpha: 0.1), shape: BoxShape.circle),
-            child: const Icon(Icons.trending_up_rounded, size: 48, color: AppColors.purple),
+            decoration: BoxDecoration(color: context.me.soft, shape: BoxShape.circle),
+            child: Icon(Icons.trending_up_rounded, size: 48, color: context.me.accent),
           ),
           const SizedBox(height: 20),
           Text(tr('No habits tracked'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
@@ -213,25 +185,12 @@ class _HabitCard extends ConsumerWidget {
     this.onEdit,
   });
 
-  Color _getHabitColor() {
-    switch (habit.color) {
-      case 'success': return AppColors.success;
-      case 'error': return AppColors.error;
-      case 'warning': return AppColors.warning;
-      case 'purple': return AppColors.purple;
-      case 'teal': return AppColors.teal;
-      case 'orange': return AppColors.orange;
-      case 'pink': return AppColors.pink;
-      default: return AppColors.primary;
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final streak = ref.watch(habitStreakProvider(habit));
     final weekly = habit.targetDaysPerWeek < 7;
-    final color = _getHabitColor();
+    final color = HabitColors.of(habit.color) ?? context.me.accent;
     final reminder = parseReminderTimes(habit.reminderTime).firstOrNull;
 
     return Dismissible(
@@ -242,10 +201,10 @@ class _HabitCard extends ConsumerWidget {
         padding: const EdgeInsets.only(right: 20),
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: AppColors.error,
+          color: context.me.bad,
           borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
         ),
-        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+        child: Icon(Icons.delete_outline_rounded, color: context.me.onAccent),
       ),
       onDismissed: (_) => onDelete(),
       child: Padding(
@@ -263,10 +222,6 @@ class _HabitCard extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: isDone ? color.withValues(alpha: 0.15) : color.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                  border: Border.all(
-                    color: isDone ? color : color.withValues(alpha: 0.3),
-                    width: 2,
-                  ),
                 ),
                 child: Center(
                   child: isDone
@@ -296,7 +251,7 @@ class _HabitCard extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         tr('Reminder {0}', [formatClock(context, TimeOfDay(hour: reminder.hour, minute: reminder.minute))]),
-                        style: AppTypography.labelSmall.copyWith(color: AppColors.warning),
+                        style: AppTypography.labelSmall.copyWith(color: context.me.accent),
                       ),
                     ],
                   ],
@@ -313,17 +268,17 @@ class _HabitCard extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.warning.withValues(alpha: 0.1),
+                          color: context.me.soft,
                           borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.local_fire_department_rounded, size: 14, color: AppColors.warning),
+                            Icon(Icons.local_fire_department_rounded, size: 14, color: context.me.accent),
                             const SizedBox(width: 3),
                             Text(
                               weekly ? tr('{0} wk', [streak]) : '$streak d',
-                              style: AppTypography.labelMedium.copyWith(color: AppColors.warning),
+                              style: AppTypography.labelMedium.copyWith(color: context.me.accent),
                             ),
                           ],
                         ),
@@ -440,14 +395,14 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
 
   Color _getColor(String name) {
     switch (name) {
-      case 'success': return AppColors.success;
-      case 'error': return AppColors.error;
-      case 'warning': return AppColors.warning;
-      case 'purple': return AppColors.purple;
-      case 'teal': return AppColors.teal;
-      case 'orange': return AppColors.orange;
-      case 'pink': return AppColors.pink;
-      default: return AppColors.primary;
+      case 'success': return context.me.good;
+      case 'error': return context.me.bad;
+      case 'warning': return context.me.accent;
+      case 'purple': return context.me.accent;
+      case 'teal': return context.me.accent;
+      case 'orange': return context.me.accent;
+      case 'pink': return context.me.accent;
+      default: return context.me.accent;
     }
   }
 
@@ -498,7 +453,6 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                     decoration: BoxDecoration(
                       color: isActive ? _getColor(_color).withValues(alpha: 0.15) : Colors.transparent,
                       borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                      border: Border.all(color: isActive ? _getColor(_color) : theme.colorScheme.outline),
                     ),
                     child: Center(child: Text(e, style: const TextStyle(fontSize: 20))),
                   ),
@@ -526,7 +480,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                           width: isActive ? 3 : 0,
                         ),
                       ),
-                      child: isActive ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                      child: isActive ? Icon(Icons.check, size: 16, color: context.me.onAccent) : null,
                     ),
                   )),
                 );
@@ -551,7 +505,6 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                         decoration: BoxDecoration(
                           color: isActive ? _getColor(_color).withValues(alpha: 0.15) : Colors.transparent,
                           borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
-                          border: Border.all(color: isActive ? _getColor(_color) : theme.colorScheme.outline),
                         ),
                         child: Center(
                           child: Text(
@@ -606,7 +559,7 @@ tooltip: tr('Clear'),
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
                     widget.habit != null ? tr('Update Habit') : tr('Create Habit'),
-                    style: AppTypography.labelLarge.copyWith(color: Colors.white),
+                    style: AppTypography.labelLarge.copyWith(color: context.me.onAccent),
                   ),
                 ),
               ),

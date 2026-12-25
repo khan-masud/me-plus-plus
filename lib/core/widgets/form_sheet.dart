@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../l10n/tr.dart';
 
@@ -25,7 +26,7 @@ class FormSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: scheme.surface,
+      color: context.me.sheet,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -44,7 +45,7 @@ class FormSheet extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: AppTypography.headingMedium.copyWith(color: scheme.onSurface, fontWeight: FontWeight.bold),
+                          style: AppTypography.headingMedium.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w600),
                         ),
                         if (subtitle != null)
                           Text(subtitle!, style: AppTypography.bodySmall.copyWith(color: scheme.onSurfaceVariant)),
@@ -83,7 +84,7 @@ class SheetLabel extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: AppTypography.labelMedium.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                style: AppTypography.bodySmall.copyWith(color: context.me.mute, fontSize: 14),
               ),
             ),
             if (trailing != null) trailing!,

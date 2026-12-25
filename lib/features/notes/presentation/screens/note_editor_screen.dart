@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
@@ -420,7 +419,6 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
                       decoration: BoxDecoration(
                         color: color,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Theme.of(ctx).colorScheme.outline.withValues(alpha: 0.4)),
                       ),
                     ),
                   );
@@ -808,7 +806,7 @@ tooltip: tr('Back'),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: isDefaultColor
-                              ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
+                              ? theme.colorScheme.surfaceContainerHighest
                               : (isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.08)),
                           borderRadius: BorderRadius.circular(99),
                         ),
@@ -872,13 +870,6 @@ tooltip: tr('Back'),
                     width: 1,
                   ),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
-                  )
-                ],
               ),
               child: SafeArea(
                 top: false,
@@ -994,7 +985,7 @@ tooltip: tr('Back'),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
                             color: isDefaultColor
-                                ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
+                                ? theme.colorScheme.surfaceContainerHighest
                                 : (isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.08)),
                             borderRadius: BorderRadius.circular(999),
                           ),
@@ -1059,10 +1050,6 @@ tooltip: tr('Back'),
                         decoration: BoxDecoration(
                           color: isDefault ? theme.scaffoldBackgroundColor : e.value,
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isActive ? AppColors.primary : theme.colorScheme.outline.withValues(alpha: 0.3),
-                            width: isActive ? 3 : 1,
-                          ),
                         ),
                         child: isActive 
                             ? Icon(Icons.check, size: 24, color: isDefault ? theme.colorScheme.onSurface : (isDark ? Colors.white : Colors.black87)) 

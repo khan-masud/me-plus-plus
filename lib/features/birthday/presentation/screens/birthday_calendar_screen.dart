@@ -36,9 +36,9 @@ class BirthdayCalendarScreen extends ConsumerWidget {
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.pink.withValues(alpha: 0.12),
+                        color: context.me.soft,
                       ),
-                      child: const Icon(Icons.cake_outlined, size: 42, color: AppColors.pink),
+                      child: Icon(Icons.cake_outlined, size: 42, color: context.me.accent),
                     ),
                     const SizedBox(height: 16),
                     Text(tr('No birthdays yet'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
@@ -77,10 +77,10 @@ class BirthdayCalendarScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(9),
                         decoration: BoxDecoration(
-                          color: AppColors.pink.withValues(alpha: 0.12),
+                          color: context.me.soft,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.cake_rounded, color: AppColors.pink),
+                        child: Icon(Icons.cake_rounded, color: context.me.accent),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -107,7 +107,7 @@ tooltip: tr('Edit'),
                       ),
                       IconButton(
 tooltip: tr('Delete'),
-                        icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                        icon: Icon(Icons.delete_outline_rounded, color: context.me.bad),
                         onPressed: () => _deleteBirthday(context, ref, b),
                       ),
                     ],
@@ -231,7 +231,6 @@ tooltip: tr('Delete'),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                            border: Border.all(color: theme.colorScheme.outline),
                           ),
                           child: Text(
                             tr('Birthday: {0}', [DateFormat('dd MMM yyyy').format(selectedDate)]),
@@ -333,7 +332,7 @@ tooltip: tr('Delete'),
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Cancel'))),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(tr('Delete'), style: TextStyle(color: AppColors.error)),
+            child: Text(tr('Delete'), style: TextStyle(color: context.me.bad)),
           ),
         ],
       ),

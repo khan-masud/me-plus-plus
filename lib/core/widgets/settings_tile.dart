@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_typography.dart';
-import 'app_card.dart';
+import '../theme/app_colors.dart';
+import 'me_widgets.dart';
 
 class SettingsTile extends StatelessWidget {
   const SettingsTile({
     super.key,
     required this.icon,
-    required this.iconColor,
     required this.title,
     this.subtitle,
     this.trailing,
@@ -17,7 +17,6 @@ class SettingsTile extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color iconColor;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -30,20 +29,15 @@ class SettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final leading = Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(color: iconColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-      child: Icon(icon, color: iconColor, size: 20),
-    );
+    final leading = Icon(icon, color: context.me.ink, size: 22);
     final titleText = Text(
       title,
-      style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
+      style: AppTypography.bodyLarge.copyWith(color: context.me.ink, fontWeight: FontWeight.w500),
     );
     final subtitleText = subtitle == null
         ? null
         : Text(subtitle!, style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant));
-    const padding = EdgeInsets.symmetric(horizontal: 16, vertical: 2);
+    const padding = EdgeInsets.symmetric(vertical: 2);
 
     return Material(
       color: Colors.transparent,
@@ -71,50 +65,25 @@ class SettingsTile extends StatelessWidget {
   }
 }
 
-/// A labelled card of [SettingsTile]s.
+/// [SettingsTile]s under a heading, with hairlines between them.
 class SettingsSection extends StatelessWidget {
-  const SettingsSection({super.key, required this.title, required this.icon, required this.children});
+  const SettingsSection({super.key, required this.title, required this.children});
 
   final String title;
-  final IconData icon;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 10),
-            child: Row(
-              children: [
-                Icon(icon, size: 15, color: colors.primary),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.labelMedium.copyWith(color: colors.primary, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final (i, child) in children.indexed) ...[
-                  if (i > 0) Divider(height: 1, indent: 56, color: colors.outline.withValues(alpha: 0.4)),
-                  child,
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHead(title),
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0) Divider(height: 1, indent: 38, color: context.me.line),
+              child,
+            ],
+          ],
+        ),
+      );
 }

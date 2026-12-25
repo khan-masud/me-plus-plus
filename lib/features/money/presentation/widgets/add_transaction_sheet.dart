@@ -8,17 +8,16 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/money.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/widgets/form_sheet.dart';
 import '../../../../core/widgets/notice.dart';
 import '../../../../providers/auth_provider.dart';
+import '../../data/last_wallet.dart';
 import '../../data/money_provider.dart';
 import 'amount_field.dart';
 import 'category_picker.dart';
@@ -26,31 +25,35 @@ import 'manage_wallets_sheet.dart';
 import 'wallet_picker.dart';
 import '../../../../core/l10n/tr.dart';
 
-const _lastWalletKey = 'last_wallet_id';
+typedef TransactionDraft = ({String type, double? amount, String title, String category, int? walletId});
 
 class AddTransactionSheet extends ConsumerStatefulWidget {
   final Transaction? transaction;
   final DateTime? initialDate;
-  const AddTransactionSheet({super.key, this.transaction, this.initialDate});
+
+  /// What was already filled in elsewhere.
+  final TransactionDraft? draft;
+  const AddTransactionSheet({super.key, this.transaction, this.initialDate, this.draft});
 
   @override
   ConsumerState<AddTransactionSheet> createState() => _AddTransactionSheetState();
 }
 
 class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
-  late final _amount = TextEditingController(text: _old == null ? '' : editableAmount(_old!.amount));
-  late final _title = TextEditingController(text: _old?.title);
+  late final _amount = TextEditingController(text: switch (_old?.amount ?? _draft?.amount) { final a? => editableAmount(a), _ => '' });
+  late final _title = TextEditingController(text: _old?.title ?? _draft?.title);
   late final _note = TextEditingController(text: _old?.note);
-  late String _type = _old?.type ?? 'expense';
-  late String _category = _old?.category ?? 'Food';
+  late String _type = _old?.type ?? _draft?.type ?? 'expense';
+  late String _category = _old?.category ?? _draft?.category ?? 'Food';
   late DateTime _date = _old?.date ?? _onDay(widget.initialDate ?? DateTime.now());
-  late int? _walletId = _old?.walletId;
+  late int? _walletId = _old?.walletId ?? _draft?.walletId;
   late bool _recurring = _old?.isRecurring ?? false;
   late String _pattern = _old?.recurringPattern ?? 'monthly';
   late String? _receipt = _old?.receiptPath;
   bool _saving = false;
 
   Transaction? get _old => widget.transaction;
+  TransactionDraft? get _draft => widget.draft;
 
   /// Keeps the time of day, so entries of one day stay in order.
   static DateTime _onDay(DateTime day) {
@@ -61,17 +64,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   @override
   void initState() {
     super.initState();
-    if (_old == null) _preselectWallet();
-  }
-
-  /// Without a wallet no balance changes, so start with the likely one.
-  Future<void> _preselectWallet() async {
-    final prefs = await SharedPreferences.getInstance();
-    final wallets = await ref.read(databaseProvider).getAllWallets();
-    if (!mounted || _walletId != null || wallets.isEmpty) return;
-    final ids = wallets.map((w) => w.id).toSet();
-    final wanted = [ref.read(selectedWalletIdProvider), prefs.getInt(_lastWalletKey)];
-    setState(() => _walletId = wanted.whereType<int>().where(ids.contains).firstOrNull ?? wallets.first.id);
+    if (_old == null) {
+      likelyWallet(ref).then((id) {
+        if (mounted) setState(() => _walletId ??= id);
+      });
+    }
   }
 
   @override
@@ -104,7 +101,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
             receiptPath: Value(_receipt),
             createdAt: Value(_old?.createdAt ?? DateTime.now()),
           ));
-      if (_walletId != null) await (await SharedPreferences.getInstance()).setInt(_lastWalletKey, _walletId!);
+      await rememberWallet(_walletId);
       ref.read(activityLogProvider.notifier).log(
             type: _old == null ? 'add' : 'update',
             entityType: 'transaction',
@@ -173,13 +170,12 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = _type == 'income' ? AppColors.success : AppColors.error;
     return FormSheet(
       title: _old == null ? tr('New transaction') : tr('Edit transaction'),
       actions: [
         if (_old != null)
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+            icon: Icon(Icons.delete_outline_rounded, color: context.me.bad),
             tooltip: tr('Delete'),
             onPressed: _delete,
           ),
@@ -189,10 +185,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           width: double.infinity,
           child: SegmentedButton<String>(
             showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(selectedBackgroundColor: accent, selectedForegroundColor: Colors.white),
             segments: [
-              ButtonSegment(value: 'expense', label: Text(tr('Expense')), icon: Icon(Icons.arrow_upward_rounded)),
-              ButtonSegment(value: 'income', label: Text(tr('Income')), icon: Icon(Icons.arrow_downward_rounded)),
+              ButtonSegment(value: 'expense', label: Text(tr('Expense'))),
+              ButtonSegment(value: 'income', label: Text(tr('Income'))),
             ],
             selected: {_type},
             onSelectionChanged: (s) => setState(() {
@@ -204,7 +199,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           ),
         ),
         const SizedBox(height: 16),
-        AmountField(controller: _amount, autofocus: _old == null, color: accent),
+        AmountField(controller: _amount, autofocus: _old == null),
         const SizedBox(height: 12),
         TextField(
           controller: _title,
@@ -290,7 +285,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           width: double.infinity,
           height: 50,
           child: FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: accent),
             onPressed: _saving ? null : _save,
             child: Text(tr('Save')),
           ),

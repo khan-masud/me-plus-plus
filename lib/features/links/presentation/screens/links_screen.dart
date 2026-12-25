@@ -216,21 +216,21 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                   _StatusTabPill(
                     label: tr('Favorites'),
                     icon: Icons.star_rounded,
-                    activeColor: AppColors.warning,
+                    activeColor: context.me.accent,
                     isActive: filterTab == LinkFilterTab.favorites,
                     onTap: () => ref.read(linkFilterTabProvider.notifier).state = LinkFilterTab.favorites,
                   ),
                   _StatusTabPill(
                     label: tr('Unread (Reading List)'),
                     icon: Icons.auto_stories_rounded,
-                    activeColor: AppColors.primary,
+                    activeColor: context.me.accent,
                     isActive: filterTab == LinkFilterTab.unread,
                     onTap: () => ref.read(linkFilterTabProvider.notifier).state = LinkFilterTab.unread,
                   ),
                   _StatusTabPill(
                     label: tr('Archived / Read'),
                     icon: Icons.check_circle_outline_rounded,
-                    activeColor: AppColors.success,
+                    activeColor: context.me.good,
                     isActive: filterTab == LinkFilterTab.read,
                     onTap: () => ref.read(linkFilterTabProvider.notifier).state = LinkFilterTab.read,
                   ),
@@ -300,7 +300,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                   ),
                   IconButton(
                     tooltip: tr('Delete Folder'),
-                    icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.error),
+                    icon: Icon(Icons.delete_outline, size: 20, color: context.me.bad),
                     onPressed: () => _showDeleteFolderDialog(context, ref, activeFolder),
                   )
                 ],
@@ -339,7 +339,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                         onToggleFavorite: () => ref.read(databaseProvider).toggleLinkFavorite(link.id, !link.isFavorite),
                         onToggleRead: () => ref.read(databaseProvider).toggleLinkReadStatus(link.id, !link.isRead),
                         onDelete: () => _deleteLinkWithUndo(context, ref, link),
-                      ).animate().fadeIn(duration: 250.ms).scale(begin: const Offset(0.95, 0.95));
+                      );
                     },
                   );
                 }
@@ -359,7 +359,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                         onToggleFavorite: () => ref.read(databaseProvider).toggleLinkFavorite(link.id, !link.isFavorite),
                         onToggleRead: () => ref.read(databaseProvider).toggleLinkReadStatus(link.id, !link.isRead),
                         onDelete: () => _deleteLinkWithUndo(context, ref, link),
-                      ).animate().fadeIn(duration: 200.ms).slideY(begin: 0.05, end: 0);
+                      );
                     },
                   );
                 }
@@ -379,7 +379,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                       onToggleFavorite: () => ref.read(databaseProvider).toggleLinkFavorite(link.id, !link.isFavorite),
                       onToggleRead: () => ref.read(databaseProvider).toggleLinkReadStatus(link.id, !link.isRead),
                       onDelete: () => _deleteLinkWithUndo(context, ref, link),
-                    ).animate().fadeIn(duration: 250.ms).slideY(begin: 0.06, end: 0);
+                    );
                   },
                 );
               },
@@ -499,8 +499,8 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.delete_outline, color: AppColors.error),
-            title: Text(tr('Delete Folder & Links'), style: TextStyle(color: AppColors.error)),
+            leading: Icon(Icons.delete_outline, color: context.me.bad),
+            title: Text(tr('Delete Folder & Links'), style: TextStyle(color: context.me.bad)),
             onTap: () {
               Navigator.pop(ctx);
               _showDeleteFolderDialog(context, ref, folder);
@@ -616,7 +616,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: context.me.bad),
             onPressed: () {
               ref.read(linkFolderFilterProvider.notifier).state = null;
               ref.read(databaseProvider).deleteLinkFolder(folder.id);
@@ -668,12 +668,8 @@ class _StatusTabPill extends StatelessWidget {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isActive ? color.withValues(alpha: 0.15) : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+          color: isActive ? color.withValues(alpha: 0.15) : theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isActive ? color : theme.colorScheme.outline.withValues(alpha: 0.2),
-            width: isActive ? 1.4 : 0.8,
-          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -724,12 +720,8 @@ class _FolderPill extends StatelessWidget {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: isActive ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+          color: isActive ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isActive ? theme.colorScheme.primary : theme.colorScheme.outline.withValues(alpha: 0.2),
-            width: 1,
-          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -781,19 +773,8 @@ class _RichLinkCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.12),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -818,19 +799,9 @@ class _RichLinkCard extends StatelessWidget {
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6)
+                            ? theme.colorScheme.surfaceContainerHighest
                             : Colors.white,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(6),
@@ -908,14 +879,9 @@ class _RichLinkCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
                         decoration: BoxDecoration(
                           color: link.isRead
-                              ? AppColors.success.withValues(alpha: 0.12)
+                              ? context.me.good.withValues(alpha: 0.12)
                               : theme.colorScheme.primary.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: link.isRead
-                                ? AppColors.success.withValues(alpha: 0.3)
-                                : theme.colorScheme.primary.withValues(alpha: 0.2),
-                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -923,7 +889,7 @@ class _RichLinkCard extends StatelessWidget {
                             Icon(
                               link.isRead ? Icons.check_circle_rounded : Icons.auto_stories_outlined,
                               size: 13,
-                              color: link.isRead ? AppColors.success : theme.colorScheme.primary,
+                              color: link.isRead ? context.me.good : theme.colorScheme.primary,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -931,7 +897,7 @@ class _RichLinkCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: link.isRead ? AppColors.success : theme.colorScheme.primary,
+                                color: link.isRead ? context.me.good : theme.colorScheme.primary,
                               ),
                             ),
                           ],
@@ -944,7 +910,7 @@ class _RichLinkCard extends StatelessWidget {
                     IconButton(
                       icon: Icon(
                         link.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-                        color: link.isFavorite ? AppColors.warning : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                        color: link.isFavorite ? context.me.accent : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                         size: 22,
                       ),
                       visualDensity: VisualDensity.compact,
@@ -1041,10 +1007,6 @@ class _RichLinkCard extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.primary.withValues(alpha: 0.08),
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: theme.colorScheme.primary.withValues(alpha: 0.18),
-                                      width: 0.8,
-                                    ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -1081,11 +1043,8 @@ class _RichLinkCard extends StatelessWidget {
                         child: Container(
                           width: double.infinity,
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                            color: theme.colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: theme.colorScheme.outline.withValues(alpha: 0.12),
-                            ),
                           ),
                           child: IntrinsicHeight(
                             child: Row(
@@ -1138,7 +1097,7 @@ class _RichLinkCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
+                  color: theme.colorScheme.surfaceContainerHighest,
                   border: Border(
                     top: BorderSide(
                       color: theme.colorScheme.outline.withValues(alpha: 0.1),
@@ -1173,7 +1132,7 @@ class _RichLinkCard extends StatelessWidget {
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: link.url));
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(tr('Link copied to clipboard! 📋'))),
+                          SnackBar(content: Text(tr('Link copied'))),
                         );
                       },
                     ),
@@ -1193,9 +1152,9 @@ class _RichLinkCard extends StatelessWidget {
 
                     // Delete
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.delete_outline_rounded,
-                        color: AppColors.error,
+                        color: context.me.bad,
                         size: 18,
                       ),
                       tooltip: tr('Delete Bookmark'),
@@ -1242,12 +1201,8 @@ class _CompactLinkCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.12),
-          width: 1,
-        ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1266,12 +1221,9 @@ class _CompactLinkCard extends StatelessWidget {
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6)
+                        ? theme.colorScheme.surfaceContainerHighest
                         : Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                    ),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(5),
@@ -1320,12 +1272,12 @@ class _CompactLinkCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: AppColors.success.withValues(alpha: 0.12),
+                                color: context.me.good.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 tr('Read'),
-                                style: TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.bold),
+                                style: TextStyle(fontSize: 12, color: context.me.good, fontWeight: FontWeight.bold),
                               ),
                             ),
                           ],
@@ -1340,7 +1292,7 @@ class _CompactLinkCard extends StatelessWidget {
 tooltip: link.isFavorite ? tr('Remove from favorites') : tr('Add to favorites'),
                   icon: Icon(
                     link.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-                    color: link.isFavorite ? AppColors.warning : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                    color: link.isFavorite ? context.me.accent : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                     size: 20,
                   ),
                   visualDensity: VisualDensity.compact,
@@ -1394,9 +1346,9 @@ tooltip: link.isFavorite ? tr('Remove from favorites') : tr('Add to favorites'),
                       value: 'delete',
                       child: Row(
                         children: [
-                          Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 18),
+                          Icon(Icons.delete_outline_rounded, color: context.me.bad, size: 18),
                           SizedBox(width: 10),
-                          Text(tr('Delete'), style: TextStyle(color: AppColors.error)),
+                          Text(tr('Delete'), style: TextStyle(color: context.me.bad)),
                         ],
                       ),
                     ),
@@ -1433,7 +1385,6 @@ class _GridLinkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final faviconUrl = LinkMetadataService.getFaviconUrl(link.url);
     final uri = Uri.tryParse(link.url);
     final domain = uri?.host.replaceFirst(RegExp(r'^www\.'), '') ?? '';
@@ -1441,19 +1392,8 @@ class _GridLinkCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.12),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -1469,7 +1409,7 @@ class _GridLinkCard extends StatelessWidget {
                 flex: 5,
                 child: Container(
                   width: double.infinity,
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                  color: theme.colorScheme.surfaceContainerHighest,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -1488,9 +1428,8 @@ class _GridLinkCard extends StatelessWidget {
                             height: 44,
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.surface,
+                              color: theme.colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
                             ),
                             child: Image.network(
                               faviconUrl,
@@ -1514,7 +1453,7 @@ class _GridLinkCard extends StatelessWidget {
                             child: Icon(
                               link.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
                               size: 16,
-                              color: link.isFavorite ? AppColors.warning : Colors.white,
+                              color: link.isFavorite ? context.me.accent : Colors.white,
                             ),
                           ),
                         )),
@@ -1779,18 +1718,17 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.12),
+                  color: context.me.soft,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.warning),
+                    Icon(Icons.info_outline_rounded, size: 16, color: context.me.accent),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         tr('This URL is already saved as "{0}".', [_duplicateLink!.title]),
-                        style: const TextStyle(fontSize: 12, color: AppColors.warning, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 12, color: context.me.accent, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],

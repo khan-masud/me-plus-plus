@@ -104,7 +104,7 @@ class _QuickSaveSheetState extends ConsumerState<QuickSaveSheet> {
               const SizedBox(height: 12),
               Text(
                 widget.url,
-                style: AppTypography.bodyMedium.copyWith(color: AppColors.primary),
+                style: AppTypography.bodyMedium.copyWith(color: context.me.accent),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

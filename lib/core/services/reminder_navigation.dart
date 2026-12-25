@@ -15,11 +15,11 @@ void openReminderTarget(ReminderTarget target) {
   final tab = ProviderScope.containerOf(context).read(shellTabProvider.notifier);
   switch (target.kind) {
     case ReminderKind.todo || ReminderKind.snooze:
-      tab.state = 1;
+      tab.state = ShellTab.tasks;
     case ReminderKind.routine:
-      tab.state = 2;
+      navigator.pushNamed('/routines');
     case ReminderKind.digest:
-      tab.state = 0;
+      tab.state = ShellTab.today;
     case ReminderKind.habit:
       navigator.pushNamed('/habits');
     case ReminderKind.birthday:

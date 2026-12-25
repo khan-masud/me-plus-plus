@@ -207,7 +207,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
     final isDark = theme.brightness == Brightness.dark;
     final isGiven = widget.debt.type == 'given';
     final remaining = widget.debt.amount - widget.debt.paidAmount;
-    final accentColor = isGiven ? AppColors.error : AppColors.warning;
+    final accentColor = isGiven ? context.me.bad : context.me.accent;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Material(
@@ -243,7 +243,6 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                     decoration: BoxDecoration(
                       color: accentColor.withValues(alpha: isDark ? 0.2 : 0.12),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: accentColor.withValues(alpha: 0.25)),
                     ),
                     child: Icon(Icons.share_rounded, color: accentColor, size: 22),
                   ),
@@ -367,20 +366,8 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                   alignLabelWithHint: true,
                   filled: true,
                   fillColor: isDark
-                      ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4)
-                      : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.25)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.25)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.primary, width: 1.5),
-                  ),
+                      ? theme.colorScheme.surfaceContainerHighest
+                      : theme.colorScheme.surfaceContainerHighest,
                   contentPadding: const EdgeInsets.all(14),
                 ),
                 onChanged: (_) {
@@ -404,10 +391,6 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                     tooltip: tr('Pick from Contacts'),
                     onPressed: _pickContact,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.25)),
-                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -423,7 +406,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                       label: const Text('WhatsApp', style: TextStyle(fontWeight: FontWeight.bold)),
                       style: FilledButton.styleFrom(
                         backgroundColor: const Color(0xFF25D366),
-                        foregroundColor: Colors.white,
+                        foregroundColor: context.me.onAccent,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -477,12 +460,8 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
               ? (isDark
                   ? theme.colorScheme.primary.withValues(alpha: 0.22)
                   : theme.colorScheme.primary.withValues(alpha: 0.14))
-              : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+              : theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? theme.colorScheme.primary : theme.colorScheme.outline.withValues(alpha: 0.25),
-            width: isSelected ? 1.4 : 0.9,
-          ),
         ),
         child: Text(
           label,

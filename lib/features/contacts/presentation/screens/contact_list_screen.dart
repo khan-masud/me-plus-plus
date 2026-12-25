@@ -109,10 +109,10 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
                           Container(
                             padding: const EdgeInsets.all(22),
                             decoration: BoxDecoration(
-                              color: AppColors.info.withValues(alpha: 0.12),
+                              color: context.me.soft,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.contact_phone_outlined, color: AppColors.info, size: 42),
+                            child: Icon(Icons.contact_phone_outlined, color: context.me.accent, size: 42),
                           ),
                           const SizedBox(height: 14),
                           Text(tr('No contacts yet'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
@@ -141,13 +141,13 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
                               width: 36,
                               height: 36,
                               decoration: BoxDecoration(
-                                color: (c.source == 'phone' ? AppColors.success : AppColors.primary).withValues(alpha: 0.12),
+                                color: (c.source == 'phone' ? context.me.good : context.me.accent).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
                                 c.source == 'phone' ? Icons.phone_android_rounded : Icons.edit_note_rounded,
                                 size: 18,
-                                color: c.source == 'phone' ? AppColors.success : AppColors.primary,
+                                color: c.source == 'phone' ? context.me.good : context.me.accent,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -394,7 +394,7 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(tr('Delete'), style: TextStyle(color: AppColors.error)),
+            child: Text(tr('Delete'), style: TextStyle(color: context.me.bad)),
           ),
         ],
       ),

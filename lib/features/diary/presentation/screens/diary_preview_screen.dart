@@ -45,7 +45,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
         actions: [
           // Edit Button (Navigates to Editor Screen)
           IconButton(
-            icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+            icon: Icon(Icons.edit_outlined, color: context.me.accent),
             tooltip: tr('Edit Diary Entry'),
             onPressed: () async {
               await Navigator.push(
@@ -65,7 +65,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
           IconButton(
             icon: Icon(
               _entry.isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: _entry.isFavorite ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+              color: _entry.isFavorite ? context.me.accent : theme.colorScheme.onSurfaceVariant,
             ),
             tooltip: tr('Bookmark'),
             onPressed: () async {
@@ -100,7 +100,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
 
           // Delete Button
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+            icon: Icon(Icons.delete_outline_rounded, color: context.me.bad),
             tooltip: tr('Delete Entry'),
             onPressed: () => _confirmDelete(context, ref),
           ),
@@ -116,9 +116,8 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                color: theme.colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
               ),
               child: Wrap(
                 spacing: 12,
@@ -129,7 +128,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.primary),
+                      Icon(Icons.calendar_today_rounded, size: 14, color: context.me.accent),
                       const SizedBox(width: 5),
                       Text(
                         DateFormat.yMMMMEEEEd().format(_entry.date),
@@ -152,7 +151,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 14, color: AppColors.error),
+                        Icon(Icons.location_on_outlined, size: 14, color: context.me.bad),
                         const SizedBox(width: 4),
                         Text(_entry.location!, style: AppTypography.labelSmall),
                       ],
@@ -200,7 +199,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
                 h2: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold),
                 h3: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
                 blockquoteDecoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                  color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                   border: Border(
                     left: BorderSide(color: theme.colorScheme.primary, width: 3.5),
@@ -226,7 +225,6 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
                           decoration: BoxDecoration(
                             color: theme.colorScheme.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
                           ),
                           child: Text(
                             '#${t.replaceAll('#', '')}',
@@ -255,7 +253,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(backgroundColor: context.me.bad),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(tr('Delete')),
           ),

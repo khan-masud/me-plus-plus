@@ -3,8 +3,14 @@
 ## 2.1.0
 
 ### New
+- A new look: white and blue, one plus button for everything, and four tabs.
+- Today shows your week, the plan of the day on one line, and the next thing to do, which you finish with a slide.
+- Tasks are grouped by day, and steps open under their task.
+- Money shows what you can still spend each day, what is coming up, and a mark in every budget for where you should be today.
+- Expenses you add often are one tap away.
+- New fonts: Geist, and Anek Bangla for Bangla.
 - The whole app in Bangla. Choose the language in Settings.
-- Search in everything at once, from the Home screen.
+- Search in everything at once, from the Today screen.
 - A home screen widget with today's tasks.
 - Mood in the diary, with a summary of the last 30 days.
 - Trash: what you delete can be restored for 30 days.

@@ -6,11 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/money.dart';
 import '../../core/widgets/form_sheet.dart';
-import '../../core/widgets/main_shell.dart';
 import '../diary/presentation/screens/diary_preview_screen.dart';
 import '../money/presentation/widgets/add_transaction_sheet.dart';
 import '../notes/presentation/screens/note_editor_screen.dart';
-import '../todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
+import '../todo/presentation/widgets/add_edit_todo_sheet.dart';
 import 'search_provider.dart';
 import '../../core/l10n/tr.dart';
 
@@ -72,7 +71,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 0,
+        titleSpacing: Navigator.canPop(context) ? 0 : 20,
         title: TextField(
           controller: _controller,
           autofocus: true,
@@ -82,6 +81,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             hintText: tr('Search everything'),
             filled: false,
             border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
             contentPadding: EdgeInsets.symmetric(vertical: 12),
           ),
         ),
@@ -165,10 +166,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     (
                       title: x.title,
                       detail: x.description,
-                      onTap: () {
-                        ref.read(shellTabProvider.notifier).state = 2;
-                        Navigator.of(context).popUntil((route) => route.isFirst);
-                      },
+                      onTap: () => Navigator.of(context).pushNamed('/routines'),
                     ),
                 ]),
                 ..._section(tr('Habits'), Icons.trending_up_rounded, [

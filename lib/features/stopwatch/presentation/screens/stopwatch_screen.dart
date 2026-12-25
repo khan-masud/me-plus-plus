@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
@@ -58,7 +57,6 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Stopwatch')),
-        centerTitle: true,
       ),
       body: Column(
         children: [
@@ -70,18 +68,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
             height: 260,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  (watch.isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.08),
-                  (watch.isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.02),
-                ],
-              ),
-              border: Border.all(
-                color: (watch.isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.3),
-                width: 3,
-              ),
+              border: Border.all(color: watch.isRunning ? context.me.accent : context.me.fill, width: 8),
             ),
             child: Center(
               child: Text(
@@ -95,7 +82,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                 ),
               ),
             ),
-          ).animate().fadeIn(duration: 400.ms),
+          ),
 
           const SizedBox(height: 40),
 
@@ -119,8 +106,8 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
               _ControlButton(
                 icon: watch.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 label: watch.isRunning ? tr('Stop') : tr('Start'),
-                color: Colors.white,
-                bgColor: watch.isRunning ? AppColors.error : AppColors.success,
+                color: context.me.onAccent,
+                bgColor: watch.isRunning ? context.me.ink : context.me.accent,
                 onTap: watch.isRunning ? notifier.stop : notifier.start,
                 large: true,
               ),
@@ -177,14 +164,14 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                           width: 32, height: 32,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: (isBest ? AppColors.success : isWorst ? AppColors.error : AppColors.primary)
+                            color: (isBest ? context.me.good : isWorst ? context.me.bad : context.me.accent)
                                 .withValues(alpha: 0.1),
                           ),
                           child: Center(
                             child: Text(
                               '${laps.length - i}',
                               style: AppTypography.labelMedium.copyWith(
-                                color: isBest ? AppColors.success : isWorst ? AppColors.error : AppColors.primary,
+                                color: isBest ? context.me.good : isWorst ? context.me.bad : context.me.accent,
                               ),
                             ),
                           ),
@@ -197,7 +184,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                               Text(
                                 _formatDuration(lapDuration),
                                 style: AppTypography.labelLarge.copyWith(
-                                  color: isBest ? AppColors.success : isWorst ? AppColors.error : theme.colorScheme.onSurface,
+                                  color: isBest ? context.me.good : isWorst ? context.me.bad : theme.colorScheme.onSurface,
                                 ),
                               ),
                               Text(
@@ -211,23 +198,23 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppColors.success.withValues(alpha: 0.1),
+                              color: context.me.good.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                             ),
-                            child: Text(tr('Fastest'), style: AppTypography.labelSmall.copyWith(color: AppColors.success)),
+                            child: Text(tr('Fastest'), style: AppTypography.labelSmall.copyWith(color: context.me.good)),
                           ),
                         if (isWorst)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppColors.error.withValues(alpha: 0.1),
+                              color: context.me.bad.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                             ),
-                            child: Text(tr('Slowest'), style: AppTypography.labelSmall.copyWith(color: AppColors.error)),
+                            child: Text(tr('Slowest'), style: AppTypography.labelSmall.copyWith(color: context.me.bad)),
                           ),
                       ],
                     ),
-                  ).animate().fadeIn(delay: (50 * i).ms, duration: 200.ms);
+                  );
                 },
               ),
             ),
@@ -279,9 +266,6 @@ class _ControlButton extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: bgColor,
                 border: large ? null : Border.all(color: theme.colorScheme.outline),
-                boxShadow: large ? [
-                  BoxShadow(color: bgColor.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4)),
-                ] : null,
               ),
               child: Icon(icon, size: large ? 32 : 24, color: color),
             ),

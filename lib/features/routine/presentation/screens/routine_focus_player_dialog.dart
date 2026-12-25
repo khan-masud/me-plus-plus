@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
@@ -181,7 +180,6 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
         _record();
       },
       child: Scaffold(
-      backgroundColor: isDark ? const Color(0xFF090D16) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -220,7 +218,7 @@ tooltip: tr('Close'),
             LinearProgressIndicator(
               value: progress,
               backgroundColor: theme.colorScheme.outline.withValues(alpha: 0.15),
-              color: AppColors.primary,
+              color: context.me.accent,
               minHeight: 4,
             ),
 
@@ -242,7 +240,7 @@ tooltip: tr('Close'),
                             strokeWidth: 8,
                             backgroundColor: theme.colorScheme.outline.withValues(alpha: 0.15),
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              _secondsRemaining == 0 ? AppColors.error : AppColors.primary,
+                              _secondsRemaining == 0 ? context.me.bad : context.me.accent,
                             ),
                           ),
                         ),
@@ -265,13 +263,13 @@ tooltip: tr('Close'),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.5,
-                                color: _isRunning ? AppColors.success : AppColors.warning,
+                                color: _isRunning ? context.me.good : context.me.accent,
                               ),
                             ),
                           ],
                         ),
                       ],
-                    ).animate().scale(begin: const Offset(0.9, 0.9), duration: 300.ms),
+                    ),
 
                     const SizedBox(height: 28),
 
@@ -280,19 +278,8 @@ tooltip: tr('Close'),
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
+                        color: theme.colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.3),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.08),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,7 +289,7 @@ tooltip: tr('Close'),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.12),
+                                  color: context.me.soft,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -310,7 +297,7 @@ tooltip: tr('Close'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
+                                    color: context.me.accent,
                                     letterSpacing: 1,
                                   ),
                                 ),
@@ -377,9 +364,8 @@ tooltip: tr('Close'),
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                          color: theme.colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.2)),
                         ),
                         child: Row(
                           children: [
@@ -415,14 +401,7 @@ tooltip: tr('Close'),
             Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
+                color: theme.colorScheme.surfaceContainerHighest,
               ),
               child: Row(
                 children: [
@@ -439,14 +418,14 @@ tooltip: tr('Close'),
                     child: ElevatedButton.icon(
                       onPressed: _completeCurrentStep,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.success,
+                        backgroundColor: context.me.good,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      icon: const Icon(Icons.check_circle_rounded, color: Colors.white),
+                      icon: Icon(Icons.check_circle_rounded, color: context.me.onAccent),
                       label: Text(
                         _currentIndex + 1 < widget.items.length ? tr('Complete & Next') : tr('Finish Routine'),
-                        style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: AppTypography.labelLarge.copyWith(color: context.me.onAccent, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
@@ -462,7 +441,6 @@ tooltip: tr('Close'),
 
   Widget _buildCelebrationScreen(ThemeData theme, bool isDark) {
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF090D16) : const Color(0xFFF8FAFC),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -474,13 +452,13 @@ tooltip: tr('Close'),
                 width: 100,
                 height: 100,
                 decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.15),
+                  color: context.me.good.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: const Center(
-                  child: Icon(Icons.celebration_rounded, color: AppColors.success, size: 54),
+                child: Center(
+                  child: Icon(Icons.celebration_rounded, color: context.me.good, size: 54),
                 ),
-              ).animate().scale(duration: 500.ms, curve: Curves.elasticOut),
+              ),
               const SizedBox(height: 24),
               Text(
                 _done == widget.items.length ? tr('Routine Completed!') : tr('Session Finished'),
@@ -503,9 +481,8 @@ tooltip: tr('Close'),
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
+                  color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.2)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -514,7 +491,7 @@ tooltip: tr('Close'),
                       children: [
                         Text(tr('Steps Done'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 4),
-                        Text('$_done/${widget.items.length}', style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                        Text('$_done/${widget.items.length}', style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: context.me.accent)),
                       ],
                     ),
                     Container(width: 1, height: 32, color: theme.colorScheme.outline.withValues(alpha: 0.2)),
@@ -522,7 +499,7 @@ tooltip: tr('Close'),
                       children: [
                         Text(tr('Total Time'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 4),
-                        Text(_formatTime(_spent.inSeconds), style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
+                        Text(_formatTime(_spent.inSeconds), style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: context.me.good)),
                       ],
                     ),
                   ],
@@ -535,10 +512,10 @@ tooltip: tr('Close'),
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: context.me.accent,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text(tr('Done'), style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: Text(tr('Done'), style: AppTypography.labelLarge.copyWith(color: context.me.onAccent, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

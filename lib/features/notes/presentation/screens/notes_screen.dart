@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
@@ -81,8 +79,8 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Container(
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: TextField(
                   controller: _search,
@@ -178,7 +176,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                             );
                           },
                           onDelete: () => _deleteNote(context, ref, note),
-                        ).animate().fadeIn(delay: (35 * i).ms, duration: 240.ms);
+                        );
                       },
                     );
                   }
@@ -208,7 +206,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                           );
                         },
                         onDelete: () => _deleteNote(context, ref, note),
-                      ).animate().fadeIn(delay: (35 * i).ms, duration: 240.ms);
+                      );
                     },
                   );
                 },
@@ -234,10 +232,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         heroTag: 'notes_fab',
         tooltip: tr('New note'),
         onPressed: () => _openWithFadeSlide(context, NoteEditorScreen(folder: activeFolder)),
-        backgroundColor: theme.colorScheme.primaryContainer,
-        elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Icon(Icons.add_rounded, color: theme.colorScheme.onPrimaryContainer, size: 32),
+        child: const Icon(Icons.add_rounded),
       ),
     );
   }
@@ -322,10 +317,6 @@ class _NoteCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: tileBg,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: 0.2),
-            width: 0.8,
-          ),
         ),
         padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
         child: Row(
@@ -371,8 +362,8 @@ class _NoteCard extends StatelessWidget {
               onTap: () { Navigator.pop(ctx); onTogglePin(); },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-              title: Text(tr('Delete note'), style: TextStyle(color: AppColors.error)),
+              leading: Icon(Icons.delete_outline_rounded, color: context.me.bad),
+              title: Text(tr('Delete note'), style: TextStyle(color: context.me.bad)),
               onTap: () { Navigator.pop(ctx); onDelete(); },
             ),
           ],
@@ -404,7 +395,7 @@ class _NoteGridCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final isDefaultColor = backgroundColor == Colors.transparent;
     final tileBg = isDefaultColor
-        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3)
+        ? theme.colorScheme.surfaceContainerHighest
         : backgroundColor.withValues(alpha: isDark ? 0.35 : 0.25);
     final titleText = note.title.trim().isEmpty ? tr('Untitled note') : note.title.trim();
     final contentPreview = note.content.trim();
@@ -423,12 +414,6 @@ class _NoteGridCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: tileBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDefaultColor
-                ? theme.colorScheme.outline.withValues(alpha: 0.15)
-                : backgroundColor.withValues(alpha: 0.4),
-            width: 0.8,
-          ),
         ),
         padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
         child: Column(
@@ -497,8 +482,8 @@ class _NoteGridCard extends StatelessWidget {
               onTap: () { Navigator.pop(ctx); onTogglePin(); },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-              title: Text(tr('Delete note'), style: TextStyle(color: AppColors.error)),
+              leading: Icon(Icons.delete_outline_rounded, color: context.me.bad),
+              title: Text(tr('Delete note'), style: TextStyle(color: context.me.bad)),
               onTap: () { Navigator.pop(ctx); onDelete(); },
             ),
           ],
@@ -516,26 +501,7 @@ class _FolderChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive ? theme.colorScheme.secondaryContainer : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-          border: Border.all(
-            color: isActive ? Colors.transparent : theme.colorScheme.outline.withValues(alpha: 0.5),
-          ),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelMedium.copyWith(
-            color: isActive ? theme.colorScheme.onSecondaryContainer : theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
-    );
+    return ChoiceChip(label: Text(label), selected: isActive, onSelected: (_) => onTap());
   }
 }
 

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/widgets/me_widgets.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/routine_provider.dart';
@@ -43,111 +44,57 @@ class RoutineScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final todayRoutinesAsync = ref.watch(todayRoutinesProvider);
     final priorityFilter = ref.watch(routinePriorityFilterProvider);
     final progress = ref.watch(todayRoutineProgressProvider).valueOrNull;
 
     return Scaffold(
+      appBar: AppBar(
+        title: Text(tr('Routines')),
+        actions: [
+          IconButton(
+            onPressed: () => _showManageRoutines(context, ref),
+            icon: const Icon(Icons.tune_rounded),
+            tooltip: tr('Manage Routines'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Header Bar ──
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 12),
+              child: Text(
+                (progress?.total ?? 0) > 0
+                    ? tr('{0} of {1} steps done today', [progress!.done, progress.total])
+                    : tr('Build healthy daily habits & routines'),
+                style: AppTypography.bodyMedium.copyWith(color: context.me.mute),
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: pagePadding),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tr('Daily Routines'),
-                        style: AppTypography.headingLarge.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.bold,
-                        ),
+                  for (final (filter, label) in [
+                    (RoutinePriorityFilter.all, tr('All')),
+                    (RoutinePriorityFilter.high, tr('High')),
+                    (RoutinePriorityFilter.medium, tr('Medium')),
+                    (RoutinePriorityFilter.low, tr('Low')),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(label),
+                        selected: priorityFilter == filter,
+                        onSelected: (_) => ref.read(routinePriorityFilterProvider.notifier).state = filter,
                       ),
-                      const SizedBox(height: 2),
-                      todayRoutinesAsync.when(
-                        data: (routines) {
-                          final total = progress?.total ?? 0;
-                          return Text(
-                            total > 0
-                                ? tr('{0} of {1} steps done today', [progress!.done, total])
-                                : tr('Build healthy daily habits & routines'),
-                            style: AppTypography.bodySmall.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontSize: 12,
-                            ),
-                          );
-                        },
-                        loading: () => Text(
-                          tr('Loading routines...'),
-                          style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                        error: (_, __) => const SizedBox.shrink(),
-                      ),
-                    ],
-                  ),
-
-                  // Header Actions
-                  Row(
-                    children: [
-                      IconButton.filledTonal(
-                        onPressed: () => _showManageRoutines(context, ref),
-                        icon: const Icon(Icons.settings_outlined, size: 18),
-                        tooltip: tr('Manage Routines'),
-                        style: IconButton.styleFrom(
-                          foregroundColor: theme.colorScheme.onSurfaceVariant,
-                          backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.3 : 0.4),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
                 ],
               ),
             ),
-
-            const SizedBox(height: 6),
-
-            // ── Priority Filter Segment Bar ──
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  _PriorityFilterTab(
-                    label: tr('All'),
-                    isActive: priorityFilter == RoutinePriorityFilter.all,
-                    onTap: () => ref.read(routinePriorityFilterProvider.notifier).state = RoutinePriorityFilter.all,
-                  ),
-                  const SizedBox(width: 8),
-                  _PriorityFilterTab(
-                    label: tr('High'),
-                    isActive: priorityFilter == RoutinePriorityFilter.high,
-                    onTap: () => ref.read(routinePriorityFilterProvider.notifier).state = RoutinePriorityFilter.high,
-                    activeColor: AppColors.error,
-                  ),
-                  const SizedBox(width: 8),
-                  _PriorityFilterTab(
-                    label: tr('Medium'),
-                    isActive: priorityFilter == RoutinePriorityFilter.medium,
-                    onTap: () => ref.read(routinePriorityFilterProvider.notifier).state = RoutinePriorityFilter.medium,
-                    activeColor: AppColors.warning,
-                  ),
-                  const SizedBox(width: 8),
-                  _PriorityFilterTab(
-                    label: tr('Low'),
-                    isActive: priorityFilter == RoutinePriorityFilter.low,
-                    onTap: () => ref.read(routinePriorityFilterProvider.notifier).state = RoutinePriorityFilter.low,
-                    activeColor: AppColors.info,
-                  ),
-                ],
-              ),
-            ),
-
             const SizedBox(height: 12),
 
             // ── Routines List ──
@@ -193,11 +140,11 @@ class RoutineScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'routine_fab',
         onPressed: () => _showAddRoutine(context, ref),
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
+        backgroundColor: context.me.accent,
+        icon: Icon(Icons.add_rounded, color: context.me.onAccent, size: 20),
         label: Text(
           tr('New Routine'),
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
+          style: TextStyle(color: context.me.onAccent, fontWeight: FontWeight.bold, fontSize: 13.5),
         ),
       ),
     );
@@ -212,10 +159,10 @@ class RoutineScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppColors.purple.withValues(alpha: 0.1),
+              color: context.me.soft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.bolt_rounded, size: 44, color: AppColors.purple),
+            child: Icon(Icons.bolt_rounded, size: 44, color: context.me.accent),
           ),
           const SizedBox(height: 16),
           Text(message ?? tr('No routines for today'), style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface)),
@@ -247,42 +194,21 @@ class _RoutineSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final itemsAsync = ref.watch(routineItemsProvider(routine.id));
     final completionsAsync = ref.watch(todayCompletionsProvider);
 
-    final priorityColor = switch (routine.priority) {
-      3 => AppColors.error,
-      2 => AppColors.warning,
-      1 => AppColors.info,
-      _ => theme.colorScheme.outline,
-    };
-
-    final priorityLabel = switch (routine.priority) {
-      3 => tr('High'),
-      2 => tr('Med'),
-      1 => tr('Low'),
-      _ => null,
-    };
+    final streak = ref.watch(routineStreakProvider(routine)).valueOrNull ?? 0;
+    final details = [
+      if (routine.description?.trim().isNotEmpty ?? false) routine.description!.trim(),
+      if (streak == 1) tr('1 day') else if (streak > 1) tr('{0} days', [streak]),
+      if (routine.priority == 3) tr('High'),
+    ].join(', ');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: routine.priority > 0
-              ? priorityColor.withValues(alpha: isDark ? 0.35 : 0.25)
-              : theme.colorScheme.outline.withValues(alpha: isDark ? 0.14 : 0.08),
-          width: routine.priority > 0 ? 1.3 : 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isDark ? Colors.black.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -291,97 +217,16 @@ class _RoutineSection extends ConsumerWidget {
           // ── Header Row ──
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.purple.withValues(alpha: isDark ? 0.25 : 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.bolt_rounded, size: 20, color: AppColors.purple),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            routine.title,
-                            style: AppTypography.labelLarge.copyWith(
-                              color: theme.colorScheme.onSurface,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15.5,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        // Streak Pill (No emoji)
-                        ref.watch(routineStreakProvider(routine)).when(
-                          data: (streak) => streak > 0
-                              ? Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.orange.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.local_fire_department_rounded, size: 11, color: AppColors.orange),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        '$streak',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.orange,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                          loading: () => const SizedBox.shrink(),
-                          error: (_, __) => const SizedBox.shrink(),
-                        ),
-                      ],
-                    ),
-                    if (routine.description != null && routine.description!.isNotEmpty)
-                      Text(
-                        routine.description!,
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontSize: 12,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    Text(routine.title, style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
+                    if (details.isNotEmpty)
+                      Text(details, style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: context.me.mute)),
                   ],
                 ),
               ),
-
-              // Priority Badge
-              if (priorityLabel != null) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                  decoration: BoxDecoration(
-                    color: priorityColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    priorityLabel,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: priorityColor,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-              ],
 
               // Consistency Heatmap Button
               IconButton(
@@ -422,7 +267,6 @@ class _RoutineSection extends ConsumerWidget {
                   final completedIds = completions.map((c) => c.routineItemId).toSet();
                   final completed = visibleItems.where((i) => completedIds.contains(i.id)).length;
                   final total = visibleItems.length;
-                  final progress = total > 0 ? (completed / total).clamp(0.0, 1.0) : 0.0;
                   final isAllDone = total > 0 && completed == total;
 
                   return Column(
@@ -438,7 +282,7 @@ class _RoutineSection extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: isAllDone ? AppColors.success : theme.colorScheme.onSurfaceVariant,
+                              color: isAllDone ? context.me.onSoft : theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                           if (visibleItems.isNotEmpty && !isAllDone)
@@ -459,12 +303,12 @@ class _RoutineSection extends ConsumerWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.play_circle_fill_rounded, size: 15, color: AppColors.primary),
+                                    Icon(Icons.play_circle_fill_rounded, size: 15, color: context.me.accent),
                                     const SizedBox(width: 4),
                                     Text(
                                       tr('Start Flow'),
                                       style: TextStyle(
-                                        color: AppColors.primary,
+                                        color: context.me.accent,
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -476,17 +320,7 @@ class _RoutineSection extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 5,
-                          backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            isAllDone ? AppColors.success : AppColors.purple,
-                          ),
-                        ),
-                      ),
+                      StepBars(done: completed, total: total, wide: true),
                       const SizedBox(height: 10),
 
                       // Item Rows
@@ -554,33 +388,18 @@ class _RoutineItemTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final subTasksAsync = ref.watch(routineSubTasksProvider(item.id));
     final subTasks = subTasksAsync.valueOrNull ?? [];
     final doneSubTasks = subTasks.where((st) => st.isCompleted).length;
     final totalSubTasks = subTasks.length;
 
-    final itemPriorityColor = switch (item.priority) {
-      3 => AppColors.error,
-      2 => AppColors.warning,
-      1 => AppColors.info,
-      _ => Colors.transparent,
-    };
-
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
         color: isDone
-            ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.2 : 0.3)
-            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+            ? theme.colorScheme.surfaceContainerHighest
+            : theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDone
-              ? AppColors.success.withValues(alpha: 0.2)
-              : (item.priority > 0
-                  ? itemPriorityColor.withValues(alpha: 0.3)
-                  : theme.colorScheme.outline.withValues(alpha: 0.08)),
-        ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -625,28 +444,28 @@ class _RoutineItemTile extends ConsumerWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.1),
+                              color: context.me.soft,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.checklist_rounded, size: 11, color: AppColors.primary),
+                                Icon(Icons.checklist_rounded, size: 11, color: context.me.accent),
                                 const SizedBox(width: 3),
                                 Flexible(
                                   child: Text(
                                     tr('{0}/{1} subtasks', [doneSubTasks, totalSubTasks]),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
+                                      color: context.me.accent,
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 2),
-                                const Icon(Icons.keyboard_arrow_down_rounded, size: 11, color: AppColors.primary),
+                                Icon(Icons.keyboard_arrow_down_rounded, size: 11, color: context.me.accent),
                               ],
                             ),
                           ),
@@ -658,7 +477,7 @@ class _RoutineItemTile extends ConsumerWidget {
 
                 // Timer Action
                 IconButton(
-                  icon: const Icon(Icons.play_circle_outline_rounded, size: 20, color: AppColors.warning),
+                  icon: Icon(Icons.play_circle_outline_rounded, size: 20, color: context.me.accent),
                   tooltip: tr('Start Focus'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => openFocusTimer(context, FocusTarget(title: item.title, routineItemId: item.id)),
@@ -724,7 +543,6 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final subTasksAsync = ref.watch(routineSubTasksProvider(widget.item.id));
 
     return Material(
@@ -754,10 +572,10 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: isDark ? 0.25 : 0.12),
+                        color: context.me.soft,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.checklist_rounded, size: 20, color: AppColors.primary),
+                      child: Icon(Icons.checklist_rounded, size: 20, color: context.me.accent),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -800,14 +618,9 @@ tooltip: tr('Close'),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
                     color: isAllDone
-                        ? AppColors.success.withValues(alpha: isDark ? 0.18 : 0.08)
-                        : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+                        ? context.me.soft
+                        : theme.colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isAllDone
-                          ? AppColors.success.withValues(alpha: 0.35)
-                          : theme.colorScheme.outline.withValues(alpha: 0.1),
-                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -820,7 +633,7 @@ tooltip: tr('Close'),
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
-                              color: isAllDone ? AppColors.success : theme.colorScheme.onSurface,
+                              color: isAllDone ? context.me.onSoft : theme.colorScheme.onSurface,
                             ),
                           ),
                           Text(
@@ -828,7 +641,7 @@ tooltip: tr('Close'),
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
-                              color: isAllDone ? AppColors.success : AppColors.primary,
+                              color: isAllDone ? context.me.onSoft : context.me.accent,
                             ),
                           ),
                         ],
@@ -839,9 +652,9 @@ tooltip: tr('Close'),
                         child: LinearProgressIndicator(
                           value: progress,
                           minHeight: 6,
-                          backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                          backgroundColor: theme.colorScheme.surfaceContainerHighest,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            isAllDone ? AppColors.success : AppColors.primary,
+                            isAllDone ? context.me.onSoft : context.me.accent,
                           ),
                         ),
                       ),
@@ -875,14 +688,9 @@ tooltip: tr('Close'),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           decoration: BoxDecoration(
                             color: st.isCompleted
-                                ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.2)
-                                : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+                                ? theme.colorScheme.surfaceContainerHighest
+                                : theme.colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: st.isCompleted
-                                  ? AppColors.success.withValues(alpha: 0.2)
-                                  : theme.colorScheme.outline.withValues(alpha: 0.08),
-                            ),
                           ),
                           child: Row(
                             children: [
@@ -941,19 +749,7 @@ tooltip: tr('Delete'),
                             fontSize: 13,
                           ),
                           filled: true,
-                          fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
-                          ),
+                          fillColor: theme.colorScheme.surfaceContainerHighest,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           isDense: true,
                         ),
@@ -966,7 +762,7 @@ tooltip: tr('Add'),
                       onPressed: () => _addNewSubTask(subTasks),
                       icon: const Icon(Icons.add_rounded, size: 20),
                       style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: context.me.accent,
                         visualDensity: VisualDensity.compact,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -992,7 +788,6 @@ class _ManageRoutinesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final routinesAsync = ref.watch(routinesProvider);
 
     return Scaffold(
@@ -1018,9 +813,8 @@ class _ManageRoutinesScreen extends ConsumerWidget {
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
+                  color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.14 : 0.08)),
                 ),
                 child: Row(
                   children: [
@@ -1044,7 +838,7 @@ class _ManageRoutinesScreen extends ConsumerWidget {
                           Text(
                             _formatDays(r.days),
                             style: AppTypography.labelSmall.copyWith(
-                              color: AppColors.primary,
+                              color: context.me.accent,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1058,7 +852,7 @@ tooltip: tr('Edit'),
                     ),
                     IconButton(
 tooltip: tr('Delete'),
-                      icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                      icon: Icon(Icons.delete_outline_rounded, color: context.me.bad),
                       onPressed: () => deleteWithUndo(
                         context,
                         ref,
@@ -1092,53 +886,3 @@ tooltip: tr('Delete'),
 }
 
 // ────────────────── REUSABLE HELPER CHIPS ──────────────────
-
-class _PriorityFilterTab extends StatelessWidget {
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-  final Color activeColor;
-
-  const _PriorityFilterTab({
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-    this.activeColor = AppColors.primary,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          decoration: BoxDecoration(
-            color: isActive
-                ? (isDark ? activeColor.withValues(alpha: 0.2) : activeColor.withValues(alpha: 0.12))
-                : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isActive ? activeColor : theme.colorScheme.outline.withValues(alpha: 0.15),
-              width: isActive ? 1.4 : 1.0,
-            ),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? activeColor : theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

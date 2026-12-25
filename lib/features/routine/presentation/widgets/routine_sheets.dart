@@ -100,7 +100,7 @@ class _DraftList extends StatelessWidget {
               ),
               IconButton(
                 icon: const Icon(Icons.close_rounded, size: 18),
-                color: AppColors.error,
+                color: context.me.bad,
                 tooltip: tr('Remove'),
                 onPressed: () {
                   drafts.removeAt(i);
@@ -426,7 +426,7 @@ class _RoutineItemSheetState extends ConsumerState<RoutineItemSheet> {
           if (widget.item != null)
             IconButton(
               icon: const Icon(Icons.delete_outline_rounded),
-              color: AppColors.error,
+              color: context.me.bad,
               tooltip: tr('Delete step'),
               onPressed: () {
                 final item = widget.item!;

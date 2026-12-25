@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/utils/recurrence.dart';
+import '../../../core/l10n/tr.dart';
 import 'due.dart';
 
 // Last 5 used tag suggestions (sorted by updatedAt descending)
@@ -33,10 +34,53 @@ final usedTagsProvider = StreamProvider<List<String>>((ref) {
   });
 });
 
-// Smart Filter state (TickTick / Todoist standard)
-enum TodoFilter { today, upcoming, overdue, all, completed }
+/// The heading a task stands under.
+enum TaskGroup {
+  late,
+  today,
+  tomorrow,
+  week(showsDay: true),
+  later(showsDay: true),
+  someday,
+  done(showsDay: true);
 
-final todoFilterProvider = StateProvider<TodoFilter>((ref) => TodoFilter.today);
+  const TaskGroup({this.showsDay = false});
+
+  /// The heading does not say the day, so every row has to.
+  final bool showsDay;
+
+  String get label => switch (this) {
+        late => tr('Late'),
+        today => tr('Today'),
+        tomorrow => tr('Tomorrow'),
+        week => tr('Next 7 days'),
+        later => tr('Later'),
+        someday => tr('Someday'),
+        done => tr('Done'),
+      };
+}
+
+class TodoGroup {
+  const TodoGroup(this.group, this.tasks);
+
+  final TaskGroup group;
+  final List<Todo> tasks;
+}
+
+/// What was ticked off today stays in Today until the day is over.
+TaskGroup groupOf(Todo t, DateTime now) {
+  final today = startOfDay(now);
+  final due = t.dueDate;
+  if (t.isCompleted) return isSameDay(t.updatedAt, now) ? TaskGroup.today : TaskGroup.done;
+  if (due == null) return TaskGroup.someday;
+  if (due.isBefore(today)) return TaskGroup.late;
+  if (due.isBefore(addDays(today, 1))) return TaskGroup.today;
+  if (due.isBefore(addDays(today, 2))) return TaskGroup.tomorrow;
+  return due.isBefore(addDays(today, 8)) ? TaskGroup.week : TaskGroup.later;
+}
+
+/// Shows the tasks that are done instead of the open ones.
+final showDoneTasksProvider = StateProvider<bool>((ref) => false);
 
 // Search state
 final todoSearchProvider = StateProvider<String>((ref) => '');
@@ -47,60 +91,47 @@ final allTodosStreamProvider = StreamProvider<List<Todo>>((ref) {
   return db.watchAllTodos();
 });
 
-bool _inFilter(Todo t, TodoFilter filter, DateTime now) {
-  final afterToday = addDays(startOfDay(now), 1);
-  return switch (filter) {
-    TodoFilter.today => isDueByToday(t, now),
-    TodoFilter.upcoming => !t.isCompleted &&
-        t.dueDate != null &&
-        !t.dueDate!.isBefore(afterToday) &&
-        t.dueDate!.isBefore(addDays(afterToday, 7)),
-    TodoFilter.overdue => isOverdue(t, now),
-    TodoFilter.all => !t.isCompleted,
-    TodoFilter.completed => t.isCompleted,
-  };
-}
-
-final todoCountsProvider =
-    Provider<AsyncValue<({int today, int upcoming, int overdue, int all, int completed})>>((ref) {
+final todoCountsProvider = Provider<AsyncValue<({int overdue, int completed})>>((ref) {
   ref.watch(todayProvider);
   return ref.watch(allTodosStreamProvider).whenData((todos) {
     final now = DateTime.now();
-    int count(TodoFilter f) => todos.where((t) => _inFilter(t, f, now)).length;
     return (
-      today: count(TodoFilter.today),
-      upcoming: count(TodoFilter.upcoming),
-      overdue: count(TodoFilter.overdue),
-      all: count(TodoFilter.all),
-      completed: count(TodoFilter.completed),
+      overdue: todos.where((t) => isOverdue(t, now)).length,
+      completed: todos.where((t) => t.isCompleted).length,
     );
   });
 });
 
-/// The visible list: the chosen tab, or every task that matches the search.
-final filteredTodosProvider = Provider<AsyncValue<List<Todo>>>((ref) {
+/// The visible list under its headings, or every task that matches the search.
+final todoGroupsProvider = Provider<AsyncValue<List<TodoGroup>>>((ref) {
   ref.watch(todayProvider);
-  final filter = ref.watch(todoFilterProvider);
+  final showDone = ref.watch(showDoneTasksProvider);
   final query = ref.watch(todoSearchProvider).toLowerCase().trim();
   return ref.watch(allTodosStreamProvider).whenData((todos) {
-    if (query.isNotEmpty) {
-      return todos
-          .where((t) => '${t.title}\n${t.description ?? ''}\n${t.tags}'.toLowerCase().contains(query))
-          .toList();
-    }
     final now = DateTime.now();
-    return todos.where((t) => _inFilter(t, filter, now)).toList();
-  });
-});
-
-/// Open tasks, and how far today's work is: what is due by now plus what was
-/// finished today.
-final todoStatsProvider = Provider<AsyncValue<({int open, ({int done, int total}) today})>>((ref) {
-  final today = ref.watch(todayProvider);
-  return ref.watch(allTodosStreamProvider).whenData((todos) {
-    final done = todos.where((t) => t.isCompleted && isSameDay(t.updatedAt, today)).length;
-    final due = todos.where((t) => isDueByToday(t, today)).length;
-    return (open: todos.where((t) => !t.isCompleted).length, today: (done: done, total: done + due));
+    if (query.isEmpty && showDone) {
+      final done = todos.where((t) => t.isCompleted).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      return [if (done.isNotEmpty) TodoGroup(TaskGroup.done, done)];
+    }
+    final shown = query.isEmpty
+        ? todos
+        : todos.where((t) => '${t.title}\n${t.description ?? ''}\n${t.tags}'.toLowerCase().contains(query));
+    final groups = <TaskGroup, List<Todo>>{};
+    for (final t in shown) {
+      (groups[groupOf(t, now)] ??= []).add(t);
+    }
+    if (query.isEmpty) groups.remove(TaskGroup.done);
+    for (final group in [TaskGroup.week, TaskGroup.later]) {
+      groups[group]?.sort((a, b) {
+        final byDate = a.dueDate!.compareTo(b.dueDate!);
+        final byPriority = b.priority.compareTo(a.priority);
+        return byDate != 0 ? byDate : (byPriority != 0 ? byPriority : a.sortOrder.compareTo(b.sortOrder));
+      });
+    }
+    return [
+      for (final group in TaskGroup.values)
+        if (groups[group] case final tasks?) TodoGroup(group, tasks),
+    ];
   });
 });
 

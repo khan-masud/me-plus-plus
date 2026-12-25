@@ -2,7 +2,6 @@ import '../../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/utils/money.dart';
 import '../../data/money_provider.dart';
 
 class WalletPicker extends ConsumerWidget {
@@ -21,12 +20,11 @@ class WalletPicker extends ConsumerWidget {
     final balances = ref.watch(walletBalancesProvider).valueOrNull ?? const {};
     return Wrap(
       spacing: 8,
-      runSpacing: 4,
       children: [
         for (final w in wallets)
           if (w.id != exclude)
             ChoiceChip(
-              avatar: Icon(getWalletIcon(w.icon), size: 16, color: getWalletColor(w.color)),
+              avatar: Icon(getWalletIcon(w.icon), size: 16),
               label: Text('${tr(w.name)} · ${formatMoney(balances[w.id] ?? w.initialBalance)}'),
               selected: selected == w.id,
               showCheckmark: false,

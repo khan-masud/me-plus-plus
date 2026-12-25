@@ -4,7 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/me_widgets.dart';
 import '../../data/money_provider.dart';
 import '../../../../core/l10n/tr.dart';
 
@@ -17,56 +17,22 @@ class CashflowTrendChart extends ConsumerWidget {
     final cashflowAsync = ref.watch(cashflow6MonthsProvider);
     final burnRateAsync = ref.watch(dailyBurnRateProvider);
 
-    return AppCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
+    return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Icon(Icons.trending_up_rounded, size: 18, color: theme.colorScheme.primary),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        tr('6-Month Cashflow'),
-                        style: AppTypography.headingSmall.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              burnRateAsync.maybeWhen(
-                data:
-                    (burnRate) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.warning.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        tr('Burn: {0}/day', [formatMoney(burnRate)]),
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.warning),
-                      ),
-                    ),
-                orElse: () => const SizedBox.shrink(),
-              ),
-            ],
+          SectionHead(
+            tr('6-Month Cashflow'),
+            trailing: Text(
+              tr('{0} spent a day', [formatMoney(burnRateAsync.valueOrNull ?? 0)]),
+              style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: context.me.mute),
+            ),
           ),
-          const SizedBox(height: 12),
-
           // Legend
           Row(
             children: [
-              _LegendItem(color: AppColors.success, label: tr('Income')),
+              _LegendItem(color: context.me.accent, label: tr('Income')),
               const SizedBox(width: 14),
-              _LegendItem(color: AppColors.error, label: tr('Expense')),
+              _LegendItem(color: context.me.bar, label: tr('Expense')),
             ],
           ),
 
@@ -95,12 +61,13 @@ class CashflowTrendChart extends ConsumerWidget {
                     maxY: maxY,
                     barTouchData: BarTouchData(
                       touchTooltipData: BarTouchTooltipData(
+                          getTooltipColor: (_) => context.me.ink,
                         getTooltipItem: (group, groupIndex, rod, rodIndex) {
                           final isIncome = rodIndex == 0;
                           final label = isIncome ? tr('Income') : tr('Expense');
                           return BarTooltipItem(
                             '$label\n${formatMoney(rod.toY)}',
-                            const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                            TextStyle(color: context.me.bg, fontWeight: FontWeight.bold, fontSize: 12),
                           );
                         },
                       ),
@@ -149,13 +116,13 @@ class CashflowTrendChart extends ConsumerWidget {
                             barRods: [
                               BarChartRodData(
                                 toY: d.income,
-                                color: AppColors.success,
+                                color: context.me.accent,
                                 width: 10,
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                               ),
                               BarChartRodData(
                                 toY: d.expense,
-                                color: AppColors.error,
+                                color: context.me.bar,
                                 width: 10,
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                               ),
@@ -170,8 +137,7 @@ class CashflowTrendChart extends ConsumerWidget {
             error: (e, _) => SizedBox(height: 100, child: Center(child: Text(tr('Could not load cashflow: {0}', [e])))),
           ),
         ],
-      ),
-    );
+      );
   }
 }
 

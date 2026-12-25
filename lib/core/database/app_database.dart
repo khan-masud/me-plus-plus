@@ -1247,6 +1247,39 @@ class AppDatabase extends _$AppDatabase {
         await (delete(recurringRules)..where((r) => r.id.equals(id))).go();
       });
 
+  /// Books the next occurrence of [rule] today instead of on its date.
+  /// Returns the id of the new transaction, or null if that occurrence was
+  /// already booked, for example by a second tap.
+  Future<int?> payRecurringNow(RecurringRule rule) => transaction(() async {
+        final current = await (select(recurringRules)..where((r) => r.id.equals(rule.id))).getSingleOrNull();
+        if (current == null || current.nextDate != rule.nextDate) return null;
+        final now = DateTime.now();
+        final id = await addTransaction(TransactionsCompanion(
+          amount: Value(rule.amount),
+          type: Value(rule.type),
+          title: Value(rule.title),
+          category: Value(rule.category),
+          note: Value(rule.note),
+          date: Value(now),
+          isRecurring: const Value(true),
+          recurringPattern: Value(rule.pattern),
+          recurringRuleId: Value(rule.id),
+          walletId: Value(rule.walletId),
+          createdAt: Value(now),
+        ));
+        await (update(recurringRules)..where((r) => r.id.equals(rule.id))).write(RecurringRulesCompanion(
+          nextDate: Value(nextOccurrence(rule.nextDate, rule.pattern, anchor: rule.anchorDate)),
+        ));
+        return id;
+      });
+
+  /// Takes back [payRecurringNow]. [rule] is the rule as it was before.
+  Future<void> undoPayRecurring(RecurringRule rule, int transactionId) => transaction(() async {
+        await (delete(transactions)..where((t) => t.id.equals(transactionId))).go();
+        await (update(recurringRules)..where((r) => r.id.equals(rule.id)))
+            .write(RecurringRulesCompanion(nextDate: Value(rule.nextDate)));
+      });
+
   /// Adds every occurrence that is due by [now]. Returns how many were added.
   Future<int> generateDueRecurring({DateTime? now}) => transaction(() async {
         final today = startOfDay(now ?? DateTime.now());

@@ -337,27 +337,63 @@ final cashflow6MonthsProvider = StreamProvider<List<({String month, double incom
       ]),
 );
 
-// ==================== LAST 10 DAYS (DASHBOARD GRAPH) ====================
-final last10DaysTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
-  final db = ref.watch(databaseProvider);
+// ==================== THIS WEEK ====================
+/// Spent on every day of this week, Monday first.
+final weekSpentProvider = Provider<AsyncValue<List<double>>>((ref) {
   final today = ref.watch(todayProvider);
-  final start = addDays(today, -9);
-  final end = addDays(today, 1);
-  return db.watchTransactions(from: start, to: end);
+  final walletId = ref.watch(selectedWalletIdProvider);
+  final monday = addDays(today, 1 - today.weekday);
+  return ref.watch(allTransactionsProvider).whenData((all) {
+    final days = List.filled(7, 0.0);
+    for (final t in all) {
+      if (t.type != 'expense' || !isEarnedOrSpent(t) || (walletId != null && t.walletId != walletId)) continue;
+      if (t.date.isBefore(monday) || !t.date.isBefore(addDays(monday, 7))) continue;
+      days[t.date.weekday - 1] += t.amount;
+    }
+    return days;
+  });
 });
 
-final expenseCategoryLast10DaysProvider = Provider<AsyncValue<List<({String category, double amount})>>>((ref) {
-  final txAsync = ref.watch(last10DaysTransactionsProvider);
-  return txAsync.whenData((txList) {
-    final Map<String, double> categoryTotals = {};
-    for (final tx in txList.where((t) => t.type == 'expense' && isEarnedOrSpent(t))) {
-      categoryTotals[tx.category] = (categoryTotals[tx.category] ?? 0) + tx.amount;
+/// What can be spent each day until the end of the month without going over:
+/// what is left of the budget (or of the income, without one), less what is
+/// still going to be paid, shared over the days that are left. Null when there
+/// is nothing to count from, or when another month is open.
+final safeToSpendProvider = Provider<double?>((ref) {
+  final today = ref.watch(todayProvider);
+  final month = ref.watch(selectedMonthProvider);
+  final spent = ref.watch(monthSpentProvider).valueOrNull;
+  if (spent == null || month.year != today.year || month.month != today.month) return null;
+  final budget = ref.watch(monthBudgetProvider).valueOrNull?.budgetAmount ?? 0;
+  final income = (ref.watch(monthTransactionsProvider).valueOrNull ?? const <Transaction>[])
+      .where((t) => t.type == 'income' && isEarnedOrSpent(t))
+      .fold(0.0, (sum, t) => sum + t.amount);
+  if (budget <= 0 && income <= 0) return null;
+
+  final nextMonth = DateTime(today.year, today.month + 1);
+  var coming = 0.0;
+  for (final rule in ref.watch(recurringRulesProvider).valueOrNull ?? const <RecurringRule>[]) {
+    if (!rule.isActive || rule.type != 'expense') continue;
+    var next = rule.nextDate;
+    while (next.isBefore(nextMonth)) {
+      coming += rule.amount;
+      next = nextOccurrence(next, rule.pattern, anchor: rule.anchorDate);
     }
-    final sorted = categoryTotals.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return sorted.map((e) => (
-      category: e.key,
-      amount: e.value,
-    )).toList();
-  });
+  }
+  final left = (budget > 0 ? budget : income) - spent - coming;
+  final days = daysInMonth(today.year, today.month) - today.day + 1;
+  return left <= 0 ? 0 : left / days;
+});
+
+/// Things that were entered again and again lately, most often first.
+final oftenAddedProvider = Provider.family<List<Transaction>, String>((ref, type) {
+  final since = addDays(ref.watch(todayProvider), -90);
+  final counts = <String, ({Transaction latest, int count})>{};
+  for (final t in ref.watch(allTransactionsProvider).valueOrNull ?? const <Transaction>[]) {
+    if (t.type != type || t.isRecurring || !isEarnedOrSpent(t) || t.date.isBefore(since)) continue;
+    final key = '${t.title.toLowerCase()} ${t.amount} ${t.category}';
+    final seen = counts[key];
+    counts[key] = (latest: seen?.latest ?? t, count: (seen?.count ?? 0) + 1);
+  }
+  final often = counts.values.where((c) => c.count > 1).toList()..sort((a, b) => b.count.compareTo(a.count));
+  return [for (final c in often.take(3)) c.latest];
 });

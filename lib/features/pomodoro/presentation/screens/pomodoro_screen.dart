@@ -11,10 +11,10 @@ import '../../data/focus_timer.dart';
 import '../../../../core/l10n/tr.dart';
 
 extension on FocusPhase {
-  Color get color => switch (this) {
-        FocusPhase.focus => AppColors.error,
-        FocusPhase.shortBreak => AppColors.success,
-        FocusPhase.longBreak => AppColors.info,
+  Color color(BuildContext context) => switch (this) {
+        FocusPhase.focus => context.me.accent,
+        FocusPhase.shortBreak => context.me.good,
+        FocusPhase.longBreak => context.me.good,
       };
 
   IconData get icon => switch (this) {
@@ -91,7 +91,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(next.icon, color: next.color),
+        icon: Icon(next.icon, color: next.color(context)),
         title: Text(finished == FocusPhase.focus ? tr('Session complete') : tr('Break is over')),
         content: Text(switch (next) {
           FocusPhase.focus => tr('Ready to focus again?'),
@@ -129,14 +129,13 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
         if (mounted && now?.finished != null) _showFinished(now!.finished!, now.phase);
       });
     }
-    final phaseColor = timer.phase.color;
+    final phaseColor = timer.phase.color(context);
     final remaining = timer.remaining(ref.read(clockProvider)());
     final roundDone = timer.sessions % FocusTimerState.sessionsBeforeLongBreak;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Pomodoro')),
-        centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.tune_rounded),
@@ -238,7 +237,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               _PomodoroButton(
                 icon: timer.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 label: timer.isRunning ? tr('Pause') : tr('Start'),
-                color: Colors.white,
+                color: context.me.onAccent,
                 bgColor: phaseColor,
                 onTap: timer.isRunning ? _timer.pause : _timer.start,
                 large: true,
@@ -280,7 +279,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                         width: isCurrent ? 28 : 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: isCompleted ? AppColors.error : isCurrent ? phaseColor.withValues(alpha: 0.5) : theme.colorScheme.outline,
+                          color: isCompleted ? context.me.accent : isCurrent ? phaseColor.withValues(alpha: 0.5) : theme.colorScheme.outline,
                           borderRadius: BorderRadius.circular(6),
                         ),
                       ),
@@ -326,7 +325,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                   value: tempFocus,
                   min: 5,
                   max: 60,
-                  color: AppColors.error,
+                  color: context.me.bad,
                   onChanged: (v) => setSheetState(() => tempFocus = v),
                 ),
                 _DurationSlider(
@@ -334,7 +333,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                   value: tempShort,
                   min: 1,
                   max: 15,
-                  color: AppColors.success,
+                  color: context.me.good,
                   onChanged: (v) => setSheetState(() => tempShort = v),
                 ),
                 _DurationSlider(
@@ -342,7 +341,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                   value: tempLong,
                   min: 5,
                   max: 30,
-                  color: AppColors.info,
+                  color: context.me.accent,
                   onChanged: (v) => setSheetState(() => tempLong = v),
                 ),
                 const SizedBox(height: 16),
@@ -357,7 +356,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                       });
                       Navigator.pop(ctx);
                     },
-                    child: Text(tr('Save'), style: AppTypography.labelLarge.copyWith(color: Colors.white)),
+                    child: Text(tr('Save'), style: AppTypography.labelLarge.copyWith(color: context.me.onAccent)),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -406,9 +405,6 @@ class _PomodoroButton extends StatelessWidget {
               shape: BoxShape.circle,
               color: bgColor,
               border: borderColor != null ? Border.all(color: borderColor!) : null,
-              boxShadow: large ? [
-                BoxShadow(color: bgColor.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4)),
-              ] : null,
             ),
             child: Icon(icon, size: large ? 32 : 24, color: color),
           ),

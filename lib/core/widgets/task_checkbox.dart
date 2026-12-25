@@ -2,18 +2,26 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// A 22 px box with a 48 px touch area, announced as a checkbox.
+/// A round tick with a 44 px touch area, announced as a checkbox.
 class TaskCheckbox extends StatelessWidget {
-  const TaskCheckbox({super.key, required this.checked, required this.label, required this.onTap, this.color});
+  const TaskCheckbox({
+    super.key,
+    required this.checked,
+    required this.label,
+    required this.onTap,
+    this.color,
+    this.size = 26,
+  });
 
   final bool checked;
   final String label;
   final VoidCallback onTap;
   final Color? color;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final active = color ?? AppColors.success;
+    final active = color ?? context.me.accent;
     return Semantics(
       checked: checked,
       label: label,
@@ -23,20 +31,19 @@ class TaskCheckbox extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
+        child: SizedBox.square(
+          dimension: 44,
           child: Center(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
-              width: 22,
-              height: 22,
+              width: size,
+              height: size,
               decoration: BoxDecoration(
                 color: checked ? active : Colors.transparent,
-                border: Border.all(color: checked ? active : Theme.of(context).colorScheme.outline, width: 1.8),
-                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: checked ? active : (color ?? context.me.mute), width: 2),
+                shape: BoxShape.circle,
               ),
-              child: checked ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : null,
+              child: checked ? Icon(Icons.check_rounded, size: size * .65, color: context.me.onAccent) : null,
             ),
           ),
         ),

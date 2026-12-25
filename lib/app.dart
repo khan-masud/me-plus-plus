@@ -13,6 +13,7 @@ import 'features/notes/presentation/screens/notes_screen.dart';
 import 'features/links/presentation/screens/links_screen.dart';
 import 'features/stopwatch/presentation/screens/stopwatch_screen.dart';
 import 'features/pomodoro/presentation/screens/pomodoro_screen.dart';
+import 'features/routine/presentation/screens/routine_screen.dart';
 import 'features/habits/presentation/screens/habits_screen.dart';
 import 'features/calendar/presentation/screens/calendar_screen.dart';
 import 'features/money/presentation/screens/debts_screen.dart';
@@ -175,6 +176,7 @@ class _TODAppState extends ConsumerState<TODApp> with WidgetsBindingObserver {
         '/links': (context) => const LinksScreen(),
         '/stopwatch': (context) => const StopwatchScreen(),
         '/pomodoro': (context) => const PomodoroScreen(),
+        '/routines': (context) => const RoutineScreen(),
         '/habits': (context) => const HabitsScreen(),
         '/calendar': (context) => const CalendarScreen(),
         '/debts': (context) => const DebtsScreen(),

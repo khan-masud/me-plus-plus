@@ -6,11 +6,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/money.dart';
 import '../../../../core/utils/phone.dart';
 import '../../../../core/widgets/task_checkbox.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
+import '../../../todo/presentation/widgets/add_edit_todo_sheet.dart';
 import '../../../money/presentation/widgets/add_transaction_sheet.dart';
 import '../../../money/presentation/screens/debts_screen.dart' show showAddEditDebtModal;
 import '../../../money/presentation/widgets/debt_share_reminder_sheet.dart';
@@ -100,7 +101,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             label: Text(tr('Today')),
             style: TextButton.styleFrom(
               visualDensity: VisualDensity.compact,
-              foregroundColor: AppColors.primary,
+              foregroundColor: context.me.accent,
             ),
           ),
           // Day Layout Switcher (Grouped vs Timeline)
@@ -164,14 +165,13 @@ tooltip: tr('Previous month'),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
+                          color: theme.colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-                          border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.calendar_month_rounded, size: 16, color: AppColors.primary),
+                            Icon(Icons.calendar_month_rounded, size: 16, color: context.me.accent),
                             const SizedBox(width: 8),
                             Text(
                               DateFormat('MMMM yyyy').format(_selectedMonth),
@@ -320,8 +320,8 @@ tooltip: tr('Next month'),
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.primary),
+                decoration: BoxDecoration(color: context.me.soft, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.check_circle_outline_rounded, color: context.me.accent),
               ),
               title: Text(tr('New Task / Todo'), style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(tr('Add a task with due date set to this day')),
@@ -338,8 +338,8 @@ tooltip: tr('Next month'),
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: AppColors.purple.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.menu_book_rounded, color: AppColors.purple),
+                decoration: BoxDecoration(color: context.me.soft, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.menu_book_rounded, color: context.me.accent),
               ),
               title: Text(tr('New Diary Entry'), style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(tr('Write your daily diary and personal notes for this day')),
@@ -354,8 +354,8 @@ tooltip: tr('Next month'),
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.account_balance_wallet_outlined, color: AppColors.success),
+                decoration: BoxDecoration(color: context.me.soft, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.account_balance_wallet_outlined, color: context.me.accent),
               ),
               title: Text(tr('New Transaction'), style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(tr('Record income or expense for this day')),
@@ -372,8 +372,8 @@ tooltip: tr('Next month'),
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: AppColors.error.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.payments_outlined, color: AppColors.error),
+                decoration: BoxDecoration(color: context.me.soft, borderRadius: BorderRadius.circular(10)),
+                child: Icon(Icons.payments_outlined, color: context.me.accent),
               ),
               title: Text(tr('New Debt / Loan'), style: TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(tr('Record money lent or borrowed with due date')),
@@ -405,15 +405,15 @@ class _FilterChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = [
-      (EventFilter.all, tr('All'), Icons.select_all_rounded, AppColors.primary),
-      (EventFilter.todo, tr('Tasks'), Icons.check_circle_outline, AppColors.primary),
-      (EventFilter.diary, tr('Diary'), Icons.menu_book_rounded, AppColors.purple),
-      (EventFilter.transaction, tr('Money'), Icons.account_balance_wallet_outlined, AppColors.success),
-      (EventFilter.habit, tr('Habits'), Icons.trending_up_rounded, AppColors.purple),
-      (EventFilter.routine, tr('Routines'), Icons.repeat_rounded, AppColors.warning),
-      (EventFilter.focus, tr('Timer'), Icons.timer_outlined, Colors.teal),
-      (EventFilter.debt, tr('Debts'), Icons.money_rounded, AppColors.error),
-      (EventFilter.birthday, tr('Birthdays'), Icons.cake_rounded, Colors.pink),
+      (EventFilter.all, tr('All'), Icons.select_all_rounded, context.me.accent),
+      (EventFilter.todo, tr('Tasks'), Icons.check_circle_outline, context.me.accent),
+      (EventFilter.diary, tr('Diary'), Icons.menu_book_rounded, context.me.accent),
+      (EventFilter.transaction, tr('Money'), Icons.account_balance_wallet_outlined, context.me.accent),
+      (EventFilter.habit, tr('Habits'), Icons.trending_up_rounded, context.me.accent),
+      (EventFilter.routine, tr('Routines'), Icons.repeat_rounded, context.me.accent),
+      (EventFilter.focus, tr('Timer'), Icons.timer_outlined, context.me.accent),
+      (EventFilter.debt, tr('Debts'), Icons.money_rounded, context.me.accent),
+      (EventFilter.birthday, tr('Birthdays'), Icons.cake_rounded, context.me.accent),
     ];
 
     return SizedBox(
@@ -433,12 +433,8 @@ class _FilterChips extends ConsumerWidget {
               duration: 180.ms,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: isActive ? color.withValues(alpha: 0.16) : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                color: isActive ? color.withValues(alpha: 0.16) : Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isActive ? color : Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                  width: isActive ? 1.4 : 0.8,
-                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -527,7 +523,7 @@ class _DayEventsList extends ConsumerWidget {
                   return _InteractiveEventTile(
                     event: event,
                     onRefresh: onRefresh,
-                  ).animate().fadeIn(duration: 200.ms).slideY(begin: 0.05, end: 0);
+                  );
                 },
                 childCount: events.length,
               ),
@@ -587,7 +583,7 @@ class _DayEventsList extends ConsumerWidget {
                     _InteractiveEventTile(
                       event: event,
                       onRefresh: onRefresh,
-                    ).animate().fadeIn(duration: 200.ms),
+                    ),
                   ],
                 );
               },
@@ -603,14 +599,14 @@ class _DayEventsList extends ConsumerWidget {
 
   String _sectionTitle(String type) {
     switch (type) {
-      case 'todo': return tr('📋 Tasks');
-      case 'diary': return tr('📔 Diary');
-      case 'transaction': return tr('💰 Money & Transactions');
-      case 'habit': return tr('✅ Habits');
-      case 'routine': return tr('🔄 Routines');
-      case 'focus': return tr('⏱ Timer & Focus');
-      case 'debt': return tr('💳 Debts & Loans');
-      case 'birthday': return tr('🎂 Birthdays');
+      case 'todo': return tr('Tasks');
+      case 'diary': return tr('Diary');
+      case 'transaction': return tr('Money');
+      case 'habit': return tr('Habits');
+      case 'routine': return tr('Routines');
+      case 'focus': return tr('Focus');
+      case 'debt': return tr('Debts');
+      case 'birthday': return tr('Birthdays');
       default: return type.toUpperCase();
     }
   }
@@ -668,9 +664,8 @@ class _CalendarGrid extends StatelessWidget {
 
       final dotColors = <Color>{};
       for (final e in dayEvents) {
-        dotColors.add(_dotColor(e['color'] as String?));
+        dotColors.add(_eventColor(context, e['color'] as String?));
       }
-      final overflowCount = dayEvents.length > 3 ? dayEvents.length - 3 : 0;
 
       cells.add(
         GestureDetector(
@@ -680,13 +675,13 @@ class _CalendarGrid extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
               color: isSelected
-                  ? AppColors.primary
+                  ? context.me.accent
                   : isToday
-                      ? AppColors.primary.withValues(alpha: 0.12)
+                      ? context.me.soft
                       : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
               border: isToday && !isSelected
-                  ? Border.all(color: AppColors.primary.withValues(alpha: 0.4), width: 1.2)
+                  ? Border.all(color: context.me.accent.withValues(alpha: 0.4), width: 1.2)
                   : null,
             ),
             child: Column(
@@ -696,9 +691,9 @@ class _CalendarGrid extends StatelessWidget {
                   '$day',
                   style: AppTypography.bodyMedium.copyWith(
                     color: isSelected
-                        ? Colors.white
+                        ? context.me.onAccent
                         : isToday
-                            ? AppColors.primary
+                            ? context.me.accent
                             : theme.colorScheme.onSurface,
                     fontWeight: isToday || isSelected ? FontWeight.w700 : FontWeight.w400,
                   ),
@@ -715,24 +710,12 @@ class _CalendarGrid extends StatelessWidget {
                             width: 5,
                             height: 5,
                             decoration: BoxDecoration(
-                              color: isSelected ? Colors.white.withValues(alpha: 0.9) : c,
+                              color: isSelected ? context.me.onAccent.withValues(alpha: 0.9) : c,
                               shape: BoxShape.circle,
                             ),
                           ),
                         );
                       }),
-                      if (overflowCount > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 1),
-                          child: Text(
-                            '+$overflowCount',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ],
@@ -754,22 +737,14 @@ class _CalendarGrid extends StatelessWidget {
       ),
     );
   }
-
-  Color _dotColor(String? colorName) {
-    switch (colorName) {
-      case 'primary': return AppColors.primary;
-      case 'success': return AppColors.success;
-      case 'error': return AppColors.error;
-      case 'warning': return AppColors.warning;
-      case 'purple': return AppColors.purple;
-      case 'teal': return Colors.teal;
-      case 'pink': return Colors.pink;
-      default: return AppColors.info;
-    }
-  }
 }
 
-// ────────────────── INTERACTIVE EVENT TILE ──────────────────
+Color _eventColor(BuildContext context, String? name) => switch (name) {
+      'success' => context.me.good,
+      'error' => context.me.bad,
+      _ => context.me.accent,
+    };
+
 
 class _InteractiveEventTile extends ConsumerWidget {
   final Map<String, dynamic> event;
@@ -779,19 +754,6 @@ class _InteractiveEventTile extends ConsumerWidget {
     required this.event,
     required this.onRefresh,
   });
-
-  Color _getColor() {
-    switch (event['color'] as String?) {
-      case 'primary': return AppColors.primary;
-      case 'success': return AppColors.success;
-      case 'error': return AppColors.error;
-      case 'warning': return AppColors.warning;
-      case 'purple': return AppColors.purple;
-      case 'teal': return Colors.teal;
-      case 'pink': return Colors.pink;
-      default: return AppColors.info;
-    }
-  }
 
   IconData _getIcon() {
     switch (event['type'] as String?) {
@@ -810,7 +772,7 @@ class _InteractiveEventTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final color = _getColor();
+    final color = _eventColor(context, event['color'] as String?);
     final type = event['type'] as String;
 
     return Padding(
@@ -875,11 +837,11 @@ class _InteractiveEventTile extends ConsumerWidget {
             // Right: Trailing details or action
             if (type == 'transaction' && event['amount'] != null)
               Text(
-                '${event['txType'] == 'income' ? '+' : '-'}৳${(event['amount'] as num).toStringAsFixed(0)}',
+                formatMoney((event['amount'] as num).toDouble() * (event['txType'] == 'income' ? 1 : -1), plus: true),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: event['txType'] == 'income' ? AppColors.success : AppColors.error,
+                  color: context.me.ink,
                 ),
               )
             else if (type == 'debt' && event['amount'] != null)
@@ -887,22 +849,22 @@ class _InteractiveEventTile extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '৳${(event['amount'] as num).toStringAsFixed(0)}',
+                    formatMoney((event['amount'] as num).toDouble()),
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
-                      color: event['isSettled'] == true ? AppColors.success : AppColors.error,
+                      color: context.me.ink,
                     ),
                   ),
                   Text(
                     event['isSettled'] == true ? tr('Settled') : tr('Pending'),
-                    style: TextStyle(fontSize: 12, color: event['isSettled'] == true ? AppColors.success : AppColors.error),
+                    style: TextStyle(fontSize: 12, color: context.me.mute),
                   ),
                 ],
               )
             else if (type == 'birthday')
               IconButton(
-                icon: const Icon(Icons.send_rounded, size: 16, color: Colors.pink),
+                icon: const Icon(Icons.send_rounded, size: 18),
                 tooltip: tr('Send Birthday Wish'),
                 onPressed: () => _launchBirthdayWish(event['phone'] as String?),
               ),
