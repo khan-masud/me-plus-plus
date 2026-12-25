@@ -10,8 +10,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/notification_service.dart';
-import '../../../../providers/notification_preferences_provider.dart';
 import '../widgets/debt_share_reminder_sheet.dart';
 import '../../data/money_provider.dart';
 import '../../data/debt_provider.dart';
@@ -894,12 +892,7 @@ class _DebtTile extends ConsumerWidget {
           FilledButton(
             onPressed: () async {
               final db = ref.read(databaseProvider);
-              if (debt.linkedToWallet) {
-                await db.settleDebt(debt.id);
-              } else {
-                await db.settleDebt(debt.id);
-              }
-              await NotificationService().cancelDebtReminders(debt.id);
+              await db.settleDebt(debt.id);
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Confirm Settle'),
@@ -1692,14 +1685,11 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
     if (name.isEmpty || amount == null || amount <= 0) return;
 
     final db = ref.read(databaseProvider);
-    final notifService = NotificationService();
     final now = DateTime.now();
-    int targetDebtId;
-
+    
     if (isEditing) {
-      targetDebtId = widget.debt!.id;
-      await db.updateDebt(DebtsCompanion(
-        id: Value(targetDebtId),
+            await db.updateDebt(DebtsCompanion(
+        id: Value(widget.debt!.id),
         personName: Value(name),
         amount: Value(amount),
         paidAmount: Value(widget.debt!.paidAmount),
@@ -1714,7 +1704,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
       ));
     } else {
       if (_linkToWallet) {
-        targetDebtId = await db.addDebtWithWallet(DebtsCompanion(
+        await db.addDebtWithWallet(DebtsCompanion(
           personName: Value(name),
           amount: Value(amount),
           type: Value(_type),
@@ -1726,7 +1716,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
           updatedAt: Value(now),
         ));
       } else {
-        targetDebtId = await db.addDebt(DebtsCompanion(
+        await db.addDebt(DebtsCompanion(
           personName: Value(name),
           amount: Value(amount),
           type: Value(_type),
@@ -1737,24 +1727,6 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
           updatedAt: Value(now),
         ));
       }
-    }
-
-    // Schedule or Cancel Local Due Date Notification
-    if (_dueDate != null && !(widget.debt?.isSettled ?? false)) {
-      final notifPrefs = ref.read(notificationPreferencesProvider);
-      await notifService.scheduleDebtDueReminder(
-        debtId: targetDebtId,
-        personName: name,
-        amount: amount,
-        type: _type,
-        dueDate: _dueDate!,
-        enableReminders: notifPrefs.enableDebtReminders,
-        reminderTime: notifPrefs.debtReminderTime,
-        remindDayBefore: notifPrefs.debtRemindDayBefore,
-        alertMode: notifPrefs.alertMode,
-      );
-    } else {
-      await notifService.cancelDebtReminders(targetDebtId);
     }
 
     if (mounted) Navigator.pop(context);

@@ -13,9 +13,6 @@ import '../../../../providers/theme_provider.dart';
 import '../../../../providers/profile_provider.dart';
 import '../../../../providers/notification_preferences_provider.dart';
 import '../../../../providers/dashboard_preferences_provider.dart';
-import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/incomplete_reminder_scheduler.dart';
-import '../../../../core/services/notification_service.dart';
 import '../../../dashboard/data/weather_provider.dart';
 import '../widgets/backup_section.dart';
 import '../widgets/security_section.dart';
@@ -226,11 +223,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     value: notificationPrefs.enableDebtReminders,
                     onChanged: (v) async {
                       await ref.read(notificationPreferencesProvider.notifier).setEnableDebtReminders(v);
-                      final debts = await ref.read(databaseProvider).getAllDebts();
-                      await ref.read(notificationServiceProvider).rescheduleAllDebtReminders(
-                        debts: debts,
-                        prefs: ref.read(notificationPreferencesProvider),
-                      );
                     },
                   ),
                 ),
@@ -256,12 +248,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       value: notificationPrefs.debtRemindDayBefore,
                       onChanged: (v) async {
                         await ref.read(notificationPreferencesProvider.notifier).setDebtRemindDayBefore(v);
-                        final debts = await ref.read(databaseProvider).getAllDebts();
-                        await ref.read(notificationServiceProvider).rescheduleAllDebtReminders(
-                          debts: debts,
-                          prefs: ref.read(notificationPreferencesProvider),
-                        );
-                      },
+                        },
                     ),
                   ),
                 ],
@@ -659,10 +646,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final time = await showTimePicker(context: context, initialTime: prefs.routineReminderTime);
     if (time != null) {
       await ref.read(notificationPreferencesProvider.notifier).setRoutineReminderTime(time);
-      await ref.read(notificationServiceProvider).scheduleGlobalDailyReminder(
-        time: time,
-        alertMode: ref.read(notificationPreferencesProvider).alertMode,
-      );
     }
   }
 
@@ -671,13 +654,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final time = await showTimePicker(context: context, initialTime: prefs.birthdayReminderTime);
     if (time != null) {
       await ref.read(notificationPreferencesProvider.notifier).setBirthdayReminderTime(time);
-      final birthdays = await ref.read(databaseProvider).getAllBirthdays();
-      await ref.read(notificationServiceProvider).rescheduleAllBirthdayReminders(
-        birthdays: birthdays,
-        alertMode: ref.read(notificationPreferencesProvider).alertMode,
-        hour: time.hour,
-        minute: time.minute,
-      );
     }
   }
 
@@ -686,11 +662,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final time = await showTimePicker(context: context, initialTime: prefs.debtReminderTime);
     if (time != null) {
       await ref.read(notificationPreferencesProvider.notifier).setDebtReminderTime(time);
-      final debts = await ref.read(databaseProvider).getAllDebts();
-      await ref.read(notificationServiceProvider).rescheduleAllDebtReminders(
-        debts: debts,
-        prefs: ref.read(notificationPreferencesProvider),
-      );
     }
   }
 
@@ -713,22 +684,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context: context,
       builder: (ctx) => SimpleDialog(
         title: const Text('Repeat Interval'),
-        children: [0, 1, 2, 4, 8, 12, 24].map((h) => SimpleDialogOption(
+        children: NotificationPreferencesState.intervalOptions.map((h) => SimpleDialogOption(
           onPressed: () => Navigator.pop(ctx, h),
           child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(_incompleteIntervalLabel(h))),
         )).toList(),
       ),
     );
     if (hours != null) {
-      final prefs = ref.read(notificationPreferencesProvider);
       await ref.read(notificationPreferencesProvider.notifier).setIncompleteReminderIntervalHours(hours);
-      await IncompleteReminderScheduler.refresh(
-        db: ref.read(databaseProvider),
-        notification: ref.read(notificationServiceProvider),
-        globalReminderTime: prefs.routineReminderTime,
-        intervalHours: hours,
-        alertMode: prefs.alertMode,
-      );
     }
   }
 

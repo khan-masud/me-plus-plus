@@ -11,6 +11,9 @@ import '../database/app_database.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
+/// The visible tab: home, tasks, routine, money, more.
+final shellTabProvider = StateProvider<int>((ref) => 0);
+
 /// Provides tab-switching capability to descendant widgets.
 class MainShellController extends InheritedWidget {
   final void Function(int index) switchTab;
@@ -37,8 +40,6 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  int _currentIndex = 0;
-
   final _screens = const [
     DashboardScreen(),
     TodoScreen(),
@@ -48,14 +49,13 @@ class _MainShellState extends ConsumerState<MainShell> {
   ];
 
   void _switchTab(int index) {
-    if (index >= 0 && index < _screens.length) {
-      setState(() => _currentIndex = index);
-    }
+    if (index >= 0 && index < _screens.length) ref.read(shellTabProvider.notifier).state = index;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final currentIndex = ref.watch(shellTabProvider);
     final todoStats = ref.watch(todoStatsProvider).valueOrNull;
     final todayRoutines = ref.watch(todayRoutinesProvider).valueOrNull;
     final todayCompletions = ref.watch(todayCompletionsProvider).valueOrNull ?? const <RoutineCompletion>[];
@@ -71,7 +71,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     return MainShellController(
       switchTab: _switchTab,
       child: Scaffold(
-        body: IndexedStack(index: _currentIndex, children: _screens),
+        body: IndexedStack(index: currentIndex, children: _screens),
         bottomNavigationBar: Container(
           decoration: BoxDecoration(
             color: theme.bottomNavigationBarTheme.backgroundColor,
@@ -95,13 +95,13 @@ class _MainShellState extends ConsumerState<MainShell> {
                   _NavItem(
                     icon: Icons.home_rounded,
                     label: 'Home',
-                    isActive: _currentIndex == 0,
+                    isActive: currentIndex == 0,
                     onTap: () => _switchTab(0),
                   ),
                   _NavItem(
                     icon: Icons.check_circle_outline_rounded,
                     label: 'Tasks',
-                    isActive: _currentIndex == 1,
+                    isActive: currentIndex == 1,
                     badgeCount: pendingCount > 99 ? 99 : pendingCount,
                     onTap: () => _switchTab(1),
                   ),
@@ -109,20 +109,20 @@ class _MainShellState extends ConsumerState<MainShell> {
                   _NavItem(
                     icon: Icons.loop_rounded,
                     label: 'Routine',
-                    isActive: _currentIndex == 2,
+                    isActive: currentIndex == 2,
                     badgeCount: routinePendingCount > 99 ? 99 : routinePendingCount,
                     onTap: () => _switchTab(2),
                   ),
                   _NavItem(
                     icon: Icons.account_balance_wallet_outlined,
                     label: 'Money',
-                    isActive: _currentIndex == 3,
+                    isActive: currentIndex == 3,
                     onTap: () => _switchTab(3),
                   ),
                   _NavItem(
                     icon: Icons.grid_view_rounded,
                     label: 'More',
-                    isActive: _currentIndex == 4,
+                    isActive: currentIndex == 4,
                     onTap: () => _switchTab(4),
                   ),
                 ],

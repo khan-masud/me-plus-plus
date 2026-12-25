@@ -7,8 +7,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/notification_service.dart';
-import '../../../../providers/notification_preferences_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/routine_provider.dart';
@@ -1150,16 +1148,6 @@ class _AddRoutineSheetState extends ConsumerState<_AddRoutineSheet> {
         }
       }
 
-      final prefs = ref.read(notificationPreferencesProvider);
-      final times = _reminderTimes.isEmpty ? <TimeOfDay>[prefs.routineReminderTime] : _reminderTimes;
-      await ref.read(notificationServiceProvider).scheduleRoutineReminders(
-        routineId: routineId,
-        title: 'Routine: $title',
-        body: 'Time to start your routine!',
-        daysOfWeek: _selectedDays.toList(),
-        reminderTimes: times,
-        alertMode: prefs.alertMode,
-      );
 
       ref.read(activityLogProvider.notifier).log(
         type: 'add',
@@ -2024,16 +2012,6 @@ class _EditRoutineSheetState extends ConsumerState<_EditRoutineSheet> {
       ),
     );
 
-    final prefs = ref.read(notificationPreferencesProvider);
-    final times = _reminderTimes.isEmpty ? <TimeOfDay>[prefs.routineReminderTime] : _reminderTimes;
-    await ref.read(notificationServiceProvider).scheduleRoutineReminders(
-      routineId: widget.routine.id,
-      title: 'Routine: $title',
-      body: 'Time to start your routine!',
-      daysOfWeek: _selectedDays.toList(),
-      reminderTimes: times,
-      alertMode: prefs.alertMode,
-    );
 
     ref.read(activityLogProvider.notifier).log(
       type: 'update',

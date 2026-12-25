@@ -9,8 +9,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/notification_service.dart';
-import '../../../../providers/notification_preferences_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/habits_provider.dart';
@@ -430,30 +428,13 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
         reminderTime: Value(reminderTimeStr),
       ));
 
-      // Reschedule reminder
-      final notif = ref.read(notificationServiceProvider);
-      if (_reminderTime != null) {
-        final prefs = ref.read(notificationPreferencesProvider);
-        await notif.cancelHabitReminders(widget.habit!.id);
-        await notif.scheduleHabitReminder(
-          habitId: widget.habit!.id,
-          title: 'Habit Reminder: ${_titleCtrl.text.trim()}',
-          body: 'Time to keep up your $_emoji habit stream!',
-          hour: _reminderTime!.hour,
-          minute: _reminderTime!.minute,
-          alertMode: prefs.alertMode,
-        );
-      } else {
-        await notif.cancelHabitReminders(widget.habit!.id);
-      }
-
       ref.read(activityLogProvider.notifier).log(
         entityType: 'habit',
         entityTitle: _titleCtrl.text.trim(),
         action: 'updated',
       );
     } else {
-      final habitId = await db.addHabit(HabitsCompanion(
+      await db.addHabit(HabitsCompanion(
         title: Value(_titleCtrl.text.trim()),
         emoji: Value(_emoji),
         targetDaysPerWeek: Value(_targetDays),
@@ -467,18 +448,6 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
         entityTitle: _titleCtrl.text.trim(),
         action: 'added',
       );
-
-      if (_reminderTime != null) {
-        final prefs = ref.read(notificationPreferencesProvider);
-        await ref.read(notificationServiceProvider).scheduleHabitReminder(
-          habitId: habitId,
-          title: 'Habit Reminder: ${_titleCtrl.text.trim()}',
-          body: 'Time to keep up your $_emoji habit stream!',
-          hour: _reminderTime!.hour,
-          minute: _reminderTime!.minute,
-          alertMode: prefs.alertMode,
-        );
-      }
     }
 
     if (mounted) Navigator.pop(context);

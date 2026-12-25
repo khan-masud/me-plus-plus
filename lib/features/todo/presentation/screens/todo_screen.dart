@@ -8,8 +8,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/notification_service.dart';
-import '../../../../providers/notification_preferences_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/todo_provider.dart';
@@ -220,21 +218,6 @@ class TodoScreen extends ConsumerWidget {
                         onToggle: () async {
                           HapticFeedback.mediumImpact();
                           final willComplete = !todo.isCompleted;
-                          if (willComplete && todo.remindAt != null) {
-                            ref.read(notificationServiceProvider).cancelReminder(todo.id);
-                          } else if (!willComplete &&
-                              todo.remindAt != null &&
-                              todo.remindAt!.isAfter(DateTime.now())) {
-                            ref.read(notificationServiceProvider).scheduleTodoReminder(
-                              id: todo.id,
-                              title: 'Todo Reminder',
-                              body: todo.title,
-                              scheduledDate: todo.remindAt!,
-                              priority: todo.priority,
-                              dueDate: todo.dueDate,
-                              alertMode: ref.read(notificationPreferencesProvider).alertMode,
-                            );
-                          }
                           await ref.read(databaseProvider).completeTodoWithRecurrence(todo.id, willComplete);
                           ref.read(activityLogProvider.notifier).log(
                             type: 'update',
@@ -1235,20 +1218,6 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
           ),
         );
       }
-    }
-
-    if (_remindAt != null) {
-      ref.read(notificationServiceProvider).scheduleTodoReminder(
-        id: todoId,
-        title: 'Todo Reminder',
-        body: _titleController.text.trim(),
-        scheduledDate: _remindAt!,
-        priority: _priority,
-        dueDate: _dueDate,
-        alertMode: ref.read(notificationPreferencesProvider).alertMode,
-      );
-    } else {
-      ref.read(notificationServiceProvider).cancelReminder(todoId);
     }
 
     if (mounted) {

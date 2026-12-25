@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/notification_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -272,13 +271,10 @@ class BirthdayCalendarScreen extends ConsumerWidget {
                             }
 
                             final db = ref.read(databaseProvider);
-                            final prefs = ref.read(notificationPreferencesProvider);
-                            final notif = ref.read(notificationServiceProvider);
                             final now = DateTime.now();
 
-                            int birthdayId;
                             if (existing == null) {
-                              birthdayId = await db.addBirthday(
+                              await db.addBirthday(
                                 BirthdaysCompanion.insert(
                                   personName: name,
                                   phone: Value(phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim()),
@@ -291,7 +287,6 @@ class BirthdayCalendarScreen extends ConsumerWidget {
                                 ),
                               );
                             } else {
-                              birthdayId = existing.id;
                               await db.updateBirthday(
                                 BirthdaysCompanion(
                                   id: Value(existing.id),
@@ -307,16 +302,6 @@ class BirthdayCalendarScreen extends ConsumerWidget {
                               );
                             }
 
-                            await notif.scheduleBirthdayReminders(
-                              birthdayId: birthdayId,
-                              personName: name,
-                              dateOfBirth: selectedDate,
-                              remindDayBefore: remindDayBefore,
-                              remindOnDay: remindOnDay,
-                              alertMode: prefs.alertMode,
-                              hour: prefs.birthdayReminderTime.hour,
-                              minute: prefs.birthdayReminderTime.minute,
-                            );
 
                             if (!ctx.mounted) return;
                             Navigator.of(ctx).pop();
@@ -357,7 +342,6 @@ class BirthdayCalendarScreen extends ConsumerWidget {
     if (ok != true) return;
 
     await ref.read(databaseProvider).deleteBirthday(birthday.id);
-    await ref.read(notificationServiceProvider).cancelBirthdayReminders(birthday.id);
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

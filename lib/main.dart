@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,10 +10,15 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'core/services/analytics_service.dart';
-import 'core/services/incomplete_reminder_scheduler.dart';
+import 'core/services/backup_service.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/reminder_navigation.dart';
+import 'core/services/reminder_sync.dart';
+import 'core/utils/recurrence.dart';
+import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
 import 'providers/notification_preferences_provider.dart';
+import 'providers/profile_provider.dart';
 import 'app.dart';
 
 // Global navigator key to show dialogs from anywhere (like system share intent)
@@ -49,23 +55,10 @@ void main() async {
     debugPrint('Dotenv load error: $e');
   }
 
-  // Init Notifications (singleton - same instance used by provider)
   if (!kIsWeb) {
-    final notificationService = NotificationService();
-    await notificationService.init();
-    await notificationService.requestPermissions();
-
-    // Lock to portrait
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-    ]);
-
-    // Transparent status bar
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-      ),
-    );
+    await NotificationService().init(onOpen: openReminderTarget);
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
   }
 
   runApp(const AppRestart(child: _AppWithStartupTasks()));
@@ -109,175 +102,92 @@ class _AppWithStartupTasks extends ConsumerStatefulWidget {
   ConsumerState<_AppWithStartupTasks> createState() => _AppWithStartupTasksState();
 }
 
-class _AppWithStartupTasksState extends ConsumerState<_AppWithStartupTasks> {
-  StreamSubscription<dynamic>? _todoWatcher;
-  StreamSubscription<dynamic>? _routineWatcher;
-  StreamSubscription<dynamic>? _routineItemWatcher;
-  StreamSubscription<dynamic>? _todayCompletionWatcher;
-  StreamSubscription<dynamic>? _habitWatcher;
-  StreamSubscription<dynamic>? _todayHabitCompletionWatcher;
-  Timer? _incompleteReminderDebounce;
+class _AppWithStartupTasksState extends ConsumerState<_AppWithStartupTasks> with WidgetsBindingObserver {
+  StreamSubscription<void>? _dataChanges;
+  Timer? _debounce;
+  VoidCallback? _stopActions;
+  DateTime _syncedOn = DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    // Reschedule all routine notifications on app start
-    _rescheduleNotificationsOnStartup();
-    _setupIncompleteReminderWatchers();
+    WidgetsBinding.instance.addObserver(this);
+    final db = ref.read(databaseProvider);
+    if (!kIsWeb) {
+      _stopActions = NotificationService().listenForActions(db);
+      _dataChanges = db
+          .tableUpdates(TableUpdateQuery.onAllTables([
+            db.todos,
+            db.routines,
+            db.routineItems,
+            db.routineCompletions,
+            db.habits,
+            db.habitCompletions,
+            db.birthdays,
+            db.debts,
+          ]))
+          .listen((_) => _queueSync());
+    }
+    ref.listenManual(notificationPreferencesProvider, (_, __) => _queueSync());
+    ref.listenManual(userProfileProvider.select((p) => p.name), (_, __) => _queueSync());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startup(db));
   }
 
   @override
   void dispose() {
-    _incompleteReminderDebounce?.cancel();
-    _todoWatcher?.cancel();
-    _routineWatcher?.cancel();
-    _routineItemWatcher?.cancel();
-    _todayCompletionWatcher?.cancel();
-    _habitWatcher?.cancel();
-    _todayHabitCompletionWatcher?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _stopActions?.call();
+    _debounce?.cancel();
+    _dataChanges?.cancel();
     super.dispose();
   }
 
-  void _setupIncompleteReminderWatchers() {
-    final db = ref.read(databaseProvider);
-
-    _todoWatcher = db.watchAllTodos().listen((_) {
-      _queueIncompleteReminderRefresh();
-    });
-    _routineWatcher = db.watchAllRoutines().listen((_) {
-      _queueIncompleteReminderRefresh();
-    });
-    _routineItemWatcher = db.watchAllRoutineItems().listen((_) {
-      _queueIncompleteReminderRefresh();
-    });
-    _todayCompletionWatcher = db.watchTodayCompletions().listen((_) {
-      _queueIncompleteReminderRefresh();
-    });
-    _habitWatcher = db.watchAllHabits().listen((_) {
-      _queueIncompleteReminderRefresh();
-    });
-    _todayHabitCompletionWatcher = db.watchTodayHabitCompletions().listen((_) {
-      _queueIncompleteReminderRefresh();
-    });
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _onResumed();
   }
 
-  void _queueIncompleteReminderRefresh() {
-    _incompleteReminderDebounce?.cancel();
-    _incompleteReminderDebounce = Timer(
-      const Duration(milliseconds: 350),
-      () => _refreshIncompleteReminderSchedule(),
-    );
-  }
-
-  Future<void> _refreshIncompleteReminderSchedule() async {
+  Future<void> _onResumed() async {
+    await NotificationService().refreshTimeZone();
     if (!mounted) return;
+    if (!isSameDay(_syncedOn, DateTime.now())) await _dailyJobs(ref.read(databaseProvider));
+    _queueSync();
+  }
 
+  Future<void> _startup(AppDatabase db) async {
+    if (kIsWeb) return;
+    final target = await NotificationService().launchTarget();
+    if (target != null) openReminderTarget(target);
+    await NotificationService().requestPermission();
+    await _dailyJobs(db);
+    _queueSync();
+  }
+
+  /// Work that has to happen once on every day the app is used.
+  Future<void> _dailyJobs(AppDatabase db) async {
+    _syncedOn = DateTime.now();
     try {
-      final db = ref.read(databaseProvider);
-      final prefs = ref.read(notificationPreferencesProvider);
-      final notif = NotificationService();
-
-      await IncompleteReminderScheduler.refresh(
-        db: db,
-        notification: notif,
-        globalReminderTime: prefs.routineReminderTime,
-        intervalHours: prefs.incompleteReminderIntervalHours,
-        alertMode: prefs.alertMode,
-      );
-    } catch (e) {
-      debugPrint('Incomplete reminder refresh error: $e');
+      await db.generateDueRecurring();
+      await db.purgeExpiredTrash();
+      await AppBackupService(db).runAutoBackupIfDue();
+    } catch (e, stack) {
+      debugPrint('Daily jobs failed: $e\n$stack');
     }
   }
 
-  Future<void> _rescheduleNotificationsOnStartup() async {
-    try {
-      // Wait a bit for providers to be ready
-      await Future.delayed(const Duration(seconds: 2));
+  void _queueSync() {
+    if (kIsWeb) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () async {
       if (!mounted) return;
-
-      final db = ref.read(databaseProvider);
-      final prefs = ref.read(notificationPreferencesProvider);
-      final notif = NotificationService();
-
-      final routines = await db.getAllRoutines();
-      final birthdays = await db.getAllBirthdays();
-      final todos = await db.watchAllTodos().first;
-      final habits = await db.watchAllHabits().first;
-      final reminderInfos = routines.map((r) {
-        final days = r.days.split(',').map((d) => int.tryParse(d)).whereType<int>().toList();
-        final reminderTimes = <TimeOfDay>[];
-        int? customHour;
-        int? customMinute;
-
-        if (r.reminderTime != null && r.reminderTime!.trim().isNotEmpty) {
-          final chunks = r.reminderTime!.split(',');
-          for (final chunk in chunks) {
-            final parts = chunk.trim().split(':');
-            if (parts.length != 2) continue;
-            final hour = int.tryParse(parts[0]);
-            final minute = int.tryParse(parts[1]);
-            if (hour == null || minute == null) continue;
-            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) continue;
-            reminderTimes.add(TimeOfDay(hour: hour, minute: minute));
-          }
-
-          if (reminderTimes.isNotEmpty) {
-            customHour = reminderTimes.first.hour;
-            customMinute = reminderTimes.first.minute;
-          }
-        }
-
-        return RoutineReminderInfo(
-          id: r.id,
-          title: r.title,
-          description: r.description,
-          days: days,
-          reminderTimes: reminderTimes,
-          customHour: customHour,
-          customMinute: customMinute,
-        );
-      }).toList();
-
-      await notif.rescheduleAllRoutineReminders(
-        routines: reminderInfos,
-        globalReminderTime: prefs.routineReminderTime,
-        alertMode: prefs.alertMode,
-      );
-
-      await notif.cancelGlobalDailyReminder();
-      await notif.cancelDailyTaskDigestReminders();
-
-      await notif.rescheduleAllBirthdayReminders(
-        birthdays: birthdays,
-        alertMode: prefs.alertMode,
-        hour: prefs.birthdayReminderTime.hour,
-        minute: prefs.birthdayReminderTime.minute,
-      );
-
-      await notif.rescheduleAllTodoReminders(
-        todos: todos,
-        alertMode: prefs.alertMode,
-      );
-
-      await notif.rescheduleAllHabitReminders(
-        habits: habits,
-        alertMode: prefs.alertMode,
-      );
-
-      await IncompleteReminderScheduler.refresh(
-        db: db,
-        notification: notif,
-        globalReminderTime: prefs.routineReminderTime,
-        intervalHours: prefs.incompleteReminderIntervalHours,
-        alertMode: prefs.alertMode,
-      );
-    } catch (e) {
-      debugPrint('Startup notification reschedule error: $e');
-    }
+      try {
+        await syncReminders(ref.read(databaseProvider));
+      } catch (e, stack) {
+        debugPrint('Reminder sync failed: $e\n$stack');
+      }
+    });
   }
 
   @override
-  Widget build(BuildContext context) {
-    return const TODApp();
-  }
+  Widget build(BuildContext context) => const TODApp();
 }
