@@ -147,7 +147,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '$currencySymbol${totalIncome.toStringAsFixed(0)}',
+                                formatMoney(totalIncome),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
@@ -187,7 +187,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '$currencySymbol${totalExpense.toStringAsFixed(0)}',
+                                formatMoney(totalExpense),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
@@ -221,7 +221,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${netCashflow >= 0 ? '+' : ''}$currencySymbol${netCashflow.toStringAsFixed(0)}',
+                                formatMoney(netCashflow, plus: true),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
@@ -300,7 +300,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                                     ),
                                   ),
                                   Text(
-                                    '$currencySymbol${cat.amount.toInt()}',
+                                    formatMoney(cat.amount),
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
@@ -395,7 +395,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
               return touchedSpots.map((spot) {
                 final isIncomeSpot = spot.barIndex == 0 && showIncome;
                 return LineTooltipItem(
-                  '${isIncomeSpot ? 'Income' : 'Expense'}: $currencySymbol${spot.y.toInt()}',
+                  '${isIncomeSpot ? 'Income' : 'Expense'}: ${formatMoney(spot.y)}',
                   TextStyle(
                     color: isIncomeSpot ? AppColors.success : AppColors.error,
                     fontWeight: FontWeight.bold,
@@ -425,7 +425,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
               getTitlesWidget: (value, meta) {
                 if (value == 0 || value >= maxY * 0.95) return const SizedBox();
                 return Text(
-                  _compactNum(value),
+                  compactAmount(value),
                   style: TextStyle(
                     fontSize: 9.5,
                     color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
@@ -507,11 +507,6 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
       ),
       duration: const Duration(milliseconds: 300),
     );
-  }
-
-  String _compactNum(double num) {
-    if (num >= 1000) return '${(num / 1000).toStringAsFixed(1)}k';
-    return num.toInt().toString();
   }
 }
 

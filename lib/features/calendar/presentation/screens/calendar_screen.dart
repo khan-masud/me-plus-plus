@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/phone.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
@@ -993,8 +994,7 @@ class _InteractiveEventTile extends ConsumerWidget {
 
   void _launchBirthdayWish(String? phone) async {
     if (phone == null || phone.isEmpty) return;
-    final cleanPhone = phone.replaceAll(RegExp(r'[^\d+]'), '');
-    final uri = Uri.parse('https://wa.me/$cleanPhone?text=${Uri.encodeComponent("Happy Birthday! Wishing you a wonderful year ahead! 🎂🎉")}');
+    final uri = Uri.parse('https://wa.me/${whatsAppNumber(phone) ?? ''}?text=${Uri.encodeComponent("Happy Birthday! Wishing you a wonderful year ahead! 🎂🎉")}');
     try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {}

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
+import '../../../../core/widgets/notice.dart';
 import '../../data/money_provider.dart';
 
 class ManageWalletsSheet extends ConsumerWidget {
@@ -153,7 +154,7 @@ class ManageWalletsSheet extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Initial: $currencySymbol${wallet.initialBalance.toStringAsFixed(0)}',
+                                    'Initial: ${formatMoney(wallet.initialBalance)}',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: theme.colorScheme.onSurfaceVariant,
@@ -168,7 +169,7 @@ class ManageWalletsSheet extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  '$currencySymbol${balance.toStringAsFixed(balance.truncateToDouble() == balance ? 0 : 2)}',
+                                  formatMoney(balance),
                                   style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.bold,
@@ -301,9 +302,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
     super.initState();
     if (widget.wallet != null) {
       _nameCtrl.text = widget.wallet!.name;
-      _balanceCtrl.text = widget.wallet!.initialBalance.toStringAsFixed(
-        widget.wallet!.initialBalance.truncateToDouble() == widget.wallet!.initialBalance ? 0 : 2,
-      );
+      _balanceCtrl.text = editableAmount(widget.wallet!.initialBalance);
       _selectedIcon = widget.wallet!.icon;
       _selectedColor = widget.wallet!.color;
     }
@@ -319,13 +318,11 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a wallet name')),
-      );
-      return;
+      return showNotice(context, 'Enter a wallet name');
     }
 
-    final initialBalance = double.tryParse(_balanceCtrl.text.trim()) ?? 0.0;
+    final initialBalance = _balanceCtrl.text.trim().isEmpty ? 0.0 : parseAmount(_balanceCtrl.text);
+    if (initialBalance == null) return showNotice(context, 'The starting balance is not a number');
 
     setState(() => _isSaving = true);
     final db = ref.read(databaseProvider);
@@ -364,9 +361,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
     } catch (e) {
       setState(() => _isSaving = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving wallet: $e')),
-        );
+        showNotice(context, 'Could not save: $e');
       }
     }
   }
@@ -378,7 +373,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Wallet?'),
         content: Text(
-          'Are you sure you want to delete "${widget.wallet!.name}"? Existing transactions linked to this wallet will remain intact.',
+          'Are you sure you want to delete "${widget.wallet!.name}"? Its entries stay, without a wallet.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -549,11 +544,12 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
               // ── Initial Balance Input ──
               TextField(
                 controller: _balanceCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[-\d.,০-৯]'))],
                 style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, fontSize: 15),
                 decoration: InputDecoration(
                   labelText: 'Starting Balance',
+                  helperText: 'Use a minus for money you owe, such as a credit card',
                   hintText: '0',
                   prefixText: '$currencySymbol ',
                   filled: true,

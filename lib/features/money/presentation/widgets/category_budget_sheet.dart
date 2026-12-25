@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/widgets/notice.dart';
 import '../../data/money_provider.dart';
 
 class CategoryBudgetSheet extends ConsumerWidget {
@@ -149,7 +151,7 @@ class CategoryBudgetSheet extends ConsumerWidget {
                                   ),
                                 ),
                                 Text(
-                                  '$currencySymbol${item.spentAmount.toStringAsFixed(0)} / $currencySymbol${item.budgetAmount.toStringAsFixed(0)}',
+                                  '${formatMoney(item.spentAmount)} / ${formatMoney(item.budgetAmount)}',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     color: color,
@@ -182,7 +184,7 @@ class CategoryBudgetSheet extends ConsumerWidget {
                                   const Icon(Icons.warning_amber_rounded, size: 13, color: AppColors.error),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Over budget by $currencySymbol${(item.spentAmount - item.budgetAmount).toStringAsFixed(0)}',
+                                    'Over budget by ${formatMoney((item.spentAmount - item.budgetAmount))}',
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
@@ -225,7 +227,12 @@ class CategoryBudgetSheet extends ConsumerWidget {
   }
 
   void _showAddCategoryBudgetDialog(BuildContext context, WidgetRef ref, String monthStr) {
-    String selectedCat = expenseCategories.first;
+    final categories = [
+      ...expenseCategories.where((c) => !debtCategories.contains(c)),
+      for (final c in ref.read(customCategoriesProvider).valueOrNull ?? const <CustomCategory>[])
+        if (c.type == 'expense') c.name,
+    ];
+    String selectedCat = categories.first;
     final amountCtrl = TextEditingController();
 
     showDialog(
@@ -238,8 +245,8 @@ class CategoryBudgetSheet extends ConsumerWidget {
             children: [
               DropdownButtonFormField<String>(
                 initialValue: selectedCat,
-                items: expenseCategories.map((c) {
-                  final icon = categoryMaterialIcons[c] ?? Icons.category_outlined;
+                items: categories.map((c) {
+                  final icon = categoryIcon(c);
                   return DropdownMenuItem(
                     value: c,
                     child: Row(
@@ -260,9 +267,9 @@ class CategoryBudgetSheet extends ConsumerWidget {
               const SizedBox(height: 12),
               TextField(
                 controller: amountCtrl,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Monthly Limit',
                   prefixText: '$currencySymbol ',
                 ),
@@ -273,8 +280,8 @@ class CategoryBudgetSheet extends ConsumerWidget {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             FilledButton(
               onPressed: () {
-                final amount = double.tryParse(amountCtrl.text.trim());
-                if (amount == null || amount <= 0) return;
+                final amount = parseAmount(amountCtrl.text);
+                if (amount == null || amount <= 0) return showNotice(ctx, 'Enter an amount');
                 ref.read(databaseProvider).setCategoryBudget(monthStr, selectedCat, amount);
                 Navigator.pop(ctx);
               },
@@ -293,7 +300,7 @@ class CategoryBudgetSheet extends ConsumerWidget {
     String category,
     double currentBudget,
   ) {
-    final amountCtrl = TextEditingController(text: currentBudget.toStringAsFixed(0));
+    final amountCtrl = TextEditingController(text: editableAmount(currentBudget));
 
     showDialog(
       context: context,
@@ -304,9 +311,9 @@ class CategoryBudgetSheet extends ConsumerWidget {
           children: [
             TextField(
               controller: amountCtrl,
-              keyboardType: TextInputType.number,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               autofocus: true,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Monthly Limit',
                 prefixText: '$currencySymbol ',
               ),
@@ -329,8 +336,8 @@ class CategoryBudgetSheet extends ConsumerWidget {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
-              final amount = double.tryParse(amountCtrl.text.trim());
-              if (amount == null || amount <= 0) return;
+              final amount = parseAmount(amountCtrl.text);
+              if (amount == null || amount <= 0) return showNotice(ctx, 'Enter an amount');
               ref.read(databaseProvider).setCategoryBudget(monthStr, category, amount);
               Navigator.pop(ctx);
             },

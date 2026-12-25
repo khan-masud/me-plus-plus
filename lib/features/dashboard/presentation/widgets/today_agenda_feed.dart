@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/phone.dart';
 import '../../../../core/widgets/main_shell.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/database/app_database.dart';
@@ -128,13 +129,10 @@ class TodayAgendaFeed extends ConsumerWidget {
                     tooltip: 'Send Wish on WhatsApp',
                     visualDensity: VisualDensity.compact,
                     onPressed: () async {
-                      final phone = todayBirthdays.first.phone!.replaceAll(RegExp(r'[^\d+]'), '');
-                      final url = Uri.parse(
-                        "https://wa.me/$phone?text=Happy%20Birthday%20${Uri.encodeComponent(todayBirthdays.first.personName)}!%20Wishing%20you%20a%20fantastic%20year%20ahead!",
-                      );
-                      if (await canLaunchUrl(url)) {
-                        await launchUrl(url, mode: LaunchMode.externalApplication);
-                      }
+                      final person = todayBirthdays.first;
+                      final wish = Uri.encodeComponent('Happy Birthday ${person.personName}! Wishing you a fantastic year ahead!');
+                      final url = Uri.parse('https://wa.me/${whatsAppNumber(person.phone) ?? ''}?text=$wish');
+                      await launchUrl(url, mode: LaunchMode.externalApplication);
                     },
                   ),
               ],

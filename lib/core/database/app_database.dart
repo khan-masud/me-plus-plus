@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:drift/drift.dart';
+import '../utils/money.dart';
 import '../utils/recurrence.dart';
 import 'connection/connection.dart' as conn;
 
@@ -326,6 +327,8 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      // Only once: wallets the user deleted must not come back.
+      if (details.wasCreated || (details.hadUpgrade && details.versionBefore! < 17)) await ensureDefaultWallets();
     },
     onCreate: (m) async {
       await m.createAll();
@@ -1138,6 +1141,16 @@ class AppDatabase extends _$AppDatabase {
         return (delete(transactions)..where((t) => t.id.equals(id))).go();
       });
 
+  /// Whether a debt or one of its payments created this entry.
+  Future<bool> isDebtTransaction(int id) async {
+    final row = await customSelect(
+      'SELECT EXISTS (SELECT 1 FROM debts WHERE linked_transaction_id = ?1 OR settlement_transaction_id = ?1) '
+      'OR EXISTS (SELECT 1 FROM debt_payments WHERE linked_transaction_id = ?1) AS linked',
+      variables: [Variable.withInt(id)],
+    ).getSingle();
+    return row.read<bool>('linked');
+  }
+
   // === RECURRING RULES ===
   Stream<List<RecurringRule>> watchRecurringRules() => (select(recurringRules)
         ..orderBy([(r) => OrderingTerm.desc(r.isActive), (r) => OrderingTerm.asc(r.nextDate)]))
@@ -1410,6 +1423,7 @@ class AppDatabase extends _$AppDatabase {
       final income = <String, double>{};
       final expense = <String, double>{};
       for (final t in txs) {
+        if (debtCategories.contains(t.category)) continue;
         final bucket = t.type == 'income' ? income : expense;
         bucket[key(t.date)] = (bucket[key(t.date)] ?? 0) + t.amount;
       }

@@ -8,9 +8,13 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../data/money_provider.dart';
-import '../../data/recurring_transaction_service.dart';
 import 'debts_screen.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/notice.dart';
 import '../widgets/add_transaction_sheet.dart';
+import '../widgets/calculator_dialog.dart';
+import '../widgets/transfer_sheet.dart';
+import 'recurring_screen.dart';
 import '../widgets/money_chart.dart';
 import '../widgets/category_budget_sheet.dart';
 import '../widgets/cashflow_trend_chart.dart';
@@ -36,8 +40,6 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(recurringTransactionServiceProvider);
-
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final selectedMonth = ref.watch(selectedMonthProvider);
@@ -367,7 +369,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                             if (progress == null) return const SizedBox.shrink();
                             final budget = budgetAsync.valueOrNull;
                             if (budget == null) return const SizedBox.shrink();
-                            final spent = statsAsync.valueOrNull?.expense ?? 0;
+                            final spent = ref.watch(monthSpentProvider).valueOrNull ?? 0;
                             return _BudgetProgressCard(
                               progress: progress,
                               spent: spent,
@@ -397,6 +399,10 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                             );
                           },
                           onCalculatorTap: () => _showCalculatorDialog(context),
+                          onTransferTap: () => showFormSheet<void>(context, const TransferSheet()),
+                          onRecurringTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => const RecurringScreen()),
+                          ),
                           onDebtToolsTap: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const DebtsScreen()),
                           ),
@@ -477,9 +483,8 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
 
                   // ── Transaction List ──
                   filteredTxAsync.when(
-                    data: (allTxList) {
-                      final txList = allTxList;
-
+                    data: (txList) {
+                
                       if (txList.isEmpty) {
                         return SliverFillRemaining(
                           hasScrollBody: false,
@@ -518,15 +523,20 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                                   ...group.value.map((tx) {
                                     return _TransactionTile(
                                       transaction: tx,
+                                      canDelete: () async {
+                                        final linked = await ref.read(databaseProvider).isDebtTransaction(tx.id);
+                                        if (linked && context.mounted) _explainDebtEntry(context);
+                                        return !linked;
+                                      },
                                       onDelete: () => deleteWithUndo(
-        context,
-        ref,
-        type: 'transaction',
-        id: tx.id,
-        title: tx.title,
-        message: 'Transaction deleted',
-        delete: (db) => db.deleteTransaction(tx.id),
-      ),
+                                        context,
+                                        ref,
+                                        type: 'transaction',
+                                        id: tx.id,
+                                        title: tx.title,
+                                        message: 'Transaction deleted',
+                                        delete: (db) => db.deleteTransaction(tx.id),
+                                      ),
                                       onEdit: () => _showAddEditSheet(context, ref, transaction: tx),
                                     );
                                   }),
@@ -611,13 +621,25 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
     );
   }
 
-  void _showAddEditSheet(BuildContext context, WidgetRef ref, {Transaction? transaction}) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AddTransactionSheet(transaction: transaction),
-    );
+  Future<void> _showAddEditSheet(BuildContext context, WidgetRef ref, {Transaction? transaction}) async {
+    if (transaction != null && await ref.read(databaseProvider).isDebtTransaction(transaction.id)) {
+      if (context.mounted) _explainDebtEntry(context);
+      return;
+    }
+    if (!context.mounted) return;
+    await showFormSheet<void>(context, AddTransactionSheet(transaction: transaction));
+  }
+
+  /// Changing it here would leave the debt and the wallet disagreeing.
+  void _explainDebtEntry(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: const Text('This entry belongs to a debt. Change it there.'),
+      persist: false,
+      action: SnackBarAction(
+        label: 'OPEN DEBTS',
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DebtsScreen())),
+      ),
+    ));
   }
 
   void _showBudgetDialog(BuildContext context, WidgetRef ref) {
@@ -625,7 +647,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
     final monthStr = '${selectedMonth.year}-${selectedMonth.month.toString().padLeft(2, '0')}';
     final currentBudget = ref.read(monthBudgetProvider).valueOrNull;
     final controller = TextEditingController(
-      text: currentBudget != null ? currentBudget.budgetAmount.toStringAsFixed(0) : '',
+      text: currentBudget != null ? editableAmount(currentBudget.budgetAmount) : '',
     );
 
     showDialog(
@@ -638,8 +660,8 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
             TextField(
               controller: controller,
               autofocus: true,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
                 hintText: 'Enter budget amount',
                 prefixText: '$currencySymbol ',
               ),
@@ -665,8 +687,8 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
             onPressed: () {
-              final amount = double.tryParse(controller.text.trim());
-              if (amount == null || amount <= 0) return;
+              final amount = parseAmount(controller.text);
+              if (amount == null || amount <= 0) return showNotice(ctx, 'Enter an amount');
               ref.read(databaseProvider).setBudget(monthStr, amount);
               Navigator.pop(ctx);
             },
@@ -680,7 +702,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
   void _showCalculatorDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (_) => const _CalculatorDialog(),
+      builder: (_) => const CalculatorDialog(),
     );
   }
 }
@@ -690,12 +712,16 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
 class _QuickActionsSection extends StatelessWidget {
   final VoidCallback onWalletsTap;
   final VoidCallback onCalculatorTap;
+  final VoidCallback onTransferTap;
+  final VoidCallback onRecurringTap;
   final VoidCallback onDebtToolsTap;
   final VoidCallback onCategoryBudgetsTap;
 
   const _QuickActionsSection({
     required this.onWalletsTap,
     required this.onCalculatorTap,
+    required this.onTransferTap,
+    required this.onRecurringTap,
     required this.onDebtToolsTap,
     required this.onCategoryBudgetsTap,
   });
@@ -731,46 +757,17 @@ class _QuickActionsSection extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _QuickActionTile(
-                  label: 'Wallets',
-                  subtitle: 'Accounts',
-                  icon: Icons.account_balance_wallet_outlined,
-                  iconColor: AppColors.primary,
-                  onTap: onWalletsTap,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _QuickActionTile(
-                  label: 'Debts',
-                  subtitle: 'Ledger',
-                  icon: Icons.handshake_outlined,
-                  iconColor: AppColors.warning,
-                  onTap: onDebtToolsTap,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _QuickActionTile(
-                  label: 'Budgets',
-                  subtitle: 'Limits',
-                  icon: Icons.pie_chart_outline_rounded,
-                  iconColor: AppColors.teal,
-                  onTap: onCategoryBudgetsTap,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _QuickActionTile(
-                  label: 'Calc',
-                  subtitle: 'Math',
-                  icon: Icons.calculate_outlined,
-                  iconColor: AppColors.purple,
-                  onTap: onCalculatorTap,
-                ),
-              ),
+              for (final (label, icon, color, onTap) in [
+                ('Wallets', Icons.account_balance_wallet_outlined, AppColors.primary, onWalletsTap),
+                ('Transfer', Icons.swap_horiz_rounded, AppColors.success, onTransferTap),
+                ('Debts', Icons.handshake_outlined, AppColors.warning, onDebtToolsTap),
+                ('Budgets', Icons.pie_chart_outline_rounded, AppColors.teal, onCategoryBudgetsTap),
+                ('Recurring', Icons.repeat_rounded, AppColors.error, onRecurringTap),
+                ('Calculator', Icons.calculate_outlined, AppColors.purple, onCalculatorTap),
+              ])
+                Expanded(child: _QuickActionTile(label: label, icon: icon, iconColor: color, onTap: onTap)),
             ],
           ),
         ],
@@ -781,74 +778,43 @@ class _QuickActionsSection extends StatelessWidget {
 
 class _QuickActionTile extends StatelessWidget {
   final String label;
-  final String subtitle;
   final IconData icon;
   final Color iconColor;
   final VoidCallback onTap;
 
-  const _QuickActionTile({
-    required this.label,
-    required this.subtitle,
-    required this.icon,
-    required this.iconColor,
-    required this.onTap,
-  });
+  const _QuickActionTile({required this.label, required this.icon, required this.iconColor, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Material(
-      color: Colors.transparent,
+    return Semantics(
+      button: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
           HapticFeedback.lightImpact();
           onTap();
         },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-            border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-          ),
-          child: Row(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          child: Column(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: iconColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, size: 16, color: iconColor),
+                child: Icon(icon, size: 20, color: iconColor),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+              const SizedBox(height: 6),
+              FittedBox(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
               ),
             ],
@@ -904,7 +870,7 @@ class _BalanceSection extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${isPositive ? '+' : ''}$currencySymbol${_formatAmount(stats.balance)}',
+                formatMoney(stats.balance, plus: true),
                 style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.w800,
@@ -955,7 +921,7 @@ class _BalanceSection extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '+$currencySymbol${_formatAmount(stats.income)}',
+                            formatMoney(stats.income, plus: true),
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -1007,7 +973,7 @@ class _BalanceSection extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '-$currencySymbol${_formatAmount(stats.expense)}',
+                            formatMoney(-stats.expense),
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -1026,13 +992,6 @@ class _BalanceSection extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  String _formatAmount(double amount) {
-    if (amount.abs() >= 100000) {
-      return '${(amount / 1000).toStringAsFixed(1)}k';
-    }
-    return amount.toStringAsFixed(amount.truncateToDouble() == amount ? 0 : 2);
   }
 }
 
@@ -1115,7 +1074,7 @@ class _BudgetProgressCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    '$currencySymbol${budget.toStringAsFixed(0)}',
+                    formatMoney(budget),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -1152,8 +1111,8 @@ class _BudgetProgressCard extends StatelessWidget {
                   ),
                   Text(
                     isOverBudget
-                        ? 'Over by $currencySymbol${(-remaining).toStringAsFixed(0)}'
-                        : '$currencySymbol${remaining.toStringAsFixed(0)} remaining',
+                        ? 'Over by ${formatMoney(-remaining)}'
+                        : '${formatMoney(remaining)} remaining',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
@@ -1174,10 +1133,12 @@ class _BudgetProgressCard extends StatelessWidget {
 
 class _TransactionTile extends StatelessWidget {
   final Transaction transaction;
+  final Future<bool> Function() canDelete;
   final VoidCallback onDelete;
   final VoidCallback onEdit;
 
   const _TransactionTile({
+    required this.canDelete,
     required this.transaction,
     required this.onDelete,
     required this.onEdit,
@@ -1188,7 +1149,7 @@ class _TransactionTile extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final isIncome = transaction.type == 'income';
-    final icon = categoryMaterialIcons[transaction.category] ?? Icons.category_outlined;
+    final icon = categoryIcon(transaction.category);
     final accentColor = isIncome ? AppColors.success : AppColors.error;
 
     return Dismissible(
@@ -1204,6 +1165,7 @@ class _TransactionTile extends StatelessWidget {
         ),
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 20),
       ),
+      confirmDismiss: (_) => canDelete(),
       onDismissed: (_) => onDelete(),
       child: Container(
         margin: const EdgeInsets.only(bottom: 6),
@@ -1287,7 +1249,7 @@ class _TransactionTile extends StatelessWidget {
 
                   // Amount
                   Text(
-                    '${isIncome ? '+' : '-'}$currencySymbol${transaction.amount.toStringAsFixed(transaction.amount.truncateToDouble() == transaction.amount ? 0 : 2)}',
+                    formatMoney(isIncome ? transaction.amount : -transaction.amount, plus: true),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -1296,275 +1258,6 @@ class _TransactionTile extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ────────────────── CALCULATOR DIALOG ──────────────────
-
-class _CalculatorDialog extends StatefulWidget {
-  const _CalculatorDialog();
-
-  @override
-  State<_CalculatorDialog> createState() => _CalculatorDialogState();
-}
-
-class _CalculatorDialogState extends State<_CalculatorDialog> {
-  static final List<String> _history = [];
-  String _expression = '';
-  String _result = '0';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Calculator',
-                  style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(context),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            // Display
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    _expression.isEmpty ? '0' : _expression,
-                    style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _result,
-                    style: AppTypography.headingLarge.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Keypad
-            ...[
-              ['C', '(', ')', '/'],
-              ['7', '8', '9', '*'],
-              ['4', '5', '6', '-'],
-              ['1', '2', '3', '+'],
-              ['0', '.', '⌫', '='],
-            ].map(
-              (row) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  children: row.map((k) {
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: _CalcButton(
-                          label: k,
-                          filled: k == '=',
-                          onTap: () => _onKey(k),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _onKey(String k) {
-    setState(() {
-      if (k == 'C') {
-        _expression = '';
-        _result = '0';
-      } else if (k == '⌫') {
-        if (_expression.isNotEmpty) {
-          _expression = _expression.substring(0, _expression.length - 1);
-          _evalLive();
-        }
-      } else if (k == '=') {
-        _evalFinal();
-      } else {
-        _expression += k;
-        _evalLive();
-      }
-    });
-  }
-
-  void _evalLive() {
-    if (_expression.isEmpty) {
-      _result = '0';
-      return;
-    }
-    final r = _calculate(_expression);
-    if (r != null) {
-      _result = r.toStringAsFixed(r.truncateToDouble() == r ? 0 : 2);
-    }
-  }
-
-  void _evalFinal() {
-    final r = _calculate(_expression);
-    if (r != null) {
-      final res = r.toStringAsFixed(r.truncateToDouble() == r ? 0 : 2);
-      _history.insert(0, '$_expression = $res');
-      _expression = res;
-      _result = res;
-    }
-  }
-
-  double? _calculate(String exp) {
-    try {
-      final tokens = _tokenize(exp);
-      if (tokens.isEmpty) return null;
-      final postfix = _toPostfix(tokens);
-      return _evalPostfix(postfix);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  List<String> _tokenize(String exp) {
-    final tokens = <String>[];
-    var buf = '';
-    for (int i = 0; i < exp.length; i++) {
-      final ch = exp[i];
-      if ('0123456789.'.contains(ch)) {
-        buf += ch;
-      } else if ('+-*/()'.contains(ch)) {
-        if (buf.isNotEmpty) {
-          tokens.add(buf);
-          buf = '';
-        }
-        tokens.add(ch);
-      }
-    }
-    if (buf.isNotEmpty) tokens.add(buf);
-    return tokens;
-  }
-
-  List<String> _toPostfix(List<String> tokens) {
-    final output = <String>[];
-    final opStack = <String>[];
-    final prec = {'+': 1, '-': 1, '*': 2, '/': 2};
-
-    for (final token in tokens) {
-      if (double.tryParse(token) != null) {
-        output.add(token);
-        continue;
-      }
-      while (opStack.isNotEmpty && (prec[opStack.last] ?? 0) >= (prec[token] ?? 0)) {
-        output.add(opStack.removeLast());
-      }
-      opStack.add(token);
-    }
-
-    while (opStack.isNotEmpty) {
-      output.add(opStack.removeLast());
-    }
-    return output;
-  }
-
-  double? _evalPostfix(List<String> postfix) {
-    final stack = <double>[];
-    for (final token in postfix) {
-      final n = double.tryParse(token);
-      if (n != null) {
-        stack.add(n);
-        continue;
-      }
-
-      if (stack.length < 2) return null;
-      final b = stack.removeLast();
-      final a = stack.removeLast();
-      switch (token) {
-        case '+':
-          stack.add(a + b);
-          break;
-        case '-':
-          stack.add(a - b);
-          break;
-        case '*':
-          stack.add(a * b);
-          break;
-        case '/':
-          if (b == 0) return null;
-          stack.add(a / b);
-          break;
-        default:
-          return null;
-      }
-    }
-    return stack.length == 1 ? stack.single : null;
-  }
-}
-
-class _CalcButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  final bool filled;
-
-  const _CalcButton({
-    required this.label,
-    required this.onTap,
-    this.filled = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Ink(
-        height: 44,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          color: filled ? AppColors.primary : theme.colorScheme.surface,
-          border: Border.all(
-            color: filled ? AppColors.primary : theme.colorScheme.outline.withValues(alpha: 0.2),
-          ),
-        ),
-        child: Center(
-          child: Text(
-            label,
-            style: AppTypography.labelLarge.copyWith(
-              color: filled ? Colors.white : theme.colorScheme.onSurface,
             ),
           ),
         ),

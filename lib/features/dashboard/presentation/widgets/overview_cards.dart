@@ -79,7 +79,7 @@ class OverviewCards extends ConsumerWidget {
                 data: (spent) {
                   return _BentoStatCard(
                     title: 'Spent Today',
-                    value: '$currencySymbol${spent.toStringAsFixed(0)}',
+                    value: formatMoney(spent),
                     subtitle: spent > 0 ? 'Today\'s outflow' : 'Zero spending',
                     icon: Icons.account_balance_wallet_outlined,
                     color: AppColors.warning,

@@ -8,6 +8,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/phone.dart';
 import '../../data/money_provider.dart';
 
 enum ReminderTemplate {
@@ -49,15 +50,14 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
     super.dispose();
   }
 
-  String _fmt(double v) => v.toStringAsFixed(v.truncateToDouble() == v ? 0 : 2);
 
   String _generateMessage(ReminderTemplate template) {
     final debt = widget.debt;
     final isGiven = debt.type == 'given';
     final remaining = debt.amount - debt.paidAmount;
-    final remainingStr = '$currencySymbol${_fmt(remaining)}';
-    final totalStr = '$currencySymbol${_fmt(debt.amount)}';
-    final paidStr = '$currencySymbol${_fmt(debt.paidAmount)}';
+    final remainingStr = formatMoney(remaining);
+    final totalStr = formatMoney(debt.amount);
+    final paidStr = formatMoney(debt.paidAmount);
     final dueStr = debt.dueDate != null ? DateFormat('d MMMM yyyy').format(debt.dueDate!) : 'শীঘ্রই';
 
     switch (template) {
@@ -99,19 +99,8 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
     final text = _messageCtrl.text.trim();
     if (text.isEmpty) return;
 
-    final rawPhone = _phoneCtrl.text.trim();
-    final cleanPhone = _cleanPhoneNumber(rawPhone);
-
-    Uri uri;
-    if (cleanPhone.isNotEmpty) {
-      String targetPhone = cleanPhone;
-      if (targetPhone.startsWith('0') && targetPhone.length == 11) {
-        targetPhone = '88$targetPhone';
-      }
-      uri = Uri.parse('https://wa.me/$targetPhone?text=${Uri.encodeComponent(text)}');
-    } else {
-      uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}');
-    }
+    // Without a usable number WhatsApp asks whom to send it to.
+    final uri = Uri.parse('https://wa.me/${whatsAppNumber(_phoneCtrl.text) ?? ''}?text=${Uri.encodeComponent(text)}');
 
     try {
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -271,7 +260,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${widget.debt.personName} • Due: $currencySymbol${_fmt(remaining)}',
+                          '${widget.debt.personName} • Due: ${formatMoney(remaining)}',
                           style: AppTypography.bodySmall.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,

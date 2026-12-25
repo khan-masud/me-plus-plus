@@ -13,6 +13,10 @@ import '../../../../core/database/database_provider.dart';
 import '../widgets/debt_share_reminder_sheet.dart';
 import '../../data/money_provider.dart';
 import '../../data/debt_provider.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/notice.dart';
+import '../widgets/amount_field.dart';
+import '../widgets/wallet_picker.dart';
 
 // ============================================================================
 // DEBTS SCREEN - Modern Professional Ledger
@@ -325,7 +329,7 @@ class _SummarySection extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    '${netBalance >= 0 ? '+' : '-'}$currencySymbol${_fmt(netBalance.abs())}',
+                    '${netBalance >= 0 ? '+' : '-'}${formatMoney(netBalance.abs())}',
                     style: AppTypography.labelLarge.copyWith(
                       color: netBalance >= 0 ? AppColors.success : AppColors.error,
                       fontWeight: FontWeight.bold,
@@ -349,7 +353,7 @@ class _SummarySection extends StatelessWidget {
                   const Icon(Icons.warning_amber_rounded, size: 15, color: AppColors.error),
                   const SizedBox(width: 6),
                   Text(
-                    '${summary.overdueCount} Overdue debt${summary.overdueCount > 1 ? 's' : ''} ($currencySymbol${_fmt(summary.overdueAmount)})',
+                    '${summary.overdueCount} Overdue debt${summary.overdueCount > 1 ? 's' : ''} (${formatMoney(summary.overdueAmount)})',
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -365,7 +369,6 @@ class _SummarySection extends StatelessWidget {
     );
   }
 
-  static String _fmt(double v) => v.toStringAsFixed(v.truncateToDouble() == v ? 0 : 2);
 }
 
 class _SummaryCard extends StatelessWidget {
@@ -416,7 +419,7 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            '$currencySymbol${_fmt(amount)}',
+            formatMoney(amount),
             style: AppTypography.headingMedium.copyWith(
               color: accentColor,
               fontWeight: FontWeight.w700,
@@ -424,7 +427,7 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            totalAmount > 0 ? 'Total $currencySymbol${_fmt(totalAmount)}' : subtitle,
+            totalAmount > 0 ? 'Total ${formatMoney(totalAmount)}' : subtitle,
             style: AppTypography.labelSmall.copyWith(
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
             ),
@@ -434,7 +437,6 @@ class _SummaryCard extends StatelessWidget {
     );
   }
 
-  String _fmt(double v) => v.toStringAsFixed(v.truncateToDouble() == v ? 0 : 2);
 }
 
 // ============================================================================
@@ -743,7 +745,7 @@ class _DebtTile extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '$currencySymbol${_fmt(debt.amount)}',
+                        formatMoney(debt.amount),
                         style: AppTypography.labelLarge.copyWith(
                           color: debt.isSettled ? AppColors.success : theme.colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
@@ -752,7 +754,7 @@ class _DebtTile extends ConsumerWidget {
                       ),
                       if (!debt.isSettled && debt.paidAmount > 0)
                         Text(
-                          'Due: $currencySymbol${_fmt(remaining)}',
+                          'Due: ${formatMoney(remaining)}',
                           style: AppTypography.labelSmall.copyWith(
                             color: accentColor,
                             fontWeight: FontWeight.w600,
@@ -886,7 +888,7 @@ class _DebtTile extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Settle Debt?'),
-        content: Text('Mark entire debt for "${debt.personName}" as fully settled (Remaining $currencySymbol${_fmt(remaining)})?'),
+        content: Text('Mark entire debt for "${debt.personName}" as fully settled (Remaining ${formatMoney(remaining)})?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
@@ -908,7 +910,6 @@ class _DebtTile extends ConsumerWidget {
     );
   }
 
-  String _fmt(double v) => v.toStringAsFixed(v.truncateToDouble() == v ? 0 : 2);
 }
 
 // ============================================================================
@@ -970,11 +971,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                   tooltip: 'Mark as Fully Settled',
                   onPressed: () async {
                     final db = ref.read(databaseProvider);
-                    if (debt.linkedToWallet) {
-                      await db.settleDebt(debtId);
-                    } else {
-                      await db.settleDebt(debtId);
-                    }
+                    await db.settleDebt(debtId);
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Debt marked as settled')),
@@ -988,11 +985,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                   tooltip: 'Reopen Debt',
                   onPressed: () async {
                     final db = ref.read(databaseProvider);
-                    if (debt.linkedToWallet && debt.settlementTransactionId != null) {
-                      await db.unsettleDebt(debtId);
-                    } else {
-                      await db.unsettleDebt(debtId);
-                    }
+                    await db.unsettleDebt(debtId);
                   },
                 ),
             ],
@@ -1071,7 +1064,7 @@ class _DebtDetailScreen extends ConsumerWidget {
 
                       // Large Formatted Amount
                       Text(
-                        '$currencySymbol${_fmt(debt.amount)}',
+                        formatMoney(debt.amount),
                         style: AppTypography.displayLarge.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.w800,
@@ -1082,7 +1075,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                       Text(
                         debt.isSettled
                             ? 'All accounts cleared'
-                            : (remaining > 0 ? 'Remaining Balance: $currencySymbol${_fmt(remaining)}' : 'Fully Paid'),
+                            : (remaining > 0 ? 'Remaining Balance: ${formatMoney(remaining)}' : 'Fully Paid'),
                         style: AppTypography.bodyMedium.copyWith(
                           color: debt.isSettled ? AppColors.success : theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
@@ -1101,19 +1094,19 @@ class _DebtDetailScreen extends ConsumerWidget {
                           children: [
                             _DetailMetricColumn(
                               label: 'Total',
-                              value: '$currencySymbol${_fmt(debt.amount)}',
+                              value: formatMoney(debt.amount),
                               color: theme.colorScheme.onSurface,
                             ),
                             _metricDivider(theme),
                             _DetailMetricColumn(
                               label: 'Paid',
-                              value: '$currencySymbol${_fmt(debt.paidAmount)}',
+                              value: formatMoney(debt.paidAmount),
                               color: AppColors.success,
                             ),
                             _metricDivider(theme),
                             _DetailMetricColumn(
                               label: 'Remaining',
-                              value: '$currencySymbol${_fmt(remaining)}',
+                              value: formatMoney(remaining),
                               color: accentColor,
                             ),
                           ],
@@ -1288,6 +1281,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                               ),
                               child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 20),
                             ),
+                            confirmDismiss: (_) => _confirmPaymentDelete(context, p),
                             onDismissed: (_) => ref.read(databaseProvider).deleteDebtPayment(p.id, debtId),
                             child: AppCard(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1308,7 +1302,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          '+$currencySymbol${_fmt(p.amount)}',
+                                          '+${formatMoney(p.amount)}',
                                           style: AppTypography.labelLarge.copyWith(
                                             color: AppColors.success,
                                             fontWeight: FontWeight.w700,
@@ -1398,114 +1392,108 @@ class _DebtDetailScreen extends ConsumerWidget {
   }
 
   void _showAddPaymentSheet(BuildContext context, WidgetRef ref, Debt debt) {
-    final amountCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
-    final remaining = debt.amount - debt.paidAmount;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final theme = Theme.of(ctx);
-        final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-        return Material(
-          color: theme.colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 20, 20, bottomInset + 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(color: theme.colorScheme.outline, borderRadius: BorderRadius.circular(2)),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Record Payment',
-                  style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Outstanding: $currencySymbol${_fmt(remaining)}',
-                  style: AppTypography.bodyMedium.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: amountCtrl,
-                  autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                  style: AppTypography.headingLarge.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
-                  decoration: InputDecoration(
-                    hintText: '0',
-                    prefixText: '$currencySymbol ',
-                    prefixStyle: AppTypography.headingLarge.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Quick Amount Fillers
-                Row(
-                  children: [
-                    _QuickAmountChip(
-                      label: 'Full (100%)',
-                      onTap: () => amountCtrl.text = remaining.toStringAsFixed(remaining.truncateToDouble() == remaining ? 0 : 2),
-                    ),
-                    const SizedBox(width: 8),
-                    _QuickAmountChip(
-                      label: 'Half (50%)',
-                      onTap: () => amountCtrl.text = (remaining / 2).toStringAsFixed((remaining / 2).truncateToDouble() == (remaining / 2) ? 0 : 2),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: noteCtrl,
-                  decoration: const InputDecoration(
-                    hintText: 'Payment note (optional)...',
-                    prefixIcon: Icon(Icons.notes_rounded),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final amount = double.tryParse(amountCtrl.text.trim());
-                      if (amount == null || amount <= 0) return;
-                      await ref.read(databaseProvider).addDebtPayment(
-                        DebtPaymentsCompanion(
-                          debtId: Value(debt.id),
-                          amount: Value(amount),
-                          note: Value(noteCtrl.text.trim().isEmpty ? null : noteCtrl.text.trim()),
-                          paidAt: Value(DateTime.now()),
-                        ),
-                      );
-                      if (ctx.mounted) Navigator.pop(ctx);
-                    },
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
-                    child: Text(
-                      'Confirm Payment',
-                      style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    showFormSheet<void>(context, _PaymentSheet(debt: debt));
   }
 
-  String _fmt(double v) => v.toStringAsFixed(v.truncateToDouble() == v ? 0 : 2);
+  Future<bool> _confirmPaymentDelete(BuildContext context, DebtPayment payment) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Delete payment?'),
+          content: Text('${formatMoney(payment.amount)} will be owed again.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          ],
+        ),
+      ) ??
+      false;
+}
+
+class _PaymentSheet extends ConsumerStatefulWidget {
+  const _PaymentSheet({required this.debt});
+
+  final Debt debt;
+
+  @override
+  ConsumerState<_PaymentSheet> createState() => _PaymentSheetState();
+}
+
+class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  late int? _walletId = widget.debt.walletId;
+  DateTime _date = DateTime.now();
+
+  double get _remaining => widget.debt.amount - widget.debt.paidAmount;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final amount = parseAmount(_amount.text);
+    if (amount == null || amount <= 0) return showNotice(context, 'Enter an amount');
+    if (amount > _remaining + 0.005) {
+      return showNotice(context, 'Only ${formatMoney(_remaining)} is left to pay');
+    }
+    await ref.read(databaseProvider).addDebtPayment(DebtPaymentsCompanion.insert(
+          debtId: widget.debt.id,
+          amount: amount,
+          note: Value(_note.text.trim().isEmpty ? null : _note.text.trim()),
+          paidAt: _date,
+          walletId: Value(widget.debt.linkedToWallet ? _walletId : null),
+        ));
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => FormSheet(
+        title: 'Record payment',
+        subtitle: '${formatMoney(_remaining)} left',
+        children: [
+          AmountField(controller: _amount, autofocus: true),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              ActionChip(label: const Text('All of it'), onPressed: () => _amount.text = editableAmount(_remaining)),
+              ActionChip(label: const Text('Half'), onPressed: () => _amount.text = editableAmount(_remaining / 2)),
+            ],
+          ),
+          if (widget.debt.linkedToWallet) ...[
+            const SheetLabel('Wallet'),
+            WalletPicker(selected: _walletId, allowNone: false, onChanged: (id) => setState(() => _walletId = id)),
+          ],
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.calendar_today_outlined),
+            title: Text(DateFormat('EEE, d MMM yyyy').format(_date)),
+            onTap: () async {
+              final day = await showDatePicker(
+                context: context,
+                initialDate: _date,
+                firstDate: DateTime(2000),
+                lastDate: DateTime.now(),
+              );
+              if (day != null) setState(() => _date = day);
+            },
+          ),
+          TextField(controller: _note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.success),
+              onPressed: _save,
+              child: const Text('Save payment'),
+            ),
+          ),
+        ],
+      );
 }
 
 class _DetailMetricColumn extends StatelessWidget {
@@ -1594,34 +1582,6 @@ class _MetaInfoCard extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// QUICK AMOUNT CHIP
-// ============================================================================
-class _QuickAmountChip extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _QuickAmountChip({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: AppColors.success.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(color: AppColors.success, fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
-  }
-}
-
 Future<void> showAddEditDebtModal(BuildContext context, {Debt? debt, DateTime? initialDueDate}) {
   return showModalBottomSheet(
     context: context,
@@ -1651,6 +1611,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
   String _type = 'given';
   DateTime? _dueDate;
   bool _linkToWallet = false;
+  int? _walletId;
 
   bool get isEditing => widget.debt != null;
 
@@ -1668,6 +1629,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
     _type = widget.debt?.type ?? 'given';
     _dueDate = widget.debt?.dueDate ?? widget.initialDueDate;
     _linkToWallet = widget.debt?.linkedToWallet ?? false;
+    _walletId = widget.debt?.walletId;
   }
 
   @override
@@ -1681,52 +1643,35 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
 
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
-    final amount = double.tryParse(_amountCtrl.text.trim());
-    if (name.isEmpty || amount == null || amount <= 0) return;
+    final amount = parseAmount(_amountCtrl.text);
+    if (name.isEmpty) return showNotice(context, 'Enter a name');
+    if (amount == null || amount <= 0) return showNotice(context, 'Enter an amount');
+    if (_linkToWallet && _walletId == null) return showNotice(context, 'Choose a wallet');
+    final paid = widget.debt?.paidAmount ?? 0;
+    if (amount < paid - 0.005) {
+      return showNotice(context, '${formatMoney(paid)} is already paid back, so the amount cannot be lower');
+    }
 
+    String? textOf(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     final db = ref.read(databaseProvider);
     final now = DateTime.now();
-    
+    final entry = DebtsCompanion(
+      personName: Value(name),
+      amount: Value(amount),
+      type: Value(_type),
+      note: Value(textOf(_noteCtrl)),
+      phone: Value(textOf(_phoneCtrl)),
+      dueDate: Value(_dueDate),
+      linkedToWallet: Value(_linkToWallet),
+      walletId: Value(_linkToWallet ? _walletId : null),
+      updatedAt: Value(now),
+    );
     if (isEditing) {
-            await db.updateDebt(DebtsCompanion(
-        id: Value(widget.debt!.id),
-        personName: Value(name),
-        amount: Value(amount),
-        paidAmount: Value(widget.debt!.paidAmount),
-        type: Value(_type),
-        note: Value(_noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim()),
-        phone: Value(_phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim()),
-        dueDate: Value(_dueDate),
-        linkedToWallet: Value(_linkToWallet),
-        isSettled: Value(widget.debt!.isSettled),
-        createdAt: Value(widget.debt!.createdAt),
-        updatedAt: Value(now),
-      ));
+      await db.updateDebt(entry.copyWith(id: Value(widget.debt!.id)));
+    } else if (_linkToWallet) {
+      await db.addDebtWithWallet(entry.copyWith(createdAt: Value(now)));
     } else {
-      if (_linkToWallet) {
-        await db.addDebtWithWallet(DebtsCompanion(
-          personName: Value(name),
-          amount: Value(amount),
-          type: Value(_type),
-          note: Value(_noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim()),
-          phone: Value(_phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim()),
-          dueDate: Value(_dueDate),
-          linkedToWallet: const Value(true),
-          createdAt: Value(now),
-          updatedAt: Value(now),
-        ));
-      } else {
-        await db.addDebt(DebtsCompanion(
-          personName: Value(name),
-          amount: Value(amount),
-          type: Value(_type),
-          note: Value(_noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim()),
-          phone: Value(_phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim()),
-          dueDate: Value(_dueDate),
-          createdAt: Value(now),
-          updatedAt: Value(now),
-        ));
-      }
+      await db.addDebt(entry.copyWith(createdAt: Value(now)));
     }
 
     if (mounted) Navigator.pop(context);
@@ -1739,9 +1684,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
     if (!context.mounted) return;
 
     if (contacts.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No saved contacts found. Add contacts in Birthday/Contacts section.')),
-      );
+      showNotice(context, 'No saved contacts yet. Add them in Birthdays.');
       return;
     }
 
@@ -1932,7 +1875,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
               TextField(
                 controller: _amountCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,০-৯]'))],
                 style: AppTypography.headingLarge.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
                   labelText: 'Amount',
@@ -1993,6 +1936,10 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                   ],
                 ),
               ),
+              if (_linkToWallet) ...[
+                const SizedBox(height: 8),
+                WalletPicker(selected: _walletId, allowNone: false, onChanged: (id) => setState(() => _walletId = id)),
+              ],
               const SizedBox(height: 12),
 
               // Due date
@@ -2001,8 +1948,8 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                   final date = await showDatePicker(
                     context: context,
                     initialDate: _dueDate ?? DateTime.now().add(const Duration(days: 7)),
-                    firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                    lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(DateTime.now().year + 20),
                   );
                   if (date != null) setState(() => _dueDate = date);
                 },
@@ -2043,7 +1990,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'Phone Number (Optional)',
-                  hintText: 'e.g. +1 234 567 8900',
+                  hintText: 'e.g. 01712345678',
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
               ),

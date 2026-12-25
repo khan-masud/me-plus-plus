@@ -23,17 +23,18 @@ class MoneyExportService {
       final title = _escapeCsv(tx.title);
       final category = _escapeCsv(tx.category);
       final amount = tx.amount.toStringAsFixed(2);
-      final wallet = _escapeCsv(walletMap[tx.walletId] ?? 'Default');
+      final wallet = _escapeCsv(walletMap[tx.walletId] ?? '');
       final note = _escapeCsv(tx.note ?? '');
       final recurring = tx.isRecurring ? (tx.recurringPattern ?? 'Yes') : 'No';
 
       buffer.writeln('$dateStr,$typeStr,$title,$category,$amount,$wallet,$note,$recurring');
     }
 
-    final directory = await getApplicationDocumentsDirectory();
+    final directory = await getTemporaryDirectory();
     final filePath = '${directory.path}/Transactions_$monthName.csv';
     final file = File(filePath);
-    await file.writeAsString(buffer.toString());
+    // Excel only reads Bangla and ৳ correctly with a byte order mark.
+    await file.writeAsString('\uFEFF$buffer');
 
     return filePath;
   }
@@ -57,7 +58,9 @@ class MoneyExportService {
   }
 
   static String _escapeCsv(String value) {
-    if (value.contains(',') || value.contains('"') || value.contains('\n')) {
+    // A spreadsheet would run these as formulas.
+    if (value.isNotEmpty && '=+-@'.contains(value[0])) value = "'$value";
+    if (value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')) {
       return '"${value.replaceAll('"', '""')}"';
     }
     return value;

@@ -45,7 +45,7 @@ class CashflowTrendChart extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    'Burn: $currencySymbol${burnRate.toStringAsFixed(0)}/day',
+                    'Burn: ${formatMoney(burnRate)}/day',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -100,7 +100,7 @@ class CashflowTrendChart extends ConsumerWidget {
                           final isIncome = rodIndex == 0;
                           final label = isIncome ? 'Income' : 'Expense';
                           return BarTooltipItem(
-                            '$label\n$currencySymbol${rod.toY.toStringAsFixed(0)}',
+                            '$label\n${formatMoney(rod.toY)}',
                             const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
                           );
                         },

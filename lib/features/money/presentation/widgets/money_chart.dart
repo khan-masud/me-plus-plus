@@ -50,7 +50,7 @@ class MoneyChart extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '$currencySymbol${total.toStringAsFixed(0)}',
+                    formatMoney(total),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -111,7 +111,7 @@ class MoneyChart extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        '$currencySymbol${e.value.amount.toStringAsFixed(0)}',
+                        formatMoney(e.value.amount),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,

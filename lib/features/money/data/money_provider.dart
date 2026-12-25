@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/providers/today_provider.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/utils/recurrence.dart';
 
-// Currency symbol
-const String currencySymbol = '৳';
+export '../../../core/utils/money.dart';
 
 // Expense categories
 const List<String> expenseCategories = [
@@ -35,27 +37,12 @@ const Map<String, IconData> categoryMaterialIcons = {
   'Debt Repaid': Icons.payments_outlined,
   'Debt Received': Icons.arrow_downward_rounded,
   'Debt Settled': Icons.check_circle_outline_rounded,
+  'Debt Payment Received': Icons.arrow_downward_rounded,
+  'Debt Payment Made': Icons.payments_outlined,
   'Other': Icons.category_outlined,
 };
 
-// Category icons
-const Map<String, String> categoryIcons = {
-  'Food': '🍕',
-  'Transport': '🚗',
-  'Shopping': '🛒',
-  'Bills': '📄',
-  'Health': '💊',
-  'Education': '📚',
-  'Entertainment': '🎮',
-  'Salary': '💰',
-  'Freelance': '💻',
-  'Gift': '🎁',
-  'Debt Given': '📤',
-  'Debt Repaid': '💸',
-  'Debt Received': '📥',
-  'Debt Settled': '💰',
-  'Other': '📌',
-};
+IconData categoryIcon(String category) => categoryMaterialIcons[category] ?? Icons.label_outline_rounded;
 
 // ==================== WALLETS ====================
 
@@ -91,10 +78,20 @@ Color getWalletColor(String? colorKey, {Color fallback = const Color(0xFF6366F1)
 
 final walletsProvider = StreamProvider<List<Wallet>>((ref) {
   final db = ref.watch(databaseProvider);
-  // Ensure default wallets exist
-  db.ensureDefaultWallets();
   return db.watchAllWallets();
 });
+
+final walletTransfersProvider =
+    StreamProvider<List<WalletTransfer>>((ref) => ref.watch(databaseProvider).watchWalletTransfers());
+
+final customCategoriesProvider =
+    StreamProvider<List<CustomCategory>>((ref) => ref.watch(databaseProvider).watchCustomCategories());
+
+final recurringRulesProvider =
+    StreamProvider<List<RecurringRule>>((ref) => ref.watch(databaseProvider).watchRecurringRules());
+
+/// Counts as earned or spent. Loans and repayments only move money around.
+bool isEarnedOrSpent(Transaction t) => !debtCategories.contains(t.category);
 
 // All transactions stream (for lifetime wallet balances)
 final allTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
@@ -102,12 +99,13 @@ final allTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
   return db.watchTransactions();
 });
 
-// Map of wallet ID to computed balance: initialBalance + sum(income) - sum(expense)
+// Map of wallet ID to computed balance: opening balance + income - expense ± transfers
 final walletBalancesProvider = Provider<AsyncValue<Map<int, double>>>((ref) {
   final walletsAsync = ref.watch(walletsProvider);
   final txAsync = ref.watch(allTransactionsProvider);
+  final transfers = ref.watch(walletTransfersProvider).valueOrNull ?? const [];
 
-  if (walletsAsync.isLoading || txAsync.isLoading) {
+  if (!walletsAsync.hasValue || !txAsync.hasValue) {
     return const AsyncValue.loading();
   }
   if (walletsAsync.hasError) return AsyncValue.error(walletsAsync.error!, walletsAsync.stackTrace!);
@@ -128,6 +126,10 @@ final walletBalancesProvider = Provider<AsyncValue<Map<int, double>>>((ref) {
         balances[tx.walletId!] = balances[tx.walletId!]! - tx.amount;
       }
     }
+  }
+  for (final t in transfers) {
+    if (balances.containsKey(t.fromWalletId)) balances[t.fromWalletId!] = balances[t.fromWalletId]! - t.amount;
+    if (balances.containsKey(t.toWalletId)) balances[t.toWalletId!] = balances[t.toWalletId]! + t.amount;
   }
   return AsyncValue.data(balances);
 });
@@ -195,6 +197,7 @@ final monthStatsProvider = Provider<AsyncValue<({double income, double expense, 
     double expense = 0;
     for (final tx in txList) {
       if (selectedWalletId != null && tx.walletId != selectedWalletId) continue;
+      if (!isEarnedOrSpent(tx)) continue;
       if (tx.type == 'income') {
         income += tx.amount;
       } else {
@@ -225,22 +228,23 @@ final dailyBurnRateProvider = Provider<AsyncValue<double>>((ref) {
 
 // Today's spending
 final todaySpentProvider = StreamProvider<double>((ref) {
+  ref.watch(todayProvider);
   final db = ref.watch(databaseProvider);
   return db.watchTodayTransactions().map((txList) {
     return txList
-        .where((t) => t.type == 'expense')
+        .where((t) => t.type == 'expense' && isEarnedOrSpent(t))
         .fold<double>(0, (sum, t) => sum + t.amount);
   });
 });
 
 // Category breakdown for current month
-final categoryBreakdownProvider = Provider<AsyncValue<List<({String category, double amount, String emoji})>>>((ref) {
+final categoryBreakdownProvider = Provider<AsyncValue<List<({String category, double amount})>>>((ref) {
   final txAsync = ref.watch(monthTransactionsProvider);
   final selectedWalletId = ref.watch(selectedWalletIdProvider);
 
   return txAsync.whenData((txList) {
     final Map<String, double> categoryTotals = {};
-    for (final tx in txList.where((t) => t.type == 'expense')) {
+    for (final tx in txList.where((t) => t.type == 'expense' && isEarnedOrSpent(t))) {
       if (selectedWalletId != null && tx.walletId != selectedWalletId) continue;
       categoryTotals[tx.category] = (categoryTotals[tx.category] ?? 0) + tx.amount;
     }
@@ -249,7 +253,6 @@ final categoryBreakdownProvider = Provider<AsyncValue<List<({String category, do
     return sorted.map((e) => (
       category: e.key,
       amount: e.value,
-      emoji: categoryIcons[e.key] ?? '📌',
     )).toList();
   });
 });
@@ -264,16 +267,20 @@ final monthBudgetProvider = StreamProvider<MonthlyBudget?>((ref) {
   return db.watchBudget(monthStr);
 });
 
+/// Spent this month from all wallets: a budget does not depend on the filter.
+final monthSpentProvider = Provider<AsyncValue<double>>((ref) => ref.watch(monthTransactionsProvider).whenData((txs) =>
+    txs.where((t) => t.type == 'expense' && isEarnedOrSpent(t)).fold(0.0, (sum, t) => sum + t.amount)));
+
 // Budget progress (0.0 to 1.0+)
 final budgetProgressProvider = Provider<AsyncValue<double?>>((ref) {
   final budgetAsync = ref.watch(monthBudgetProvider);
-  final statsAsync = ref.watch(monthStatsProvider);
+  final spent = ref.watch(monthSpentProvider);
 
-  return statsAsync.whenData((stats) {
+  return spent.whenData((spent) {
     final budget = budgetAsync.valueOrNull;
     if (budget == null) return null;
     if (budget.budgetAmount <= 0) return null;
-    return stats.expense / budget.budgetAmount;
+    return spent / budget.budgetAmount;
   });
 });
 
@@ -288,7 +295,6 @@ final categoryBudgetsProvider = StreamProvider<List<CategoryBudget>>((ref) {
 // Category budget progress records
 typedef CategoryBudgetStatus = ({
   String category,
-  String emoji,
   double budgetAmount,
   double spentAmount,
   double progress,
@@ -302,7 +308,7 @@ final categoryBudgetProgressListProvider = Provider<AsyncValue<List<CategoryBudg
   return catBudgetsAsync.whenData((budgets) {
     final txList = txAsync.valueOrNull ?? [];
     final Map<String, double> categorySpend = {};
-    for (final tx in txList.where((t) => t.type == 'expense')) {
+    for (final tx in txList.where((t) => t.type == 'expense' && isEarnedOrSpent(t))) {
       categorySpend[tx.category] = (categorySpend[tx.category] ?? 0) + tx.amount;
     }
 
@@ -315,7 +321,6 @@ final categoryBudgetProgressListProvider = Provider<AsyncValue<List<CategoryBudg
 
       return (
         category: b.category,
-        emoji: categoryIcons[b.category] ?? '📌',
         budgetAmount: b.budgetAmount,
         spentAmount: spent,
         progress: progress,
@@ -327,7 +332,7 @@ final categoryBudgetProgressListProvider = Provider<AsyncValue<List<CategoryBudg
 
 // ==================== 6-MONTH CASHFLOW ====================
 final cashflow6MonthsProvider = StreamProvider<List<({String month, double income, double expense, double net})>>(
-  (ref) => ref.watch(databaseProvider).watchCashflowLast6Months().map((months) => [
+  (ref) => (ref..watch(todayProvider)).watch(databaseProvider).watchCashflowLast6Months().map((months) => [
         for (final m in months) (month: m.month, income: m.income, expense: m.expense, net: m.income - m.expense),
       ]),
 );
@@ -335,16 +340,17 @@ final cashflow6MonthsProvider = StreamProvider<List<({String month, double incom
 // ==================== LAST 10 DAYS (DASHBOARD GRAPH) ====================
 final last10DaysTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
   final db = ref.watch(databaseProvider);
-  final end = DateTime.now().add(const Duration(days: 1));
-  final start = end.subtract(const Duration(days: 11));
+  final today = ref.watch(todayProvider);
+  final start = addDays(today, -9);
+  final end = addDays(today, 1);
   return db.watchTransactions(from: start, to: end);
 });
 
-final expenseCategoryLast10DaysProvider = Provider<AsyncValue<List<({String category, double amount, String emoji})>>>((ref) {
+final expenseCategoryLast10DaysProvider = Provider<AsyncValue<List<({String category, double amount})>>>((ref) {
   final txAsync = ref.watch(last10DaysTransactionsProvider);
   return txAsync.whenData((txList) {
     final Map<String, double> categoryTotals = {};
-    for (final tx in txList.where((t) => t.type == 'expense')) {
+    for (final tx in txList.where((t) => t.type == 'expense' && isEarnedOrSpent(t))) {
       categoryTotals[tx.category] = (categoryTotals[tx.category] ?? 0) + tx.amount;
     }
     final sorted = categoryTotals.entries.toList()
@@ -352,7 +358,6 @@ final expenseCategoryLast10DaysProvider = Provider<AsyncValue<List<({String cate
     return sorted.map((e) => (
       category: e.key,
       amount: e.value,
-      emoji: categoryIcons[e.key] ?? '📌',
     )).toList();
   });
 });
