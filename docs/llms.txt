@@ -1,0 +1,20 @@
+# Me++
+
+> Me++ (also written "me plus plus") is a free, open source life management app for Android 7.0 or newer. It has a to-do list, habit tracker, routines, expense tracker, notes and a diary. It works offline, without an account or ads, in English and Bangla.
+
+- Today: A day planner that shows your week, the plan of the day on one line and the next thing to do, which you finish with a slide. With weather, air quality and UV index, one search for the whole app, and a home screen widget.
+- Tasks and to-do lists: Due dates, reminders, priorities, subtasks, tags and repeating tasks, grouped by day.
+- Money and budgets: An expense tracker with wallets for cash, bank, bKash, Nagad and cards. It shows what you can still spend each day, with monthly and category budgets, transfers, repeating entries, receipt photos, 16 currencies and CSV export.
+- Habits and routines: Daily habits, or a number of days a week, with streaks and reminders. Forgot to tick yesterday? You still can. Routines are steps with times, and a player guides you through them.
+- Diary: One entry a day with mood, place, tags and templates, entries locked with your PIN, and what you wrote on this day in earlier years.
+- Calendar: Tasks, money, habits, diary, debts and birthdays of a day in one place.
+
+It is not on iPhone, does not sync between devices, and does not connect to bank or mobile banking accounts. It is made in Flutter by Abdullah Al Masud, under the MIT license.
+
+## Links
+
+- [Download](https://github.com/khan-masud/me-plus-plus/releases/latest): the signed APK of the latest version
+- [README](https://raw.githubusercontent.com/khan-masud/me-plus-plus/main/README.md): features, privacy and common questions
+- [README in Bangla](https://raw.githubusercontent.com/khan-masud/me-plus-plus/main/README.bn.md)
+- [Changelog](https://raw.githubusercontent.com/khan-masud/me-plus-plus/main/CHANGELOG.md): what is new in each version
+- [Contributing](https://raw.githubusercontent.com/khan-masud/me-plus-plus/main/CONTRIBUTING.md): build, tests and code layout

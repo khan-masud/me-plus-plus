@@ -1,735 +1,336 @@
-import 'package:drift/drift.dart' hide Column;
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/notice.dart';
+import '../../../../providers/auth_provider.dart';
+import '../../data/last_wallet.dart';
 import '../../data/money_provider.dart';
+import 'amount_field.dart';
+import 'category_picker.dart';
 import 'manage_wallets_sheet.dart';
+import 'wallet_picker.dart';
+import '../../../../core/l10n/tr.dart';
+
+typedef TransactionDraft = ({String type, double? amount, String title, String category, int? walletId});
 
 class AddTransactionSheet extends ConsumerStatefulWidget {
   final Transaction? transaction;
   final DateTime? initialDate;
-  const AddTransactionSheet({super.key, this.transaction, this.initialDate});
+
+  /// What was already filled in elsewhere.
+  final TransactionDraft? draft;
+  const AddTransactionSheet({super.key, this.transaction, this.initialDate, this.draft});
 
   @override
   ConsumerState<AddTransactionSheet> createState() => _AddTransactionSheetState();
 }
 
 class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
-  late TextEditingController _amountCtrl;
-  late TextEditingController _titleCtrl;
-  late TextEditingController _noteCtrl;
-  String _type = 'expense';
-  String _category = 'Food';
-  late DateTime _date;
-  int? _walletId;
-  bool _isRecurring = false;
-  String _recurringPattern = 'monthly';
-  final List<String> _recurringOptions = ['daily', 'weekly', 'monthly', 'yearly'];
-  bool _isSaving = false;
+  late final _amount = TextEditingController(text: switch (_old?.amount ?? _draft?.amount) { final a? => editableAmount(a), _ => '' });
+  late final _title = TextEditingController(text: _old?.title ?? _draft?.title);
+  late final _note = TextEditingController(text: _old?.note);
+  late String _type = _old?.type ?? _draft?.type ?? 'expense';
+  late String _category = _old?.category ?? _draft?.category ?? 'Food';
+  late DateTime _date = _old?.date ?? _onDay(widget.initialDate ?? DateTime.now());
+  late int? _walletId = _old?.walletId ?? _draft?.walletId;
+  late bool _recurring = _old?.isRecurring ?? false;
+  late String _pattern = _old?.recurringPattern ?? 'monthly';
+  late String? _receipt = _old?.receiptPath;
+  bool _saving = false;
 
-  bool get isEditing => widget.transaction != null;
+  Transaction? get _old => widget.transaction;
+  TransactionDraft? get _draft => widget.draft;
+
+  /// Keeps the time of day, so entries of one day stay in order.
+  static DateTime _onDay(DateTime day) {
+    final now = DateTime.now();
+    return DateTime(day.year, day.month, day.day, now.hour, now.minute, now.second);
+  }
 
   @override
   void initState() {
     super.initState();
-    _date = widget.transaction?.date ?? widget.initialDate ?? DateTime.now();
-    _amountCtrl = TextEditingController(
-      text: widget.transaction?.amount.toStringAsFixed(
-            widget.transaction!.amount.truncateToDouble() == widget.transaction!.amount ? 0 : 2,
-          ) ??
-          '',
-    );
-    _titleCtrl = TextEditingController(text: widget.transaction?.title ?? '');
-    _noteCtrl = TextEditingController(text: widget.transaction?.note ?? '');
-    _type = widget.transaction?.type ?? 'expense';
-    _category = widget.transaction?.category ?? 'Food';
-    _walletId = widget.transaction?.walletId;
-    _isRecurring = widget.transaction?.isRecurring ?? false;
-    _recurringPattern = widget.transaction?.recurringPattern ?? 'monthly';
+    if (_old == null) {
+      likelyWallet(ref).then((id) {
+        if (mounted) setState(() => _walletId ??= id);
+      });
+    }
   }
 
   @override
   void dispose() {
-    _amountCtrl.dispose();
-    _titleCtrl.dispose();
-    _noteCtrl.dispose();
+    _amount.dispose();
+    _title.dispose();
+    _note.dispose();
     super.dispose();
   }
 
-  List<String> get _categories => _type == 'expense' ? expenseCategories : incomeCategories;
-
   Future<void> _save() async {
-    if (_isSaving) return;
-
-    final amountText = _amountCtrl.text.trim();
-    final amount = double.tryParse(amountText);
-    if (amount == null || amount <= 0) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter a valid amount')),
-        );
-      }
-      return;
-    }
-    if (_titleCtrl.text.trim().isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please enter a title')),
-        );
-      }
-      return;
-    }
-
-    setState(() => _isSaving = true);
-    final db = ref.read(databaseProvider);
-    final now = DateTime.now();
-
+    if (_saving) return;
+    final amount = parseAmount(_amount.text);
+    if (amount == null || amount <= 0) return showNotice(context, tr('Enter an amount'));
+    setState(() => _saving = true);
+    final title = _title.text.trim().isEmpty ? _category : _title.text.trim();
+    final note = _note.text.trim();
     try {
-      if (isEditing) {
-        await db.updateTransaction(TransactionsCompanion(
-          id: Value(widget.transaction!.id),
-          amount: Value(amount),
-          type: Value(_type),
-          title: Value(_titleCtrl.text.trim()),
-          category: Value(_category),
-          note: Value(_noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim()),
-          date: Value(_date),
-          walletId: Value(_walletId),
-          isRecurring: Value(_isRecurring),
-          recurringPattern: Value(_isRecurring ? _recurringPattern : null),
-          createdAt: Value(widget.transaction!.createdAt),
-        ));
-        ref.read(activityLogProvider.notifier).log(
-          type: 'update',
-          entityType: 'transaction',
-          entityTitle: _titleCtrl.text.trim(),
-        );
-      } else {
-        await db.addTransaction(TransactionsCompanion(
-          amount: Value(amount),
-          type: Value(_type),
-          title: Value(_titleCtrl.text.trim()),
-          category: Value(_category),
-          note: Value(_noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim()),
-          date: Value(_date),
-          walletId: Value(_walletId),
-          isRecurring: Value(_isRecurring),
-          recurringPattern: Value(_isRecurring ? _recurringPattern : null),
-          createdAt: Value(now),
-        ));
-        ref.read(activityLogProvider.notifier).log(
-          type: 'add',
-          entityType: 'transaction',
-          entityTitle: _titleCtrl.text.trim(),
-        );
-      }
-
+      await ref.read(databaseProvider).saveTransaction(TransactionsCompanion(
+            id: _old == null ? const Value.absent() : Value(_old!.id),
+            amount: Value(amount),
+            type: Value(_type),
+            title: Value(title),
+            category: Value(_category),
+            note: Value(note.isEmpty ? null : note),
+            date: Value(_date),
+            walletId: Value(_walletId),
+            isRecurring: Value(_recurring),
+            recurringPattern: Value(_recurring ? _pattern : null),
+            receiptPath: Value(_receipt),
+            createdAt: Value(_old?.createdAt ?? DateTime.now()),
+          ));
+      await rememberWallet(_walletId);
+      ref.read(activityLogProvider.notifier).log(
+            type: _old == null ? 'add' : 'update',
+            entityType: 'transaction',
+            entityTitle: title,
+          );
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      setState(() => _isSaving = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving transaction: $e')),
-        );
-      }
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showNotice(context, tr('Could not save: {0}', [e]));
     }
   }
 
   Future<void> _delete() async {
-    if (!isEditing) return;
-    final confirmed = await showDialog<bool>(
+    final tx = _old!;
+    final navigator = Navigator.of(context);
+    await deleteWithUndo(
+      navigator.context,
+      ref,
+      type: 'transaction',
+      id: tx.id,
+      title: tx.title,
+      message: tr('Transaction deleted'),
+      delete: (db) => db.deleteTransaction(tx.id),
+    );
+    navigator.pop();
+  }
+
+  Future<void> _addReceipt() async {
+    final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Transaction?'),
-        content: Text(
-          'Are you sure you want to delete "${widget.transaction!.title}"? This action cannot be undone.',
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(tr('Take a photo')),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(tr('Choose from gallery')),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
       ),
     );
-    if (confirmed != true) return;
-
-    final db = ref.read(databaseProvider);
-    await db.deleteTransaction(widget.transaction!.id);
-    ref.read(activityLogProvider.notifier).log(
-      type: 'delete',
-      entityType: 'transaction',
-      entityTitle: widget.transaction!.title,
-    );
-    if (mounted) Navigator.pop(context);
+    if (source == null) return;
+    try {
+      final photo = await ref
+          .read(authProvider.notifier)
+          .withoutAutoLock(() => ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 80));
+      if (photo == null) return;
+      final docs = await getApplicationDocumentsDirectory();
+      final relative = p.join('receipts', '${DateTime.now().microsecondsSinceEpoch}.jpg');
+      final file = File(p.join(docs.path, relative));
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(await photo.readAsBytes());
+      if (mounted) setState(() => _receipt = relative);
+    } catch (_) {
+      if (mounted) showNotice(context, tr('Could not add the photo'));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-
-    if (!_categories.contains(_category)) {
-      _category = _categories.first;
-    }
-
-    final isIncome = _type == 'income';
-    final accentColor = isIncome ? AppColors.success : AppColors.error;
-
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: bottomInset + 20,
-          top: 16,
-          left: 20,
-          right: 20,
-        ),
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Header Bar ──
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    isEditing ? 'Edit Transaction' : 'New Transaction',
-                    style: AppTypography.headingMedium.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      if (isEditing) ...[
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
-                          onPressed: _delete,
-                          tooltip: 'Delete',
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      FilledButton.icon(
-                        onPressed: _isSaving ? null : _save,
-                        icon: _isSaving
-                            ? const SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : const Icon(Icons.check_rounded, size: 16),
-                        label: const Text('Save'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: accentColor,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.pop(context),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // ── Type Toggle (Expense / Income) ──
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.3 : 0.4),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          setState(() => _type = 'expense');
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: !isIncome ? AppColors.error : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: !isIncome
-                                ? [
-                                    BoxShadow(
-                                      color: AppColors.error.withValues(alpha: 0.3),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.arrow_upward_rounded,
-                                size: 16,
-                                color: !isIncome ? Colors.white : theme.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Expense',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: !isIncome ? FontWeight.bold : FontWeight.w500,
-                                  color: !isIncome ? Colors.white : theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          setState(() => _type = 'income');
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: isIncome ? AppColors.success : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                            boxShadow: isIncome
-                                ? [
-                                    BoxShadow(
-                                      color: AppColors.success.withValues(alpha: 0.3),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.arrow_downward_rounded,
-                                size: 16,
-                                color: isIncome ? Colors.white : theme.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Income',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: isIncome ? FontWeight.bold : FontWeight.w500,
-                                  color: isIncome ? Colors.white : theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // ── Hero Amount Input ──
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: accentColor.withValues(alpha: 0.3),
-                    width: 1.2,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      '$currencySymbol ',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: accentColor,
-                      ),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: _amountCtrl,
-                        autofocus: !isEditing,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))],
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: '0',
-                          hintStyle: TextStyle(
-                            fontSize: 24,
-                            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Title Input
-              TextField(
-                controller: _titleCtrl,
-                style: AppTypography.bodyMedium.copyWith(fontSize: 14.5, fontWeight: FontWeight.w500),
-                decoration: InputDecoration(
-                  hintText: 'Transaction title (e.g. Grocery, Lunch, Salary)...',
-                  hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65), fontSize: 13.5),
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: accentColor, width: 1.2),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // ── Category Pills Strip (100% Emoji-Free) ──
-              Text(
-                'Category',
-                style: AppTypography.labelMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: _categories.map((cat) {
-                  final isActive = _category == cat;
-                  final icon = categoryMaterialIcons[cat] ?? Icons.category_outlined;
-                  return GestureDetector(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      setState(() => _category = cat);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? accentColor.withValues(alpha: isDark ? 0.22 : 0.12)
-                            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isActive ? accentColor : theme.colorScheme.outline.withValues(alpha: 0.15),
-                          width: isActive ? 1.4 : 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(icon, size: 14, color: isActive ? accentColor : theme.colorScheme.onSurfaceVariant),
-                          const SizedBox(width: 5),
-                          Text(
-                            cat,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                              color: isActive ? accentColor : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 16),
-
-              // ── Account / Wallet Selector ──
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Account / Wallet',
-                    style: AppTypography.labelMedium.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (_) => const AddEditWalletSheet(),
-                      );
-                    },
-                    icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('Add Wallet', style: TextStyle(fontSize: 12)),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      foregroundColor: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Consumer(
-                builder: (context, ref, _) {
-                  final walletsAsync = ref.watch(walletsProvider);
-                  return walletsAsync.when(
-                    data: (wallets) {
-                      if (wallets.isEmpty) return const SizedBox.shrink();
-                      return Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          ...wallets.map((w) {
-                            final isSelected = _walletId == w.id;
-                            final wIcon = getWalletIcon(w.icon);
-                            final wColor = getWalletColor(w.color);
-
-                            return GestureDetector(
-                              onTap: () {
-                                HapticFeedback.lightImpact();
-                                setState(() => _walletId = isSelected ? null : w.id);
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? wColor.withValues(alpha: isDark ? 0.22 : 0.12)
-                                      : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: isSelected ? wColor : theme.colorScheme.outline.withValues(alpha: 0.15),
-                                    width: isSelected ? 1.4 : 1.0,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      wIcon,
-                                      size: 13,
-                                      color: isSelected ? wColor : theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      w.name,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                        color: isSelected ? wColor : theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }),
-                        ],
-                      );
-                    },
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 16),
-
-              // ── Date Selector ──
-              GestureDetector(
-                onTap: () async {
-                  final date = await showDatePicker(
-                    context: context,
-                    initialDate: _date,
-                    firstDate: DateTime.now().subtract(const Duration(days: 365 * 2)),
-                    lastDate: DateTime.now().add(const Duration(days: 30)),
-                  );
-                  if (date != null) setState(() => _date = date);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.calendar_today_outlined, size: 16, color: theme.colorScheme.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        DateFormat('EEE, MMM d, yyyy').format(_date),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      const Spacer(),
-                      Icon(Icons.edit_calendar_outlined, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // ── Recurring Transaction ──
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _isRecurring
-                        ? AppColors.purple.withValues(alpha: 0.4)
-                        : theme.colorScheme.outline.withValues(alpha: 0.1),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.repeat_rounded,
-                              size: 18,
-                              color: _isRecurring ? AppColors.purple : theme.colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Recurring Transaction',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Switch(
-                          value: _isRecurring,
-                          onChanged: (v) {
-                            HapticFeedback.lightImpact();
-                            setState(() => _isRecurring = v);
-                          },
-                          activeThumbColor: AppColors.purple,
-                        ),
-                      ],
-                    ),
-                    if (_isRecurring) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        children: _recurringOptions.map((opt) {
-                          final isActive = _recurringPattern == opt;
-                          return Expanded(
-                            child: GestureDetector(
-                              onTap: () => setState(() => _recurringPattern = opt),
-                              child: Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 2),
-                                padding: const EdgeInsets.symmetric(vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: isActive ? AppColors.purple.withValues(alpha: 0.15) : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: isActive ? AppColors.purple : theme.colorScheme.outline.withValues(alpha: 0.2),
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    opt[0].toUpperCase() + opt.substring(1),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                                      color: isActive ? AppColors.purple : theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 4),
-                    ],
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Note Input
-              TextField(
-                controller: _noteCtrl,
-                style: AppTypography.bodyMedium,
-                decoration: InputDecoration(
-                  hintText: 'Note or remarks (optional)...',
-                  hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65), fontSize: 13),
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                ),
-              ),
-
-              const SizedBox(height: 24),
+    return FormSheet(
+      title: _old == null ? tr('New transaction') : tr('Edit transaction'),
+      actions: [
+        if (_old != null)
+          IconButton(
+            icon: Icon(Icons.delete_outline_rounded, color: context.me.bad),
+            tooltip: tr('Delete'),
+            onPressed: _delete,
+          ),
+      ],
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 'expense', label: Text(tr('Expense'))),
+              ButtonSegment(value: 'income', label: Text(tr('Income'))),
             ],
+            selected: {_type},
+            onSelectionChanged: (s) => setState(() {
+              _type = s.first;
+              _category = _type == _old?.type
+                  ? _old!.category
+                  : (_type == 'income' ? incomeCategories : expenseCategories).first;
+            }),
           ),
         ),
-      ),
+        const SizedBox(height: 16),
+        AmountField(controller: _amount, autofocus: _old == null),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _title,
+          maxLength: 200,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: tr('Title'), hintText: tr(_category), counterText: ''),
+        ),
+        SheetLabel(tr('Category')),
+        CategoryPicker(type: _type, selected: _category, onChanged: (c) => setState(() => _category = c)),
+        SheetLabel(
+          tr('Wallet'),
+          trailing: TextButton.icon(
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(tr('Add wallet')),
+            onPressed: () => showFormSheet<void>(context, const AddEditWalletSheet()),
+          ),
+        ),
+        WalletPicker(selected: _walletId, onChanged: (id) => setState(() => _walletId = id)),
+        if (_walletId == null)
+          Text(tr('No wallet chosen: no balance will change.'), style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.error)),
+        const SizedBox(height: 8),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.calendar_today_outlined),
+          title: Text(DateFormat('EEE, d MMM yyyy').format(_date)),
+          trailing: const Icon(Icons.edit_calendar_outlined, size: 20),
+          onTap: () async {
+            final day = await showDatePicker(
+              context: context,
+              initialDate: _date,
+              firstDate: DateTime(2000),
+              lastDate: DateTime(DateTime.now().year + 5, 12, 31),
+            );
+            if (day != null) {
+              setState(() => _date = DateTime(day.year, day.month, day.day, _date.hour, _date.minute, _date.second));
+            }
+          },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: const Icon(Icons.repeat_rounded),
+          title: Text(tr('Recurring')),
+          subtitle: Text(tr('Added by itself from now on')),
+          value: _recurring,
+          onChanged: (v) => setState(() => _recurring = v),
+        ),
+        if (_recurring)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (value, label) in [
+                ('daily', tr('Daily')),
+                ('weekly', tr('Weekly')),
+                ('monthly', tr('Monthly')),
+                ('yearly', tr('Yearly')),
+              ])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: _pattern == value,
+                  onSelected: (_) => setState(() => _pattern = value),
+                ),
+            ],
+          ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _note,
+          minLines: 1,
+          maxLines: 4,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: tr('Note (optional)')),
+        ),
+        const SizedBox(height: 12),
+        if (!kIsWeb)
+          _receipt == null
+              ? OutlinedButton.icon(
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: Text(tr('Add receipt photo')),
+                  onPressed: _addReceipt,
+                )
+              : _ReceiptPreview(path: _receipt!, onRemove: () => setState(() => _receipt = null)),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            child: Text(tr('Save')),
+          ),
+        ),
+      ],
     );
   }
+}
+
+class _ReceiptPreview extends StatelessWidget {
+  const _ReceiptPreview({required this.path, required this.onRemove});
+
+  final String path;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: getApplicationDocumentsDirectory(),
+        builder: (context, docs) {
+          if (!docs.hasData) return const SizedBox(height: 72);
+          final file = File(p.join(docs.data!.path, path));
+          return ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.file(
+                file,
+                width: 56,
+                height: 56,
+                cacheWidth: 168,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
+              ),
+            ),
+            title: Text(tr('Receipt')),
+            subtitle: Text(tr('Tap to view')),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => Dialog(child: InteractiveViewer(child: Image.file(file))),
+            ),
+            trailing: IconButton(
+              icon: const Icon(Icons.close_rounded),
+              tooltip: tr('Remove receipt'),
+              onPressed: onRemove,
+            ),
+          );
+        },
+      );
 }

@@ -1,129 +1,97 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/add/add_sheet.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/more/presentation/screens/more_screen.dart';
 import '../../features/money/presentation/screens/money_screen.dart';
-import '../../features/routine/presentation/screens/routine_screen.dart';
 import '../../features/todo/presentation/screens/todo_screen.dart';
 import '../../features/todo/data/todo_provider.dart';
-import '../../features/routine/data/routine_provider.dart';
-import '../database/app_database.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../l10n/tr.dart';
 
-/// Provides tab-switching capability to descendant widgets.
-class MainShellController extends InheritedWidget {
-  final void Function(int index) switchTab;
-
-  const MainShellController({
-    super.key,
-    required this.switchTab,
-    required super.child,
-  });
-
-  static MainShellController? of(BuildContext context) {
-    return context.dependOnInheritedWidgetOfExactType<MainShellController>();
-  }
-
-  @override
-  bool updateShouldNotify(MainShellController oldWidget) => false;
+/// The tabs of the app, in order.
+abstract final class ShellTab {
+  static const today = 0, tasks = 1, money = 2, more = 3;
 }
 
-class MainShell extends ConsumerStatefulWidget {
+/// The visible tab.
+final shellTabProvider = StateProvider<int>((ref) => ShellTab.today);
+
+class MainShell extends ConsumerWidget {
   const MainShell({super.key});
 
   @override
-  ConsumerState<MainShell> createState() => _MainShellState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = context.me;
+    final current = ref.watch(shellTabProvider);
+    final late = ref.watch(todoCountsProvider).valueOrNull?.overdue ?? 0;
+    void open(int tab) => ref.read(shellTabProvider.notifier).state = tab;
 
-class _MainShellState extends ConsumerState<MainShell> {
-  int _currentIndex = 0;
-
-  final _screens = const [
-    DashboardScreen(),
-    TodoScreen(),
-    RoutineScreen(),
-    MoneyScreen(),
-    MoreScreen(),
-  ];
-
-  void _switchTab(int index) {
-    if (index >= 0 && index < _screens.length) {
-      setState(() => _currentIndex = index);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final todoStats = ref.watch(todoStatsProvider).valueOrNull;
-    final todayRoutines = ref.watch(todayRoutinesProvider).valueOrNull;
-    final todayCompletions = ref.watch(todayCompletionsProvider).valueOrNull ?? const <RoutineCompletion>[];
-    final completedRoutineItemIds = todayCompletions.map((c) => c.routineItemId).toSet();
-
-    final pendingCount = todoStats?.pending ?? 0;
-    int routinePendingCount = 0;
-    for (final routine in (todayRoutines ?? const <Routine>[])) {
-      final routineItems = ref.watch(routineItemsProvider(routine.id)).valueOrNull ?? const <RoutineItem>[];
-      routinePendingCount += routineItems.where((item) => !completedRoutineItemIds.contains(item.id)).length;
-    }
-
-    return MainShellController(
-      switchTab: _switchTab,
+    return PopScope(
+      // Back goes to Today first, then leaves the app.
+      canPop: current == ShellTab.today,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) open(ShellTab.today);
+      },
       child: Scaffold(
-        body: IndexedStack(index: _currentIndex, children: _screens),
+        body: IndexedStack(
+          index: current,
+          children: const [DashboardScreen(), TodoScreen(), MoneyScreen(), MoreScreen()],
+        ),
         bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: theme.bottomNavigationBarTheme.backgroundColor,
-            border: Border(
-              top: BorderSide(color: theme.colorScheme.outline, width: 1),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
+          decoration: BoxDecoration(color: me.bg, border: Border(top: BorderSide(color: me.line))),
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _NavItem(
-                    icon: Icons.home_rounded,
-                    label: 'Home',
-                    isActive: _currentIndex == 0,
-                    onTap: () => _switchTab(0),
+                    icon: Icons.calendar_today_outlined,
+                    activeIcon: Icons.calendar_today_rounded,
+                    label: tr('Today'),
+                    isActive: current == ShellTab.today,
+                    onTap: () => open(ShellTab.today),
                   ),
                   _NavItem(
                     icon: Icons.check_circle_outline_rounded,
-                    label: 'Tasks',
-                    isActive: _currentIndex == 1,
-                    badgeCount: pendingCount > 99 ? 99 : pendingCount,
-                    onTap: () => _switchTab(1),
+                    activeIcon: Icons.check_circle_rounded,
+                    label: tr('Tasks'),
+                    late: late,
+                    isActive: current == ShellTab.tasks,
+                    onTap: () => open(ShellTab.tasks),
                   ),
-                  
-                  _NavItem(
-                    icon: Icons.loop_rounded,
-                    label: 'Routine',
-                    isActive: _currentIndex == 2,
-                    badgeCount: routinePendingCount > 99 ? 99 : routinePendingCount,
-                    onTap: () => _switchTab(2),
+                  Expanded(
+                    child: Center(
+                      heightFactor: 1,
+                      child: IconButton(
+                        icon: const Icon(Icons.add_rounded, size: 28),
+                        tooltip: tr('Add'),
+                        style: IconButton.styleFrom(
+                          backgroundColor: me.ink,
+                          foregroundColor: me.bg,
+                          fixedSize: const Size.square(52),
+                        ),
+                        onPressed: () => showAddSheet(
+                          context,
+                          kind: current == ShellTab.money ? AddKind.expense : AddKind.task,
+                        ),
+                      ),
+                    ),
                   ),
                   _NavItem(
                     icon: Icons.account_balance_wallet_outlined,
-                    label: 'Money',
-                    isActive: _currentIndex == 3,
-                    onTap: () => _switchTab(3),
+                    activeIcon: Icons.account_balance_wallet_rounded,
+                    label: tr('Money'),
+                    isActive: current == ShellTab.money,
+                    onTap: () => open(ShellTab.money),
                   ),
                   _NavItem(
-                    icon: Icons.grid_view_rounded,
-                    label: 'More',
-                    isActive: _currentIndex == 4,
-                    onTap: () => _switchTab(4),
+                    icon: Icons.menu_rounded,
+                    activeIcon: Icons.menu_rounded,
+                    label: tr('More'),
+                    isActive: current == ShellTab.more,
+                    onTap: () => open(ShellTab.more),
                   ),
                 ],
               ),
@@ -136,90 +104,61 @@ class _MainShellState extends ConsumerState<MainShell> {
 }
 
 class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isActive;
-  final int? badgeCount;
-  final VoidCallback onTap;
-
   const _NavItem({
     required this.icon,
+    required this.activeIcon,
     required this.label,
     required this.isActive,
-    this.badgeCount,
     required this.onTap,
+    this.late = 0,
   });
+
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  /// Shown as a red dot.
+  final int late;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color:
-              isActive
-                  ? AppColors.primary.withValues(alpha: 0.1)
-                  : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
+    final color = isActive ? context.me.accent : context.me.mute;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: late > 0 ? tr('{0}, {1} late', [label, late]) : label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 40,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  icon,
-                  size: 24,
-                  color:
-                      isActive
-                          ? AppColors.primary
-                          : theme.colorScheme.onSurfaceVariant,
+                Badge(
+                  isLabelVisible: late > 0,
+                  smallSize: 8,
+                  backgroundColor: context.me.bad,
+                  child: Icon(isActive ? activeIcon : icon, size: 24, color: color),
                 ),
-                if ((badgeCount ?? 0) > 0)
-                  Positioned(
-                    right: -8,
-                    top: -6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.error,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      constraints: const BoxConstraints(minWidth: 16),
-                      child: Text(
-                        '${badgeCount!}',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: color,
+                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTypography.labelSmall.copyWith(
-                color:
-                    isActive
-                        ? AppColors.primary
-                        : theme.colorScheme.onSurfaceVariant,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

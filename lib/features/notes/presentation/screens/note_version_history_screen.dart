@@ -1,603 +1,155 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/l10n/tr.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/me_widgets.dart';
 import '../../data/notes_provider.dart';
 
-class NoteVersionHistoryScreen extends ConsumerWidget {
-  final Note note;
+String _when(DateTime time) => DateFormat.yMMMd().add_jm().format(time);
+String _title(String title) => title.trim().isEmpty ? tr('Untitled note') : title.trim();
 
+/// Earlier versions of a note. A tap opens one, to read it or bring it back.
+class NoteVersionHistoryScreen extends ConsumerWidget {
   const NoteVersionHistoryScreen({super.key, required this.note});
+
+  final Note note;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final versionsAsync = ref.watch(noteVersionsProvider(note.id));
+    final me = context.me;
+    final small = AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.mute);
+
+    Future<void> open(NoteVersion version) async {
+      final restored = await showFormSheet<bool>(context, _VersionSheet(note: note, version: version));
+      if (restored == true && context.mounted) Navigator.pop(context);
+    }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Version History'),
-            Text(
-              note.title.trim().isEmpty ? 'Untitled note' : note.title.trim(),
-              style: AppTypography.labelSmall.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      appBar: AppBar(title: Text(tr('Version history'))),
+      body: ref.watch(noteVersionsProvider(note.id)).when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, __) => EmptyNote(title: tr('Could not load the history')),
+            data: (versions) => versions.isEmpty
+                ? EmptyNote(
+                    title: tr('No earlier versions yet'),
+                    text: tr('When you change this note, the version before is kept here. The last 10 stay.'),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 40),
+                    children: [
+                      Tile(
+                        color: me.soft,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(tr('Now'), style: small.copyWith(color: me.onSoft)),
+                            Text(_title(note.title), style: AppTypography.labelLarge.copyWith(color: me.onSoft)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final version in versions)
+                        LineRow(
+                          onTap: () => open(version),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _when(version.createdAt),
+                                      style: AppTypography.labelLarge.copyWith(color: me.ink),
+                                    ),
+                                    Text(
+                                      version.content.trim().isEmpty ? _title(version.title) : version.content.trim(),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: small,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(Icons.chevron_right_rounded, color: me.mute),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+    );
+  }
+}
+
+class _VersionSheet extends ConsumerWidget {
+  const _VersionSheet({required this.note, required this.version});
+
+  final Note note;
+  final NoteVersion version;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = context.me;
+    final messenger = ScaffoldMessenger.of(context);
+
+    Future<void> restore() async {
+      final navigator = Navigator.of(context);
+      final ok = await ref.read(databaseProvider).restoreNoteVersion(note.id, version.id);
+      messenger.showSnackBar(
+        SnackBar(content: Text(ok ? tr('This version is back. The one before is in the history.') : tr('Failed to restore version'))),
+      );
+      navigator.pop(ok);
+    }
+
+    Future<void> remove() async {
+      final navigator = Navigator.of(context);
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('Delete Version?')),
+          content: Text(tr('It cannot be brought back.')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(tr('Delete'), style: TextStyle(color: me.bad)),
             ),
           ],
         ),
-      ),
-      body: versionsAsync.when(
-        data: (versions) {
-          return CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Current Active Version Header Card
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.3),
-                        width: 1.2,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primary,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                'CURRENT ACTIVE',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              DateFormat('dd MMM yyyy, hh:mm a').format(note.updatedAt),
-                              style: AppTypography.labelSmall.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          note.title.trim().isEmpty ? 'Untitled note' : note.title.trim(),
-                          style: AppTypography.noteTitle.copyWith(
-                            color: theme.colorScheme.onSurface,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (note.content.trim().isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            note.content.trim(),
-                            style: AppTypography.bodySmall.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              height: 1.4,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Text(
-                          '${note.content.length} characters · ${note.content.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).length} words',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              // Previous Versions Header
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Row(
-                    children: [
-                      Icon(Icons.history_rounded, size: 18, color: theme.colorScheme.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Previous Versions (${versions.length}/10)',
-                        style: AppTypography.labelLarge.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Versions Timeline List or Empty State
-              if (versions.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.history_toggle_off_rounded,
-                            size: 64,
-                            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'No previous versions yet',
-                            style: AppTypography.headingSmall.copyWith(
-                              color: theme.colorScheme.onSurface,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Whenever you edit this note, earlier versions are automatically saved here (up to the latest 10 versions) so you can preview or restore them anytime.',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final version = versions[index];
-                        return _VersionCard(
-                          note: note,
-                          version: version,
-                          versionNumber: versions.length - index,
-                        );
-                      },
-                      childCount: versions.length,
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Failed to load version history: $e'),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _VersionCard extends ConsumerWidget {
-  final Note note;
-  final NoteVersion version;
-  final int versionNumber;
-
-  const _VersionCard({
-    required this.note,
-    required this.version,
-    required this.versionNumber,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(version.createdAt);
-    final charDiff = version.content.length - note.content.length;
-    final diffText = charDiff == 0
-        ? 'Same length'
-        : (charDiff > 0 ? '+$charDiff chars' : '$charDiff chars');
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.2),
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _previewVersion(context, ref),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'v$versionNumber',
-                      style: AppTypography.labelSmall.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    dateStr,
-                    style: AppTypography.labelSmall.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: charDiff > 0
-                          ? AppColors.teal.withValues(alpha: 0.15)
-                          : (charDiff < 0
-                              ? AppColors.error.withValues(alpha: 0.12)
-                              : theme.colorScheme.surfaceContainerHighest),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      diffText,
-                      style: AppTypography.labelSmall.copyWith(
-                        fontSize: 10,
-                        color: charDiff > 0
-                            ? AppColors.teal
-                            : (charDiff < 0 ? AppColors.error : theme.colorScheme.onSurfaceVariant),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                version.title.trim().isEmpty ? 'Untitled note' : version.title.trim(),
-                style: AppTypography.noteTitle.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurface,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (version.content.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  version.content.trim(),
-                  style: AppTypography.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    height: 1.4,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
-                    tooltip: 'Delete this version',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _confirmDeleteVersion(context, ref),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    icon: const Icon(Icons.visibility_outlined, size: 16),
-                    label: const Text('Preview'),
-                    onPressed: () => _previewVersion(context, ref),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                    icon: const Icon(Icons.restore_rounded, size: 16),
-                    label: const Text('Restore'),
-                    onPressed: () => _confirmRestore(context, ref),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _previewVersion(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _VersionPreviewSheet(
-        note: note,
-        version: version,
-        versionNumber: versionNumber,
-      ),
-    );
-  }
-
-  Future<void> _confirmRestore(BuildContext context, WidgetRef ref) async {
-    final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(version.createdAt);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Restore Version?'),
-        content: Text(
-          'Do you want to restore the version from $dateStr?\n\nA backup of your current active note will be saved in version history automatically.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Restore'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    final db = ref.read(databaseProvider);
-    final success = await db.restoreNoteVersion(note.id, version.id);
-
-    if (!context.mounted) return;
-    if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Note restored to version $versionNumber!')),
       );
-      Navigator.pop(context); // Pop history screen to see updated note
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to restore version')),
-      );
-    }
-  }
-
-  Future<void> _confirmDeleteVersion(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Version?'),
-        content: const Text('Are you sure you want to delete this historical revision?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
+      if (ok != true) return;
       await ref.read(databaseProvider).deleteNoteVersion(version.id);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Version deleted')),
-        );
-      }
+      navigator.pop();
     }
-  }
-}
 
-class _VersionPreviewSheet extends ConsumerWidget {
-  final Note note;
-  final NoteVersion version;
-  final int versionNumber;
-
-  const _VersionPreviewSheet({
-    required this.note,
-    required this.version,
-    required this.versionNumber,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(version.createdAt);
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.85,
-      maxChildSize: 0.95,
-      minChildSize: 0.5,
-      builder: (ctx, scrollCtrl) {
-        return Container(
-          decoration: BoxDecoration(
-            color: theme.scaffoldBackgroundColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusXl)),
-          ),
-          child: Column(
-            children: [
-              // Sheet Drag Handle
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 10, bottom: 6),
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-
-              // Header bar
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'v$versionNumber Preview',
-                        style: AppTypography.labelMedium.copyWith(
-                          color: theme.colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        dateStr,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-
-              // Scrollable Note Content
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scrollCtrl,
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        version.title.trim().isEmpty ? 'Untitled note' : version.title.trim(),
-                        style: AppTypography.noteTitle.copyWith(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        version.content.isEmpty ? 'Empty note content' : version.content,
-                        style: AppTypography.noteContent.copyWith(
-                          fontSize: 15,
-                          height: 1.6,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Bottom Restore Bar
-              SafeArea(
-                top: false,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.scaffoldBackgroundColor,
-                    border: Border(
-                      top: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Close'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton.icon(
-                          icon: const Icon(Icons.restore_rounded),
-                          label: const Text('Restore This Version'),
-                          onPressed: () async {
-                            Navigator.pop(ctx); // Close sheet
-                            final db = ref.read(databaseProvider);
-                            final success = await db.restoreNoteVersion(note.id, version.id);
-                            if (!context.mounted) return;
-                            if (success) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Note restored to version $versionNumber!')),
-                              );
-                              Navigator.pop(context); // Pop history screen
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+    return FormSheet(
+      title: _title(version.title),
+      subtitle: _when(version.createdAt),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.delete_outline_rounded),
+          tooltip: tr('Delete this version'),
+          onPressed: remove,
+        ),
+      ],
+      children: [
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: restore,
+          child: Text(tr('Bring this version back')),
+        ),
+        const SizedBox(height: 16),
+        SelectableText(
+          version.content.isEmpty ? tr('Empty note') : version.content,
+          style: AppTypography.noteContent.copyWith(color: me.ink),
+        ),
+      ],
     );
   }
 }

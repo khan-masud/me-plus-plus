@@ -10,8 +10,8 @@ class ShareIntentService {
   StreamSubscription<SharedMedia>? _intentDataStreamSubscription;
   SharedMedia? initialSharedMedia;
   
-  // Callback when a URL is shared
-  Function(String url, String? text)? onUrlShared;
+  /// Called with the shared text and the first link in it, if there is one.
+  void Function(String? url, String text)? onShared;
 
   Future<void> init() async {
     // Avoid missing plugin crash on Web/Desktop
@@ -32,17 +32,12 @@ class ShareIntentService {
   }
 
   void _processSharedMedia(SharedMedia media) {
-    String? sharedText = media.content;
-    if (sharedText != null && sharedText.isNotEmpty) {
-      // Very basic URL extraction
-      final urlRegExp = RegExp(r"https?:\/\/[^\s]+", caseSensitive: false);
-      final match = urlRegExp.firstMatch(sharedText);
-      if (match != null) {
-        final url = match.group(0)!;
-        debugPrint('Received shared URL: $url');
-        onUrlShared?.call(url, sharedText);
-      }
-    }
+    final text = media.content?.trim() ?? '';
+    if (text.isEmpty) return;
+    final match = RegExp(r'https?://\S+', caseSensitive: false).firstMatch(text);
+    // Links at the end of a sentence arrive with its punctuation.
+    final url = match?.group(0)!.replaceFirst(RegExp(r'''[.,;:!?)\]}'"]+$'''), '');
+    onShared?.call(url, text);
   }
 
   void dispose() {

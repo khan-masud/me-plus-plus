@@ -51,7 +51,7 @@ final filteredLinksProvider = Provider<AsyncValue<List<Link>>>((ref) {
   final sortOption = ref.watch(linkSortProvider);
 
   return linksAsync.whenData((rawLinks) {
-    var list = rawLinks;
+    var list = [...rawLinks];
 
     // 1. Tab Filter
     switch (filterTab) {
@@ -104,10 +104,6 @@ final filteredLinksProvider = Provider<AsyncValue<List<Link>>>((ref) {
     return list;
   });
 });
-
-// Pending shared URL (stored while waiting for auth)
-final pendingSharedUrlProvider = StateProvider<String?>((ref) => null);
-final pendingSharedTextProvider = StateProvider<String?>((ref) => null);
 
 // Pre-seed default folders
 Future<void> seedDefaultLinkFolders(AppDatabase db) async {

@@ -1,0 +1,94 @@
+name: Release
+
+# Every push is built and tested by check.yml. This only makes the signed APK
+# and the public release, for a tag such as v2.1.0.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the version and take its notes from the changelog
+        run: |
+          version="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but pubspec.yaml says $version"
+            exit 1
+          fi
+          awk -v v="## $version" 'index($0, v) == 1 {on=1; next} /^## /{on=0} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has nothing about $version"
+            exit 1
+          fi
+          {
+            echo
+            echo "### Install"
+            echo "Download \`app-release.apk\` below and open it on your phone (Android 7.0 or newer)."
+            echo "It installs over the version you have and keeps your data. Make a backup first, in Settings."
+          } >> "$RUNNER_TEMP/notes.md"
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.9'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test
+
+      - name: Signing keys
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          # Without these the APK would get the debug key, and nobody could install it as an update.
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS; do
+            if [ -z "${!name}" ]; then echo "::error::The secret $name is missing"; exit 1; fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" | sed '/^-----/d' | base64 -d > android/app/google-services.json
+          fi
+
+      - run: flutter build apk --release
+
+      # Android only installs an update that has the same key and a higher version code.
+      # This is the certificate of every version published so far.
+      - name: Check that it installs over the published app
+        env:
+          CERTIFICATE: be7691ca4f161d2e92a4dc90b5c3fe2e71947e203a9117dbac4034b532166707
+        run: |
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee "$RUNNER_TEMP/certs.txt"
+          if ! grep -q "$CERTIFICATE" "$RUNNER_TEMP/certs.txt"; then
+            echo "::error::Signed with another key than the published versions, so nobody could update"
+            exit 1
+          fi
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: build/app/outputs/flutter-apk/app-release.apk
+          name: Me++ ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/notes.md
+          fail_on_unmatched_files: true

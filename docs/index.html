@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Me++: tasks, habits, money and diary in one Android app</title>
+<meta name="description" content="Me++ is a free, open source Android app with a to-do list, habit tracker, routines, expense tracker, notes and diary. Works offline, no account, no ads.">
+<link rel="canonical" href="https://khan-masud.github.io/me-plus-plus/">
+<link rel="icon" href="logo.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Me++">
+<meta property="og:title" content="Me++: tasks, habits, money and diary in one Android app">
+<meta property="og:description" content="Me++ is a free, open source Android app with a to-do list, habit tracker, routines, expense tracker, notes and diary. Works offline, no account, no ads.">
+<meta property="og:url" content="https://khan-masud.github.io/me-plus-plus/">
+<meta property="og:image" content="https://khan-masud.github.io/me-plus-plus/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1D63ED">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Me++", "operatingSystem": "Android 7.0 or newer", "applicationCategory": "LifestyleApplication", "description": "Free, open source life management app for Android with tasks, habits, routines, money, notes and a diary. Works offline, without an account or ads.", "url": "https://khan-masud.github.io/me-plus-plus/", "downloadUrl": "https://github.com/khan-masud/me-plus-plus/releases/latest", "image": "https://khan-masud.github.io/me-plus-plus/social-preview.png", "screenshot": ["https://khan-masud.github.io/me-plus-plus/screenshots/today.png", "https://khan-masud.github.io/me-plus-plus/screenshots/tasks.png", "https://khan-masud.github.io/me-plus-plus/screenshots/money.png", "https://khan-masud.github.io/me-plus-plus/screenshots/habits.png", "https://khan-masud.github.io/me-plus-plus/screenshots/diary.png", "https://khan-masud.github.io/me-plus-plus/screenshots/calendar.png"], "inLanguage": ["en", "bn"], "license": "https://opensource.org/license/mit", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Abdullah Al Masud", "url": "https://github.com/khan-masud"}, "sameAs": "https://github.com/khan-masud/me-plus-plus"}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Me++ free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Me++ is free and open source under the MIT license. It has no ads, no subscription and no account."}}, {"@type": "Question", "name": "Does Me++ work without internet?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Tasks, habits, routines, money, notes and diary are stored on the phone and work offline. Only the weather, history events, link previews, web pictures in notes and the update check need a connection."}}, {"@type": "Question", "name": "Which phones does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "Android 7.0 or newer. There is no iPhone version."}}, {"@type": "Question", "name": "How do I install it?", "acceptedAnswer": {"@type": "Answer", "text": "Download app-release.apk from the latest release on GitHub and open it on your phone. Android asks once to allow installs from your browser or file manager."}}, {"@type": "Question", "name": "Can I use Me++ in Bangla?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, from version 2.1.0. The whole app is in English and Bangla (বাংলা), and you choose the language in Settings."}}, {"@type": "Question", "name": "Does it connect to my bank, bKash or Nagad account?", "acceptedAnswer": {"@type": "Answer", "text": "No. You make a wallet for each of them and write down what comes in and goes out. Me++ never asks for a bank or mobile banking login."}}, {"@type": "Question", "name": "Where is my data, and how do I move it to a new phone?", "acceptedAnswer": {"@type": "Answer", "text": "In a database on your phone. Make a backup in Settings, send the file to the new phone or to Google Drive, and restore it there. The backup holds your data and photos and can have a password."}}, {"@type": "Question", "name": "Does Me++ sync between devices?", "acceptedAnswer": {"@type": "Answer", "text": "No. There is no cloud sync. A backup file is the way to move your data."}}]}]</script>
+<style>
+@font-face{font-family:Geist;src:url(fonts/geist-regular.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Geist;src:url(fonts/geist-semibold.woff2);font-weight:600;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101215);--fill:light-dark(#f3f4f6,#1d2228);--ink:light-dark(#111318,#f3f4f6);--mute:light-dark(#5c6370,#a3aab5);--line:light-dark(#e4e6ea,#2b3138);--link:light-dark(#1d63ed,#7aa5ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,"Noto Sans Bengali",system-ui,sans-serif}
+.in{max-width:1080px;margin:auto;padding:0 max(20px,4vw)}
+a{color:var(--link)}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;font-weight:600;margin:0}
+h2{font-size:clamp(28px,4vw,38px)}h3{font-size:20px;letter-spacing:-.01em}
+p{margin:12px 0 0;max-width:62ch}
+header{background:#1d63ed;color:#fff;overflow:hidden}
+header .in{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;height:620px}
+nav{display:flex;gap:24px;padding-top:24px;font-weight:600}nav a{color:#fff;text-decoration:none;padding:10px 0}
+nav a:hover,footer a:hover{text-decoration:underline}
+h1{font-size:clamp(38px,5.6vw,62px);margin-top:72px}
+header p{font-size:19px;max-width:36ch}
+.get{display:inline-block;margin-top:28px;padding:14px 26px;border-radius:14px;background:#fff;color:#1548b8;font-weight:600;text-decoration:none}
+.get:hover{background:#e8effe}:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+header small{display:block;margin-top:14px;font-size:15px}
+.phones{position:relative}.phones img{position:absolute;width:290px;height:auto;border-radius:32px;border:7px solid #0d1b3d;right:0;top:64px}
+.phones img:first-child{right:220px;top:170px}
+section{padding:clamp(48px,7vw,88px) 0 0}
+.f{display:grid;grid-template-columns:repeat(3,1fr);gap:44px 32px;margin-top:32px}
+.f img{width:100%;height:auto;border-radius:22px;border:1px solid var(--line);margin-bottom:18px;aspect-ratio:39/50;object-fit:cover;object-position:top}
+.f p{color:var(--mute);margin-top:6px;font-size:16px}
+.wrap{overflow-x:auto;margin-top:24px}table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:13px 20px 13px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:400}
+.q{columns:2;column-gap:48px;margin-top:28px}.q div{break-inside:avoid;padding-bottom:30px}.q p{color:var(--mute);margin-top:6px;font-size:16px}
+code{font-size:.92em}
+footer{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 48px;color:var(--mute)}footer .in{display:flex;flex-wrap:wrap;gap:8px 28px}
+@media(max-width:820px){header .in{display:block;height:auto}h1{margin-top:36px}.phones{height:430px;margin-top:40px}.phones img{width:240px;top:0;right:auto;left:min(38%,190px)}.phones img:first-child{right:auto;left:0;top:70px}.f{grid-template-columns:1fr 1fr;gap:32px 18px}.q{columns:1}}
+@media(max-width:520px){.f{grid-template-columns:1fr}.phones img{width:210px}nav{gap:18px}td,th{min-width:120px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<div>
+<nav><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a><a href="https://github.com/khan-masud/me-plus-plus">GitHub</a></nav>
+<h1>Your whole day in one app</h1>
+<p>Me++ is a free Android app for your tasks, habits, routines, money, notes and diary. It works offline, without an account or ads.</p>
+<a class="get" href="https://github.com/khan-masud/me-plus-plus/releases/latest">Download the APK</a>
+<small>Android 7.0 or newer. English and <span lang="bn">বাংলা</span>.</small>
+</div>
+<div class="phones"><img src="screenshots/money.png" width="780" height="1600" alt="Expense tracker in Me++ with wallets, spending this week and a safe amount per day"><img src="screenshots/today.png" width="780" height="1600" alt="Today screen of Me++ with the week, the plan of the day and the next routine step"></div>
+</div></header>
+<main class="in">
+<section id="features"><h2>What Me++ does</h2><div class="f">
+<div><img src="screenshots/today.png" width="780" height="1600" alt="Today screen of Me++ with the week, the plan of the day and the next routine step" loading="lazy"><h3>Today</h3><p>A day planner that shows your week, the plan of the day on one line and the next thing to do, which you finish with a slide. With weather, air quality and UV index, one search for the whole app, and a home screen widget.</p></div>
+<div><img src="screenshots/tasks.png" width="780" height="1600" alt="To-do list in Me++ grouped by today, tomorrow and the next 7 days" loading="lazy"><h3>Tasks and to-do lists</h3><p>Due dates, reminders, priorities, subtasks, tags and repeating tasks, grouped by day.</p></div>
+<div><img src="screenshots/money.png" width="780" height="1600" alt="Expense tracker in Me++ with wallets, spending this week and a safe amount per day" loading="lazy"><h3>Money and budgets</h3><p>An expense tracker with wallets for cash, bank, bKash, Nagad and cards. It shows what you can still spend each day, with monthly and category budgets, transfers, repeating entries, receipt photos, 16 currencies and CSV export.</p></div>
+<div><img src="screenshots/habits.png" width="780" height="1600" alt="Habit tracker in Me++ with the last seven days and streaks" loading="lazy"><h3>Habits and routines</h3><p>Daily habits, or a number of days a week, with streaks and reminders. Forgot to tick yesterday? You still can. Routines are steps with times, and a player guides you through them.</p></div>
+<div><img src="screenshots/diary.png" width="780" height="1600" alt="Diary in Me++ with a mood chart of two weeks" loading="lazy"><h3>Diary</h3><p>One entry a day with mood, place, tags and templates, entries locked with your PIN, and what you wrote on this day in earlier years.</p></div>
+<div><img src="screenshots/calendar.png" width="780" height="1600" alt="Calendar in Me++ with tasks, money and habits of each day" loading="lazy"><h3>Calendar</h3><p>Tasks, money, habits, diary, debts and birthdays of a day in one place.</p></div>
+</div>
+<p style="margin-top:36px">Also in the app: debts with reminders, Markdown notes with PDF export, a Pomodoro timer, a stopwatch, saved links, birthdays and contacts. Names and amounts in the pictures are made up.</p></section>
+<section id="privacy"><h2>Your data stays on your phone</h2>
+<p>You can lock the app with a PIN, fingerprint or face, and protect backups with a password. The database file itself is not encrypted. These are the only times the app goes online:</p>
+<div class="wrap"><table><tr><th>What</th><th>Where</th><th>When</th></tr>
+<tr><td>Weather</td><td>open-meteo.com, with your approximate location</td><td>after you allow the location</td></tr>
+<tr><td>On this day in history</td><td>Wikipedia</td><td>unless you turn it off</td></tr>
+<tr><td>Preview of a link</td><td>the linked website, and Google for its icon</td><td>when you save or show a link</td></tr>
+<tr><td>Pictures with a web address in your notes</td><td>that website</td><td>when you open the note</td></tr>
+<tr><td>Update check</td><td>GitHub</td><td>once a day, or when you ask</td></tr>
+<tr><td>Crash and usage reports</td><td>Google Firebase</td><td>only if you turn them on</td></tr>
+</table></div></section>
+<section id="questions"><h2>Questions</h2><div class="q">
+<div><h3>Is Me++ free?</h3><p>Yes. Me++ is free and open source under the MIT license. It has no ads, no subscription and no account.</p></div>
+<div><h3>Does Me++ work without internet?</h3><p>Yes. Tasks, habits, routines, money, notes and diary are stored on the phone and work offline. Only the weather, history events, link previews, web pictures in notes and the update check need a connection.</p></div>
+<div><h3>Which phones does it run on?</h3><p>Android 7.0 or newer. There is no iPhone version.</p></div>
+<div><h3>How do I install it?</h3><p>Download <code>app-release.apk</code> from the latest release on GitHub and open it on your phone. Android asks once to allow installs from your browser or file manager.</p></div>
+<div><h3>Can I use Me++ in Bangla?</h3><p>Yes, from version 2.1.0. The whole app is in English and Bangla (বাংলা), and you choose the language in Settings.</p></div>
+<div><h3>Does it connect to my bank, bKash or Nagad account?</h3><p>No. You make a wallet for each of them and write down what comes in and goes out. Me++ never asks for a bank or mobile banking login.</p></div>
+<div><h3>Where is my data, and how do I move it to a new phone?</h3><p>In a database on your phone. Make a backup in Settings, send the file to the new phone or to Google Drive, and restore it there. The backup holds your data and photos and can have a password.</p></div>
+<div><h3>Does Me++ sync between devices?</h3><p>No. There is no cloud sync. A backup file is the way to move your data.</p></div>
+</div></section>
+</main>
+<footer><div class="in"><a href="https://github.com/khan-masud/me-plus-plus">Source code</a><a href="https://github.com/khan-masud/me-plus-plus/blob/main/README.bn.md" lang="bn">বাংলা</a><a href="https://github.com/khan-masud/me-plus-plus/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/khan-masud/me-plus-plus/issues">Report a problem</a><span>MIT license, by Abdullah Al Masud</span></div></footer>
+</body>
+</html>

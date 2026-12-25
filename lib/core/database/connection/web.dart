@@ -7,3 +7,6 @@ QueryExecutor connect() {
     return WebDatabase.withStorage(storage);
   });
 }
+
+/// The welcome screen is skipped on the web.
+Future<bool> databaseExists() async => true;

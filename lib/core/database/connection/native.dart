@@ -11,3 +11,6 @@ QueryExecutor connect() {
     return NativeDatabase.createInBackground(file);
   });
 }
+
+Future<bool> databaseExists() async =>
+    File(p.join((await getApplicationDocumentsDirectory()).path, 'tod.sqlite')).existsSync();

@@ -1,7 +1,7 @@
 name: tod
-description: "Me++ - Extend Yourself"
+description: "Tasks, habits, routines, money, notes and diary in one offline Android app."
 publish_to: 'none'
-version: 2.0.0+5
+version: 2.1.0+6
 
 environment:
   sdk: ^3.7.0
@@ -9,13 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # State Management
   flutter_riverpod: ^2.6.1
 
   # UI & Design
-  google_fonts: ^6.2.1
-  flutter_animate: ^4.5.2
 
   # Storage & Security
   flutter_secure_storage: ^9.2.4
@@ -37,15 +37,17 @@ dependencies:
 
   # Security
   crypto: ^3.0.6
+  cryptography: ^2.7.0
+  archive: ^4.0.2
+  local_auth: ^2.3.0
 
   # Utils
-  intl: ^0.19.0
+  intl: ^0.20.2
   url_launcher: ^6.3.2
   http: ^1.6.0
   fl_chart: ^1.2.0
   geolocator: ^14.0.2
   geocoding: ^4.0.0
-  flutter_dotenv: ^6.0.0
   flutter_local_notifications: ^21.0.0
   timezone: ^0.11.0
   flutter_timezone: ^4.1.0
@@ -74,7 +76,26 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - .env
+    - assets/logo.png
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-Regular.ttf
+        - asset: assets/fonts/Geist-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Geist-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Geist-Bold.ttf
+          weight: 700
+    - family: AnekBangla
+      fonts:
+        - asset: assets/fonts/AnekBangla-Regular.ttf
+        - asset: assets/fonts/AnekBangla-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/AnekBangla-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/AnekBangla-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   android: true

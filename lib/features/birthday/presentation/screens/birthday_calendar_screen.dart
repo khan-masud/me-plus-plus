@@ -5,11 +5,13 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/notification_service.dart';
+import '../../../../core/l10n/tr.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_card.dart';
+import '../../../../core/utils/recurrence.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../../../core/widgets/notice.dart';
 import '../../../../providers/notification_preferences_provider.dart';
 import '../../data/birthday_provider.dart';
 
@@ -18,350 +20,282 @@ class BirthdayCalendarScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final birthdaysAsync = ref.watch(birthdaysProvider);
+    final today = startOfDay(DateTime.now());
+    void add() => showFormSheet<void>(context, const _BirthdaySheet());
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Birthday Calendar')),
-      body: birthdaysAsync.when(
-        data: (birthdays) {
-          if (birthdays.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.pink.withValues(alpha: 0.12),
-                      ),
-                      child: const Icon(Icons.cake_outlined, size: 42, color: AppColors.pink),
-                    ),
-                    const SizedBox(height: 16),
-                    Text('No birthdays yet', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
-                    const SizedBox(height: 6),
-                    Text('Tap + to add birthdays and get reminders', style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final sorted = [...birthdays]
-            ..sort((a, b) => _nextBirthday(a.dateOfBirth.toLocal()).compareTo(_nextBirthday(b.dateOfBirth.toLocal())));
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            physics: const BouncingScrollPhysics(),
-            itemCount: sorted.length,
-            itemBuilder: (context, index) {
-              final b = sorted[index];
-              final localDob = b.dateOfBirth.toLocal();
-              final nextDate = _nextBirthday(localDob);
-              final left = nextDate.difference(_today()).inDays;
-              final subtitle = left == 0
-                  ? 'Today'
-                  : left == 1
-                      ? 'Tomorrow'
-                      : '$left days left';
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AppCard(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(
-                          color: AppColors.pink.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
+      appBar: AppBar(title: Text(tr('Birthdays'))),
+      body: ref.watch(birthdaysProvider).when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, __) => EmptyNote(title: tr('Could not load birthdays')),
+            data: (birthdays) {
+              if (birthdays.isEmpty) {
+                return EmptyNote(
+                  title: tr('No birthdays yet'),
+                  text: tr('Add the people you care about. Me++ reminds you in time.'),
+                  action: tr('Add Birthday'),
+                  onAction: add,
+                );
+              }
+              final next = [for (final b in birthdays) (b, nextBirthday(b.dateOfBirth.toLocal(), today))]
+                ..sort((a, b) => a.$2.compareTo(b.$2));
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 100),
+                itemCount: next.length,
+                itemBuilder: (context, i) {
+                  final (birthday, day) = next[i];
+                  final newMonth = i == 0 || next[i - 1].$2.month != day.month || next[i - 1].$2.year != day.year;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (newMonth)
+                        Padding(
+                          padding: EdgeInsets.only(top: i == 0 ? 0 : 14),
+                          child: SectionHead(
+                            (day.year == today.year ? DateFormat.MMMM() : DateFormat.yMMMM()).format(day),
+                          ),
                         ),
-                        child: const Icon(Icons.cake_rounded, color: AppColors.pink),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(b.personName, style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
-                            Text(
-                              '${DateFormat('dd MMM').format(localDob)} • $subtitle',
-                              style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                            if (b.phone != null && b.phone!.trim().isNotEmpty)
-                              Text(
-                                b.phone!,
-                                style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                              ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        onPressed: () => _openBirthdaySheet(context, ref, existing: b),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                        onPressed: () => _deleteBirthday(context, ref, b),
-                      ),
+                      _BirthdayRow(birthday, next: day, today: today),
                     ],
-                  ),
-                ),
+                  );
+                },
               );
             },
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-            child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.error_outline_rounded, size: 48,
-                  color: Theme.of(context).colorScheme.error),
-              const SizedBox(height: 12),
-              const Text('Could not load birthdays'),
-            ],
           ),
-        )),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         heroTag: 'birthday_fab',
-        onPressed: () => _openBirthdaySheet(context, ref),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Add Birthday'),
+        tooltip: tr('Add Birthday'),
+        onPressed: add,
+        child: const Icon(Icons.add_rounded),
       ),
     );
   }
+}
 
-  DateTime _today() {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
-  }
+class _BirthdayRow extends ConsumerWidget {
+  const _BirthdayRow(this.birthday, {required this.next, required this.today});
 
-  DateTime _nextBirthday(DateTime dateOfBirth) {
-    final now = DateTime.now();
-    var candidate = DateTime(now.year, dateOfBirth.month, dateOfBirth.day);
-    if (candidate.isBefore(_today())) {
-      candidate = DateTime(now.year + 1, dateOfBirth.month, dateOfBirth.day);
-    }
-    return candidate;
-  }
+  final Birthday birthday;
+  final DateTime next;
+  final DateTime today;
 
-  Future<void> _openBirthdaySheet(BuildContext context, WidgetRef ref, {Birthday? existing}) async {
-    final nameCtrl = TextEditingController(text: existing?.personName ?? '');
-    final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
-    final noteCtrl = TextEditingController(text: existing?.note ?? '');
-
-    DateTime selectedDate = existing?.dateOfBirth ?? DateTime(DateTime.now().year - 20, 1, 1);
-    bool remindDayBefore = existing?.remindDayBefore ?? true;
-    bool remindOnDay = existing?.remindOnDay ?? true;
-
-    final notifPrefs = ref.read(notificationPreferencesProvider);
-    final birthdayTimeText = MaterialLocalizations.of(context).formatTimeOfDay(
-      notifPrefs.birthdayReminderTime,
-      alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat,
-    );
-
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final theme = Theme.of(ctx);
-        final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(bottom: bottomInset),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        existing == null ? 'Add Birthday' : 'Edit Birthday',
-                        style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface),
-                      ),
-                      const SizedBox(height: 14),
-                      TextField(
-                        controller: nameCtrl,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: 'Name'),
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: phoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'Phone (optional)'),
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: noteCtrl,
-                        maxLines: 2,
-                        decoration: const InputDecoration(labelText: 'Note (optional)'),
-                      ),
-                      const SizedBox(height: 12),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: ctx,
-                            initialDate: selectedDate,
-                            firstDate: DateTime(1900),
-                            lastDate: DateTime.now(),
-                          );
-                          if (picked != null) {
-                            setSheetState(() => selectedDate = picked);
-                          }
-                        },
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                            border: Border.all(color: theme.colorScheme.outline),
-                          ),
-                          child: Text(
-                            'Birthday: ${DateFormat('dd MMM yyyy').format(selectedDate)}',
-                            style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurface),
-                          ),
-                        ),
-                      ),
-                      Material(
-                        color: Colors.transparent,
-                        child: SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: remindDayBefore,
-                          title: const Text('Notify 1 day before'),
-                          onChanged: (v) => setSheetState(() => remindDayBefore = v),
-                        ),
-                      ),
-                      Material(
-                        color: Colors.transparent,
-                        child: SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          value: remindOnDay,
-                          title: Text('Notify on birthday at $birthdayTimeText'),
-                          onChanged: (v) => setSheetState(() => remindOnDay = v),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            final name = nameCtrl.text.trim();
-                            if (name.isEmpty) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                const SnackBar(content: Text('Name is required')),
-                              );
-                              return;
-                            }
-
-                            final db = ref.read(databaseProvider);
-                            final prefs = ref.read(notificationPreferencesProvider);
-                            final notif = ref.read(notificationServiceProvider);
-                            final now = DateTime.now();
-
-                            int birthdayId;
-                            if (existing == null) {
-                              birthdayId = await db.addBirthday(
-                                BirthdaysCompanion.insert(
-                                  personName: name,
-                                  phone: Value(phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim()),
-                                  note: Value(noteCtrl.text.trim().isEmpty ? null : noteCtrl.text.trim()),
-                                  dateOfBirth: selectedDate,
-                                  remindDayBefore: Value(remindDayBefore),
-                                  remindOnDay: Value(remindOnDay),
-                                  createdAt: now,
-                                  updatedAt: now,
-                                ),
-                              );
-                            } else {
-                              birthdayId = existing.id;
-                              await db.updateBirthday(
-                                BirthdaysCompanion(
-                                  id: Value(existing.id),
-                                  personName: Value(name),
-                                  phone: Value(phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim()),
-                                  note: Value(noteCtrl.text.trim().isEmpty ? null : noteCtrl.text.trim()),
-                                  dateOfBirth: Value(selectedDate),
-                                  remindDayBefore: Value(remindDayBefore),
-                                  remindOnDay: Value(remindOnDay),
-                                  createdAt: Value(existing.createdAt),
-                                  updatedAt: Value(now),
-                                ),
-                              );
-                            }
-
-                            await notif.scheduleBirthdayReminders(
-                              birthdayId: birthdayId,
-                              personName: name,
-                              dateOfBirth: selectedDate,
-                              remindDayBefore: remindDayBefore,
-                              remindOnDay: remindOnDay,
-                              alertMode: prefs.alertMode,
-                              hour: prefs.birthdayReminderTime.hour,
-                              minute: prefs.birthdayReminderTime.minute,
-                            );
-
-                            if (!ctx.mounted) return;
-                            Navigator.of(ctx).pop();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(existing == null ? 'Birthday added' : 'Birthday updated')),
-                            );
-                          },
-                          child: Text(existing == null ? 'Add Birthday' : 'Save Changes'),
-                        ),
-                      ),
-                    ],
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = context.me;
+    // In UTC, so a change to summer time does not take a day away.
+    final left = DateTime.utc(next.year, next.month, next.day)
+        .difference(DateTime.utc(today.year, today.month, today.day))
+        .inDays;
+    final age = next.year - birthday.dateOfBirth.toLocal().year;
+    final small = AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.mute);
+    final note = birthday.note?.trim() ?? '';
+    return SwipeToDelete(
+      id: birthday.id,
+      confirm: () => _delete(context, ref, birthday),
+      onDelete: () {},
+      child: LineRow(
+        onTap: () => showFormSheet<void>(context, _BirthdaySheet(birthday: birthday)),
+        child: Row(
+          children: [
+            PersonMark(birthday.personName),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    birthday.personName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, color: me.ink),
                   ),
+                  Text(
+                    [
+                      DateFormat.MMMd().format(next),
+                      if (age > 0) tr('turns {0}', [age]),
+                    ].join(', '),
+                    style: small,
+                  ),
+                  if (note.isNotEmpty) Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            if (left < 2)
+              Text(
+                left == 0 ? tr('Today') : tr('Tomorrow'),
+                style: AppTypography.labelLarge.copyWith(color: me.accent),
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('$left', style: AppTypography.headingMedium.copyWith(color: me.ink, height: 1.1)),
+                  Text(tr('days'), style: small),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// True when it is gone.
+Future<bool> _delete(BuildContext context, WidgetRef ref, Birthday birthday) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final db = ref.read(databaseProvider);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(tr('Delete birthday?')),
+      content: Text(tr('Delete {0}\'s birthday reminder?', [birthday.personName])),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Cancel'))),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(tr('Delete'), style: TextStyle(color: context.me.bad)),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return false;
+  await db.deleteBirthday(birthday.id);
+  messenger.showSnackBar(SnackBar(content: Text(tr('Birthday deleted'))));
+  return true;
+}
+
+class _BirthdaySheet extends ConsumerStatefulWidget {
+  const _BirthdaySheet({this.birthday});
+
+  final Birthday? birthday;
+
+  @override
+  ConsumerState<_BirthdaySheet> createState() => _BirthdaySheetState();
+}
+
+class _BirthdaySheetState extends ConsumerState<_BirthdaySheet> {
+  late final _old = widget.birthday;
+  late final _name = TextEditingController(text: _old?.personName);
+  late final _phone = TextEditingController(text: _old?.phone);
+  late final _note = TextEditingController(text: _old?.note);
+  late DateTime? _date = _old?.dateOfBirth.toLocal();
+  late bool _dayBefore = _old?.remindDayBefore ?? true;
+  late bool _onDay = _old?.remindOnDay ?? true;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date ?? DateTime(DateTime.now().year - 20),
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      initialDatePickerMode: _date == null ? DatePickerMode.year : DatePickerMode.day,
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) return showNotice(context, tr('Enter a name'));
+    if (_date == null) return showNotice(context, tr('Choose the date of birth'));
+    String? text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+    final now = DateTime.now();
+    final db = ref.read(databaseProvider);
+    final entry = BirthdaysCompanion(
+      personName: Value(name),
+      phone: Value(text(_phone)),
+      note: Value(text(_note)),
+      dateOfBirth: Value(_date!),
+      remindDayBefore: Value(_dayBefore),
+      remindOnDay: Value(_onDay),
+      createdAt: Value(_old?.createdAt ?? now),
+      updatedAt: Value(now),
+    );
+    if (_old == null) {
+      await db.addBirthday(entry);
+    } else {
+      await db.updateBirthday(entry.copyWith(id: Value(_old.id)));
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final me = context.me;
+    final time = formatClock(context, ref.watch(notificationPreferencesProvider).birthdayReminderTime);
+    return FormSheet(
+      title: _old == null ? tr('Add Birthday') : tr('Edit Birthday'),
+      actions: [
+        if (_old != null)
+          IconButton(
+            icon: const Icon(Icons.delete_outline_rounded),
+            tooltip: tr('Delete'),
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              if (await _delete(context, ref, _old)) navigator.pop();
+            },
+          ),
+      ],
+      children: [
+        TextField(
+          controller: _name,
+          autofocus: _old == null,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(hintText: tr('Name')),
+        ),
+        const SizedBox(height: 8),
+        Tile(
+          onTap: _pick,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _date == null ? tr('Date of birth') : DateFormat.yMMMMd().format(_date!),
+                  style: AppTypography.bodyLarge.copyWith(color: _date == null ? me.mute : me.ink),
                 ),
               ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _deleteBirthday(BuildContext context, WidgetRef ref, Birthday birthday) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete birthday?'),
-        content: Text('Delete ${birthday.personName}\'s birthday reminder?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+              Icon(Icons.calendar_today_rounded, size: 20, color: me.mute),
+            ],
           ),
-        ],
-      ),
-    );
-
-    if (ok != true) return;
-
-    await ref.read(databaseProvider).deleteBirthday(birthday.id);
-    await ref.read(notificationServiceProvider).cancelBirthdayReminders(birthday.id);
-
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Birthday deleted')),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(hintText: tr('Phone (optional)')),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _note,
+          minLines: 1,
+          maxLines: 3,
+          decoration: InputDecoration(hintText: tr('Note, like a gift idea')),
+        ),
+        SheetLabel(tr('Remind me')),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _onDay,
+          title: Text(tr('On the day, at {0}', [time])),
+          onChanged: (v) => setState(() => _onDay = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _dayBefore,
+          title: Text(tr('The day before')),
+          onChanged: (v) => setState(() => _dayBefore = v),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: _save, child: Text(tr('Save')))),
+      ],
     );
   }
 }

@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/providers/today_provider.dart';
+import '../../../core/utils/recurrence.dart';
+import '../../../core/l10n/tr.dart';
+import 'due.dart';
 
 // Last 5 used tag suggestions (sorted by updatedAt descending)
 final usedTagsProvider = StreamProvider<List<String>>((ref) {
@@ -30,10 +34,53 @@ final usedTagsProvider = StreamProvider<List<String>>((ref) {
   });
 });
 
-// Smart Filter state (TickTick / Todoist standard)
-enum TodoFilter { today, upcoming, overdue, all, completed }
+/// The heading a task stands under.
+enum TaskGroup {
+  late,
+  today,
+  tomorrow,
+  week(showsDay: true),
+  later(showsDay: true),
+  someday,
+  done(showsDay: true);
 
-final todoFilterProvider = StateProvider<TodoFilter>((ref) => TodoFilter.today);
+  const TaskGroup({this.showsDay = false});
+
+  /// The heading does not say the day, so every row has to.
+  final bool showsDay;
+
+  String get label => switch (this) {
+        late => tr('Late'),
+        today => tr('Today'),
+        tomorrow => tr('Tomorrow'),
+        week => tr('Next 7 days'),
+        later => tr('Later'),
+        someday => tr('Someday'),
+        done => tr('Done'),
+      };
+}
+
+class TodoGroup {
+  const TodoGroup(this.group, this.tasks);
+
+  final TaskGroup group;
+  final List<Todo> tasks;
+}
+
+/// What was ticked off today stays in Today until the day is over.
+TaskGroup groupOf(Todo t, DateTime now) {
+  final today = startOfDay(now);
+  final due = t.dueDate;
+  if (t.isCompleted) return isSameDay(t.updatedAt, now) ? TaskGroup.today : TaskGroup.done;
+  if (due == null) return TaskGroup.someday;
+  if (due.isBefore(today)) return TaskGroup.late;
+  if (due.isBefore(addDays(today, 1))) return TaskGroup.today;
+  if (due.isBefore(addDays(today, 2))) return TaskGroup.tomorrow;
+  return due.isBefore(addDays(today, 8)) ? TaskGroup.week : TaskGroup.later;
+}
+
+/// Shows the tasks that are done instead of the open ones.
+final showDoneTasksProvider = StateProvider<bool>((ref) => false);
 
 // Search state
 final todoSearchProvider = StateProvider<String>((ref) => '');
@@ -44,127 +91,48 @@ final allTodosStreamProvider = StreamProvider<List<Todo>>((ref) {
   return db.watchAllTodos();
 });
 
-// Helper date comparison
-bool _isSameDay(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
-
-// Filtered todo list based on smart view
-final todosProvider = Provider<AsyncValue<List<Todo>>>((ref) {
-  final allTodosAsync = ref.watch(allTodosStreamProvider);
-  final filter = ref.watch(todoFilterProvider);
-
-  return allTodosAsync.whenData((todos) {
+final todoCountsProvider = Provider<AsyncValue<({int overdue, int completed})>>((ref) {
+  ref.watch(todayProvider);
+  return ref.watch(allTodosStreamProvider).whenData((todos) {
     final now = DateTime.now();
-    final startOfToday = DateTime(now.year, now.month, now.day);
-    final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
-    final next7Days = endOfToday.add(const Duration(days: 7));
-
-    switch (filter) {
-      case TodoFilter.today:
-        return todos.where((t) {
-          if (t.isCompleted) return false;
-          if (t.dueDate == null) return false;
-          return _isSameDay(t.dueDate!, now);
-        }).toList();
-
-      case TodoFilter.upcoming:
-        return todos.where((t) {
-          if (t.isCompleted) return false;
-          if (t.dueDate == null) return false;
-          return t.dueDate!.isAfter(endOfToday) && t.dueDate!.isBefore(next7Days.add(const Duration(seconds: 1)));
-        }).toList();
-
-      case TodoFilter.overdue:
-        return todos.where((t) {
-          if (t.isCompleted) return false;
-          if (t.dueDate == null) return false;
-          return t.dueDate!.isBefore(startOfToday);
-        }).toList();
-
-      case TodoFilter.all:
-        return todos.where((t) => !t.isCompleted).toList();
-
-      case TodoFilter.completed:
-        return todos.where((t) => t.isCompleted).toList();
-    }
-  });
-});
-
-// Smart Filter Counts
-final todoCountsProvider = Provider<AsyncValue<({int today, int upcoming, int overdue, int all, int completed})>>((ref) {
-  final allTodosAsync = ref.watch(allTodosStreamProvider);
-
-  return allTodosAsync.whenData((todos) {
-    final now = DateTime.now();
-    final startOfToday = DateTime(now.year, now.month, now.day);
-    final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
-    final next7Days = endOfToday.add(const Duration(days: 7));
-
-    int todayCount = 0;
-    int upcomingCount = 0;
-    int overdueCount = 0;
-    int allIncompleteCount = 0;
-    int completedCount = 0;
-
-    for (final t in todos) {
-      if (t.isCompleted) {
-        completedCount++;
-      } else {
-        allIncompleteCount++;
-        if (t.dueDate != null) {
-          if (_isSameDay(t.dueDate!, now)) {
-            todayCount++;
-          } else if (t.dueDate!.isBefore(startOfToday)) {
-            overdueCount++;
-          } else if (t.dueDate!.isAfter(endOfToday) && t.dueDate!.isBefore(next7Days.add(const Duration(seconds: 1)))) {
-            upcomingCount++;
-          }
-        }
-      }
-    }
-
     return (
-      today: todayCount,
-      upcoming: upcomingCount,
-      overdue: overdueCount,
-      all: allIncompleteCount,
-      completed: completedCount,
+      overdue: todos.where((t) => isOverdue(t, now)).length,
+      completed: todos.where((t) => t.isCompleted).length,
     );
   });
 });
 
-// Filtered todo list with search query applied
-final filteredTodosProvider = Provider<AsyncValue<List<Todo>>>((ref) {
-  final todosAsync = ref.watch(todosProvider);
-  final searchQuery = ref.watch(todoSearchProvider).toLowerCase().trim();
-
-  if (searchQuery.isEmpty) return todosAsync;
-
-  return todosAsync.whenData(
-    (todos) => todos.where((t) {
-      final title = t.title.toLowerCase();
-      final desc = (t.description ?? '').toLowerCase();
-      String tagsStr = '';
-      try {
-        if (t.tags.isNotEmpty) {
-          tagsStr = (List<String>.from(jsonDecode(t.tags))).join(' ').toLowerCase();
-        }
-      } catch (_) {}
-      return title.contains(searchQuery) ||
-          desc.contains(searchQuery) ||
-          tagsStr.contains(searchQuery);
-    }).toList(),
-  );
-});
-
-// Todo stats
-final todoStatsProvider = StreamProvider<({int total, int completed, int pending})>((ref) {
-  final db = ref.watch(databaseProvider);
-  return db.watchAllTodos().map((todos) => (
-    total: todos.length,
-    completed: todos.where((t) => t.isCompleted).length,
-    pending: todos.where((t) => !t.isCompleted).length,
-  ));
+/// The visible list under its headings, or every task that matches the search.
+final todoGroupsProvider = Provider<AsyncValue<List<TodoGroup>>>((ref) {
+  ref.watch(todayProvider);
+  final showDone = ref.watch(showDoneTasksProvider);
+  final query = ref.watch(todoSearchProvider).toLowerCase().trim();
+  return ref.watch(allTodosStreamProvider).whenData((todos) {
+    final now = DateTime.now();
+    if (query.isEmpty && showDone) {
+      final done = todos.where((t) => t.isCompleted).toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      return [if (done.isNotEmpty) TodoGroup(TaskGroup.done, done)];
+    }
+    final shown = query.isEmpty
+        ? todos
+        : todos.where((t) => '${t.title}\n${t.description ?? ''}\n${t.tags}'.toLowerCase().contains(query));
+    final groups = <TaskGroup, List<Todo>>{};
+    for (final t in shown) {
+      (groups[groupOf(t, now)] ??= []).add(t);
+    }
+    if (query.isEmpty) groups.remove(TaskGroup.done);
+    for (final group in [TaskGroup.week, TaskGroup.later]) {
+      groups[group]?.sort((a, b) {
+        final byDate = a.dueDate!.compareTo(b.dueDate!);
+        final byPriority = b.priority.compareTo(a.priority);
+        return byDate != 0 ? byDate : (byPriority != 0 ? byPriority : a.sortOrder.compareTo(b.sortOrder));
+      });
+    }
+    return [
+      for (final group in TaskGroup.values)
+        if (groups[group] case final tasks?) TodoGroup(group, tasks),
+    ];
+  });
 });
 
 // --- SUBTASKS ---

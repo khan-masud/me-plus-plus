@@ -18,50 +18,17 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/providers/activity_log_provider.dart';
-import '../../../../core/providers/undo_provider.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/services/pdf_file_saver.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../data/note_colors.dart';
 import '../../data/notes_provider.dart';
 import '../../services/note_pdf_service.dart';
 import 'note_editor_screen.dart';
 import 'note_version_history_screen.dart';
-
-const _noteColors = [
-  Colors.transparent,
-  Color(0xFFF28B82),
-  Color(0xFFFBBC04),
-  Color(0xFFFFF475),
-  Color(0xFFCCFF90),
-  Color(0xFFA7FFEB),
-  Color(0xFFCBF0F8),
-  Color(0xFFAECBFA),
-  Color(0xFFD7AEFB),
-  Color(0xFFFDCFE8),
-  Color(0xFFE6C9A8),
-  Color(0xFFE8EAED),
-];
-
-const _noteColorsDark = [
-  Colors.transparent,
-  Color(0xFF5C2B29),
-  Color(0xFF614A19),
-  Color(0xFF635D19),
-  Color(0xFF345920),
-  Color(0xFF16504B),
-  Color(0xFF2D555E),
-  Color(0xFF1E3A5F),
-  Color(0xFF42275E),
-  Color(0xFF5B2245),
-  Color(0xFF442F19),
-  Color(0xFF3C3F43),
-];
-
-enum _PreviewMenuAction {
-  exportPdf,
-  versionHistory,
-}
+import '../../../../core/l10n/tr.dart';
 
 class _HeadingItem {
   final int level;
@@ -69,12 +36,7 @@ class _HeadingItem {
   final int lineIndex;
   final GlobalKey anchorKey;
 
-  const _HeadingItem({
-    required this.level,
-    required this.title,
-    required this.lineIndex,
-    required this.anchorKey,
-  });
+  const _HeadingItem({required this.level, required this.title, required this.lineIndex, required this.anchorKey});
 }
 
 class _ColorTagSyntax extends md.InlineSyntax {
@@ -106,10 +68,7 @@ class _ColorTagBuilder extends MarkdownElementBuilder {
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
     final hex = element.attributes['hex'];
     final color = _hexToColor(hex);
-    return Text(
-      element.textContent,
-      style: (preferredStyle ?? const TextStyle()).copyWith(color: color),
-    );
+    return Text(element.textContent, style: (preferredStyle ?? const TextStyle()).copyWith(color: color));
   }
 }
 
@@ -118,10 +77,7 @@ class _BgTagBuilder extends MarkdownElementBuilder {
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
     final hex = element.attributes['hex'];
     final bg = _hexToColor(hex);
-    return Text(
-      element.textContent,
-      style: (preferredStyle ?? const TextStyle()).copyWith(backgroundColor: bg),
-    );
+    return Text(element.textContent, style: (preferredStyle ?? const TextStyle()).copyWith(backgroundColor: bg));
   }
 }
 
@@ -168,24 +124,17 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final colors = isDark ? _noteColorsDark : _noteColors;
-    final bgColor = widget.note.colorIndex < colors.length ? colors[widget.note.colorIndex] : Colors.transparent;
-    final isDefaultColor = bgColor == Colors.transparent;
-    final effectiveBg = isDefaultColor ? theme.scaffoldBackgroundColor : bgColor;
-    final textColor = isDefaultColor ? theme.colorScheme.onSurface : (isDark ? Colors.white : Colors.black87);
-    final subtextColor = isDefaultColor
-        ? theme.colorScheme.onSurfaceVariant
-        : (isDark ? Colors.white70 : Colors.black54);
+    final me = context.me;
 
     final notesAsync = ref.watch(notesProvider);
-    final currentNote = notesAsync.whenData((notes) {
-      try {
-        return notes.firstWhere((n) => n.id == widget.note.id);
-      } catch (_) {
-        return widget.note;
-      }
-    }).valueOrNull;
+    final currentNote =
+        notesAsync.whenData((notes) {
+          try {
+            return notes.firstWhere((n) => n.id == widget.note.id);
+          } catch (_) {
+            return widget.note;
+          }
+        }).valueOrNull;
 
     final headings = currentNote == null ? const <_HeadingItem>[] : _extractHeadings(currentNote.content);
     _currentHeadings = headings;
@@ -194,227 +143,68 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         _updateActiveHeadingByScroll();
       }
     });
-    final headingsByLine = <int, _HeadingItem>{
-      for (final h in headings) h.lineIndex: h,
-    };
+    final headingsByLine = <int, _HeadingItem>{for (final h in headings) h.lineIndex: h};
 
     if (currentNote == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: Text('Note not found')),
-      );
+      return Scaffold(appBar: AppBar(), body: Center(child: Text(tr('Note not found'))));
     }
 
+    final color = noteColor(context, currentNote.colorIndex);
+    final textColor = me.ink;
+    final subtextColor = color == null ? me.mute : me.ink.withValues(alpha: .7);
+
     return Scaffold(
-      backgroundColor: effectiveBg,
+      backgroundColor: color ?? me.bg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_rounded),
-            tooltip: 'Version history',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => NoteVersionHistoryScreen(note: currentNote),
-                ),
-              );
-            },
+            icon: Icon(
+              currentNote.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+              color: currentNote.isPinned ? me.accent : me.ink,
+            ),
+            tooltip: currentNote.isPinned ? tr('Unpin') : tr('Pin'),
+            onPressed: () => ref.read(databaseProvider).toggleNotePin(currentNote.id, !currentNote.isPinned),
           ),
-          IconButton(
-            icon: const Icon(Icons.content_copy_rounded),
-            tooltip: 'Copy plain text',
-            onPressed: () => _copyPlainText(context, currentNote),
+          PopupMenuButton<VoidCallback>(
+            tooltip: tr('More options'),
+            onSelected: (pick) => pick(),
+            itemBuilder:
+                (_) => [
+                  PopupMenuItem(value: () => _copyPlainText(context, currentNote), child: Text(tr('Copy plain text'))),
+                  PopupMenuItem(value: () => _exportAsPdf(context, currentNote), child: Text(tr('Export as PDF'))),
+                  PopupMenuItem(
+                    value:
+                        () => Navigator.of(
+                          context,
+                        ).push(MaterialPageRoute<void>(builder: (_) => NoteVersionHistoryScreen(note: currentNote))),
+                    child: Text(tr('Version history')),
+                  ),
+                  PopupMenuItem(
+                    value: () => _deleteWithUndo(context, ref, currentNote),
+                    child: Text(tr('Delete note'), style: TextStyle(color: me.bad)),
+                  ),
+                ],
           ),
-          PopupMenuButton<_PreviewMenuAction>(
-            tooltip: 'More options',
-            onSelected: (action) {
-              switch (action) {
-                case _PreviewMenuAction.exportPdf:
-                  _exportAsPdf(context, currentNote);
-                  break;
-                case _PreviewMenuAction.versionHistory:
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => NoteVersionHistoryScreen(note: currentNote),
-                    ),
-                  );
-                  break;
-              }
-            },
-            itemBuilder: (ctx) => const [
-              PopupMenuItem(
-                value: _PreviewMenuAction.exportPdf,
-                child: Row(
-                  children: [
-                    Icon(Icons.picture_as_pdf_outlined),
-                    SizedBox(width: 10),
-                    Text('Export as PDF'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: _PreviewMenuAction.versionHistory,
-                child: Row(
-                  children: [
-                    Icon(Icons.history_rounded),
-                    SizedBox(width: 10),
-                    Text('Version History'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-            tooltip: 'Delete note',
-            onPressed: () => _deleteWithUndo(context, ref, currentNote),
-          ),
-          IconButton(
-            icon: Icon(Icons.edit_rounded, color: theme.colorScheme.primary),
-            tooltip: 'Edit note',
-            onPressed: () => _openEditor(context, currentNote),
-          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: SingleChildScrollView(
         controller: _scrollController,
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 110),
+        padding: const EdgeInsets.fromLTRB(pagePadding, 4, pagePadding, 110),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (currentNote.title.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  currentNote.title,
-                  style: AppTypography.noteTitle.copyWith(
-                    color: textColor,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                  ),
-                ),
-              ),
-            Row(
-              children: [
-                Icon(Icons.access_time_rounded, size: 14, color: subtextColor),
-                const SizedBox(width: 6),
-                Text(
-                  _formatDate(currentNote.updatedAt),
-                  style: AppTypography.labelSmall.copyWith(color: subtextColor),
-                ),
-                if (currentNote.folder != null) ...[
-                  const SizedBox(width: 16),
-                  Icon(Icons.folder_outlined, size: 14, color: subtextColor),
-                  const SizedBox(width: 4),
-                  Text(
-                    currentNote.folder!,
-                    style: AppTypography.labelSmall.copyWith(color: subtextColor),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 14),
-            Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.42),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.25)),
-              ),
-              child: Column(
-                children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => setState(() => _showToc = !_showToc),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      child: Row(
-                        children: [
-                          Icon(Icons.toc_rounded, color: theme.colorScheme.primary, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Table of Contents',
-                              style: AppTypography.labelLarge.copyWith(color: textColor),
-                            ),
-                          ),
-                          Icon(
-                            _showToc ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                            color: subtextColor,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (_showToc)
-                    if (headings.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'No headings in this note',
-                            style: AppTypography.bodySmall.copyWith(color: subtextColor),
-                          ),
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                        child: Column(
-                          children: headings.map((item) {
-                            final leftPad = ((item.level - 1) * 12).toDouble();
-                            final isActive = _activeHeadingLineIndex == item.lineIndex;
-                            return Material(
-                              color: isActive
-                                  ? theme.colorScheme.primary.withValues(alpha: 0.15)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(8),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () => _jumpToHeading(item),
-                                child: Padding(
-                                  padding: EdgeInsets.fromLTRB(10 + leftPad, 8, 10, 8),
-                                  child: Row(
-                                    children: [
-                                      Text(
-                                        'H${item.level}',
-                                        style: AppTypography.labelMedium.copyWith(
-                                          color: isActive
-                                              ? theme.colorScheme.primary
-                                              : theme.colorScheme.onSurfaceVariant,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          item.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppTypography.labelLarge.copyWith(
-                                            color: isActive ? theme.colorScheme.primary : textColor,
-                                            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                ],
+              Text(currentNote.title, style: AppTypography.displayMedium.copyWith(fontSize: 26, color: textColor)),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 18),
+              child: Text(
+                [_formatDate(currentNote.updatedAt), if (currentNote.folder != null) currentNote.folder!].join('  '),
+                style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: subtextColor),
               ),
             ),
-            const SizedBox(height: 22),
-            Divider(color: subtextColor.withValues(alpha: 0.2), height: 1),
-            const SizedBox(height: 22),
+            if (headings.length > 1) _contents(headings, textColor, subtextColor, color),
             if (currentNote.content.trim().isNotEmpty)
               ..._buildContentWidgets(
                 context: context,
@@ -429,23 +219,62 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
               Center(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 60),
-                  child: Text(
-                    'Empty note',
-                    style: AppTypography.bodyMedium.copyWith(color: subtextColor),
-                  ),
+                  child: Text(tr('Empty note'), style: AppTypography.bodyMedium.copyWith(color: subtextColor)),
                 ),
               ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         heroTag: 'note_edit_fab',
+        tooltip: tr('Edit note'),
         onPressed: () => _openEditor(context, currentNote),
-        icon: const Icon(Icons.edit_rounded),
-        label: const Text('Edit'),
+        child: const Icon(Icons.edit_rounded),
       ),
     );
   }
+
+  /// The headings of a long note. A tap goes there.
+  Widget _contents(List<_HeadingItem> headings, Color ink, Color mute, Color? noteColor) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Tile(
+      padding: EdgeInsets.zero,
+      color: noteColor == null ? null : ink.withValues(alpha: .07),
+      onTap: () => setState(() => _showToc = !_showToc),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            child: Row(
+              children: [
+                Expanded(child: Text(tr('Contents'), style: AppTypography.labelLarge.copyWith(color: ink))),
+                Icon(_showToc ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: mute),
+              ],
+            ),
+          ),
+          if (_showToc)
+            for (final item in headings)
+              InkWell(
+                onTap: () => _jumpToHeading(item),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(14 + (item.level - 1) * 14, 9, 14, 9),
+                  child: Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: _activeHeadingLineIndex == item.lineIndex ? context.me.accent : ink,
+                      fontWeight: _activeHeadingLineIndex == item.lineIndex ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+          if (_showToc) const SizedBox(height: 6),
+        ],
+      ),
+    ),
+  );
 
   List<Widget> _buildContentWidgets({
     required BuildContext context,
@@ -489,13 +318,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         final anchor = headingItem?.anchorKey ?? GlobalKey();
 
         widgets.add(
-          _buildHeadingBlock(
-            anchorKey: anchor,
-            level: level,
-            title: title,
-            theme: theme,
-            textColor: textColor,
-          ),
+          _buildHeadingBlock(anchorKey: anchor, level: level, title: title, theme: theme, textColor: textColor),
         );
         widgets.add(const SizedBox(height: 8));
         i++;
@@ -505,7 +328,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
       final toggleStart = RegExp(r'^\s*:::\s*toggle(?:\s+(.*))?\s*$', caseSensitive: false).firstMatch(line);
       if (toggleStart != null) {
         flushMarkdownBuffer();
-        final title = (toggleStart.group(1) ?? 'Toggle').trim();
+        final title = (toggleStart.group(1) ?? tr('Toggle')).trim();
         i++;
 
         final bodyLines = <String>[];
@@ -520,7 +343,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         widgets.add(
           _buildToggleBlock(
             context: context,
-            title: title.isEmpty ? 'Toggle' : title,
+            title: title.isEmpty ? tr('Toggle') : title,
             body: bodyLines.join('\n').trim(),
             theme: theme,
             textColor: textColor,
@@ -544,13 +367,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         }
 
         final quoteText = quoteLines.join(' ').trim();
-        widgets.add(
-          _buildQuoteBlock(
-            text: quoteText,
-            theme: theme,
-            textColor: textColor,
-          ),
-        );
+        widgets.add(_buildQuoteBlock(text: quoteText, theme: theme, textColor: textColor));
         widgets.add(const SizedBox(height: 8));
         continue;
       }
@@ -596,61 +413,16 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     required ThemeData theme,
     required Color textColor,
   }) {
-    final display = title.isEmpty ? 'Heading' : title;
-    TextStyle style;
-    Color bg;
-    Color border;
-    Color accent;
-    EdgeInsets pad;
-
-    final isDark = theme.brightness == Brightness.dark;
-
-    if (level <= 1) {
-      style = AppTypography.headingMedium.copyWith(color: isDark ? const Color(0xFFD0E2FF) : textColor);
-      bg = isDark ? const Color(0xFF1E293B) : const Color(0xFFE6F0FF);
-      border = isDark ? const Color(0xFF334E68) : const Color(0xFF91B5FF);
-      accent = const Color(0xFF2F6FED);
-      pad = const EdgeInsets.symmetric(horizontal: 14, vertical: 10);
-    } else if (level == 2) {
-      style = AppTypography.headingSmall.copyWith(color: isDark ? const Color(0xFFD1F2D9) : textColor);
-      bg = isDark ? const Color(0xFF193226) : const Color(0xFFE8F7EF);
-      border = isDark ? const Color(0xFF2A5940) : const Color(0xFF8ECFA9);
-      accent = const Color(0xFF228B5A);
-      pad = const EdgeInsets.symmetric(horizontal: 12, vertical: 8);
-    } else {
-      style = AppTypography.labelLarge.copyWith(
-        color: isDark ? const Color(0xFFFFDFBA) : textColor,
-        fontWeight: FontWeight.w700,
-      );
-      bg = isDark ? const Color(0xFF362419) : const Color(0xFFFFF2E6);
-      border = isDark ? const Color(0xFF664024) : const Color(0xFFFFC38A);
-      accent = const Color(0xFFE07A22);
-      pad = const EdgeInsets.symmetric(horizontal: 10, vertical: 6);
-    }
-
-    return Container(
+    final display = title.isEmpty ? tr('Heading') : title;
+    final style = switch (level) {
+      <= 1 => AppTypography.headingLarge,
+      2 => AppTypography.headingMedium,
+      _ => AppTypography.headingSmall,
+    };
+    return Padding(
       key: anchorKey,
-      width: double.infinity,
-      padding: pad,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: border.withValues(alpha: 0.75), width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 24,
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(99),
-            ),
-          ),
-          const SizedBox(width: 11),
-          Expanded(child: Text(display, style: style)),
-        ],
-      ),
+      padding: const EdgeInsets.only(top: 6),
+      child: SizedBox(width: double.infinity, child: Text(display, style: style.copyWith(color: textColor))),
     );
   }
 
@@ -667,23 +439,11 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
       softLineBreak: true,
       extensionSet: md.ExtensionSet.gitHubFlavored,
       inlineSyntaxes: [_ColorTagSyntax(), _BgTagSyntax()],
-      builders: {
-        'color': _ColorTagBuilder(),
-        'bg': _BgTagBuilder(),
-      },
+      builders: {'color': _ColorTagBuilder(), 'bg': _BgTagBuilder()},
       onTapLink: (text, href, title) => _openLink(context, href),
-      sizedImageBuilder: (config) => _buildMarkdownImage(
-        config.uri,
-        theme,
-        width: config.width,
-        height: config.height,
-      ),
+      sizedImageBuilder: (config) => _buildMarkdownImage(config.uri, theme, width: config.width, height: config.height),
       styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-        p: AppTypography.noteContent.copyWith(
-          color: textColor,
-          fontSize: 16,
-          height: 1.6,
-        ),
+        p: AppTypography.noteContent.copyWith(color: textColor, fontSize: 16, height: 1.6),
         h1: AppTypography.headingMedium.copyWith(
           color: textColor,
           backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.16),
@@ -697,39 +457,25 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
           fontWeight: FontWeight.w700,
           backgroundColor: theme.colorScheme.tertiary.withValues(alpha: 0.16),
         ),
-        a: AppTypography.noteContent.copyWith(
-          color: theme.colorScheme.primary,
-          decoration: TextDecoration.underline,
-        ),
+        a: AppTypography.noteContent.copyWith(color: theme.colorScheme.primary, decoration: TextDecoration.underline),
         listBullet: AppTypography.noteContent.copyWith(color: textColor),
-        blockquote: AppTypography.noteContent.copyWith(
-          color: textColor,
-          fontStyle: FontStyle.italic,
-          height: 1.5,
-        ),
+        blockquote: AppTypography.noteContent.copyWith(color: textColor, fontStyle: FontStyle.italic, height: 1.5),
         blockquotePadding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         blockquoteDecoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(10),
-          border: Border(
-            left: BorderSide(color: theme.colorScheme.primary, width: 4),
-          ),
+          border: Border(left: BorderSide(color: theme.colorScheme.primary, width: 4)),
         ),
         horizontalRuleDecoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: subtextColor.withValues(alpha: 0.45),
-              width: 1.2,
-            ),
-          ),
+          border: Border(top: BorderSide(color: subtextColor.withValues(alpha: 0.45), width: 1.2)),
         ),
         code: AppTypography.bodySmall.copyWith(
           fontFamily: 'monospace',
           color: textColor,
-          backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+          backgroundColor: theme.colorScheme.surfaceContainerHighest,
         ),
         codeblockDecoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
         ),
         codeblockPadding: const EdgeInsets.all(12),
@@ -740,29 +486,19 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     );
   }
 
-  Widget _buildQuoteBlock({
-    required String text,
-    required ThemeData theme,
-    required Color textColor,
-  }) {
-    final safeText = text.isEmpty ? 'Quote' : text;
+  Widget _buildQuoteBlock({required String text, required ThemeData theme, required Color textColor}) {
+    final safeText = text.isEmpty ? tr('Quote') : text;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.52),
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
-        border: Border(
-          left: BorderSide(color: theme.colorScheme.primary, width: 4),
-        ),
+        border: Border(left: BorderSide(color: theme.colorScheme.primary, width: 4)),
       ),
       child: Text(
         '"$safeText"',
-        style: AppTypography.noteContent.copyWith(
-          color: textColor,
-          fontStyle: FontStyle.italic,
-          height: 1.5,
-        ),
+        style: AppTypography.noteContent.copyWith(color: textColor, fontStyle: FontStyle.italic, height: 1.5),
       ),
     );
   }
@@ -777,40 +513,36 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     required Color textColor,
     required Color subtextColor,
   }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => _toggleChecklistLine(context, ref, note, lineIndex, !checked),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Checkbox(
-              value: checked,
-              onChanged: (v) => _toggleChecklistLine(
-                context,
-                ref,
-                note,
-                lineIndex,
-                v ?? false,
+    return MergeSemantics(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _toggleChecklistLine(context, ref, note, lineIndex, !checked),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Checkbox(
+                value: checked,
+                onChanged: (v) => _toggleChecklistLine(context, ref, note, lineIndex, v ?? false),
               ),
             ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12, right: 4, bottom: 10),
-              child: Text(
-                text.trim().isEmpty ? 'Task' : text,
-                style: AppTypography.noteContent.copyWith(
-                  color: checked ? subtextColor : textColor,
-                  fontSize: 16,
-                  height: 1.45,
-                  decoration: checked ? TextDecoration.lineThrough : null,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12, right: 4, bottom: 10),
+                child: Text(
+                  text.trim().isEmpty ? tr('Task') : text,
+                  style: AppTypography.noteContent.copyWith(
+                    color: checked ? subtextColor : textColor,
+                    fontSize: 16,
+                    height: 1.45,
+                    decoration: checked ? TextDecoration.lineThrough : null,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -825,19 +557,15 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.42),
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.25)),
       ),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         collapsedIconColor: subtextColor,
         iconColor: theme.colorScheme.primary,
-        title: Text(
-          title,
-          style: AppTypography.labelLarge.copyWith(color: textColor),
-        ),
+        title: Text(title, style: AppTypography.labelLarge.copyWith(color: textColor)),
         children: [
           if (body.trim().isNotEmpty)
             _buildMarkdownBody(
@@ -850,23 +578,14 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
           else
             Align(
               alignment: Alignment.centerLeft,
-              child: Text(
-                'No content',
-                style: AppTypography.bodySmall.copyWith(color: subtextColor),
-              ),
+              child: Text(tr('No content'), style: AppTypography.bodySmall.copyWith(color: subtextColor)),
             ),
         ],
       ),
     );
   }
 
-  Future<void> _toggleChecklistLine(
-    BuildContext context,
-    WidgetRef ref,
-    Note note,
-    int lineIndex,
-    bool checked,
-  ) async {
+  Future<void> _toggleChecklistLine(BuildContext context, WidgetRef ref, Note note, int lineIndex, bool checked) async {
     try {
       final lines = note.content.split('\n');
       if (lineIndex < 0 || lineIndex >= lines.length) return;
@@ -878,27 +597,18 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
       final body = match.group(3) ?? '';
       lines[lineIndex] = '$indent- [${checked ? 'x' : ' '}] $body';
 
-      await ref.read(databaseProvider).updateNote(
-            NotesCompanion(
-              id: Value(note.id),
-              content: Value(lines.join('\n')),
-              updatedAt: Value(DateTime.now()),
-            ),
+      await ref
+          .read(databaseProvider)
+          .updateNote(
+            NotesCompanion(id: Value(note.id), content: Value(lines.join('\n')), updatedAt: Value(DateTime.now())),
           );
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not update checklist item')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Could not update checklist item'))));
     }
   }
 
-  Widget _buildMarkdownImage(
-    Uri uri,
-    ThemeData theme, {
-    double? width,
-    double? height,
-  }) {
+  Widget _buildMarkdownImage(Uri uri, ThemeData theme, {double? width, double? height}) {
     final imagePath = uri.toString();
 
     Widget imageWidget;
@@ -909,35 +619,23 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         errorBuilder: (_, __, ___) => _brokenImage(theme),
       );
     } else {
-      imageWidget = Image.network(
-        imagePath,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _brokenImage(theme),
-      );
+      imageWidget = Image.network(imagePath, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _brokenImage(theme));
     }
 
     final desiredHeight = height == null || height <= 0 ? 320.0 : height;
 
     return GestureDetector(
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => _ImagePreviewScreen(
-              uri: uri,
-              imagePath: imagePath,
-            ),
-          ),
-        );
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => _ImagePreviewScreen(uri: uri, imagePath: imagePath)));
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: desiredHeight,
-              maxWidth: width ?? double.infinity,
-            ),
+            constraints: BoxConstraints(maxHeight: desiredHeight, maxWidth: width ?? double.infinity),
             child: imageWidget,
           ),
         ),
@@ -950,10 +648,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
       height: 140,
       color: theme.colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
-      child: Icon(
-        Icons.broken_image_outlined,
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
+      child: Icon(Icons.broken_image_outlined, color: theme.colorScheme.onSurfaceVariant),
     );
   }
 
@@ -962,17 +657,13 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     final uri = Uri.tryParse(href.trim());
     if (uri == null) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid URL')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Invalid URL'))));
       return;
     }
 
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open URL')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Could not open URL'))));
     }
   }
 
@@ -987,14 +678,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
       final title = match.group(2)!.trim();
       if (title.isEmpty) continue;
       final anchorKey = _headingAnchors.putIfAbsent(i, () => GlobalKey());
-      headings.add(
-        _HeadingItem(
-          level: level,
-          title: title,
-          lineIndex: i,
-          anchorKey: anchorKey,
-        ),
-      );
+      headings.add(_HeadingItem(level: level, title: title, lineIndex: i, anchorKey: anchorKey));
     }
     return headings;
   }
@@ -1078,9 +762,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
   void _copyPlainText(BuildContext context, Note note) {
     final plain = _plainTextFromMarkdown(note.content);
     Clipboard.setData(ClipboardData(text: plain));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Plain text copied')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Plain text copied'))));
   }
 
   Future<void> _exportAsPdf(BuildContext context, Note note) async {
@@ -1091,28 +773,20 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
 
       if (!context.mounted) return;
       if (savedPath == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('PDF export cancelled')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('PDF export cancelled'))));
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF exported: $savedPath')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('PDF exported: {0}', [savedPath]))));
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF export failed: $e')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('PDF export failed: {0}', [e]))));
     }
   }
 
   String _buildPdfFileName(Note note) {
     final raw = note.title.trim().isEmpty ? 'note' : note.title.trim();
-    final sanitized = raw
-        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
-        .replaceAll(RegExp(r'\s+'), '_');
+    final sanitized = raw.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').replaceAll(RegExp(r'\s+'), '_');
     final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
     return '${sanitized}_$stamp.pdf';
   }
@@ -1143,80 +817,43 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
   void _openEditor(BuildContext context, Note note) {
     Navigator.of(context).push(
       PageRouteBuilder<void>(
-        pageBuilder: (_, animation, __) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.0, 0.04),
-              end: Offset.zero,
-            ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-            child: NoteEditorScreen(note: note),
-          ),
-        ),
+        pageBuilder:
+            (_, animation, __) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0.0, 0.04),
+                  end: Offset.zero,
+                ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+                child: NoteEditorScreen(note: note),
+              ),
+            ),
         transitionDuration: const Duration(milliseconds: 260),
       ),
     );
   }
 
   void _deleteWithUndo(BuildContext context, WidgetRef ref, Note note) {
-    final itemKey = 'note_${note.id}';
-    final db = ref.read(databaseProvider);
-    final hiddenNotifier = ref.read(hiddenItemsProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-
-    hiddenNotifier.update((state) => {...state, itemKey});
-    navigator.pop();
-
-    messenger.clearSnackBars();
-
-    var undone = false;
-    final timer = Timer(const Duration(seconds: 3), () async {
-      if (!undone) {
-        await db.deleteNote(note.id);
-        hiddenNotifier.update((state) {
-          final next = {...state};
-          next.remove(itemKey);
-          return next;
-        });
-        ref.read(activityLogProvider.notifier).log(
-              type: 'delete',
-              entityType: 'note',
-              entityTitle: note.title,
-            );
-      }
-      messenger.hideCurrentSnackBar();
-    });
-
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Note deleted'),
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'UNDO',
-          onPressed: () {
-            undone = true;
-            timer.cancel();
-            messenger.hideCurrentSnackBar();
-            hiddenNotifier.update((state) {
-              final next = {...state};
-              next.remove(itemKey);
-              return next;
-            });
-          },
-        ),
-      ),
+    deleteWithUndo(
+      context,
+      ref,
+      type: 'note',
+      id: note.id,
+      title: note.title,
+      message: tr('Note deleted'),
+      delete: (db) => db.deleteNote(note.id),
     );
+    Navigator.of(context).pop();
   }
 
   String _formatDate(DateTime dt) {
     final now = DateTime.now();
     final diff = now.difference(dt);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
-    if (diff.inDays < 1) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return DateFormat('MMM d, yyyy').format(dt);
+    if (diff.inMinutes < 1) return tr('Just now');
+    if (diff.inHours < 1) return tr('{0}m ago', [diff.inMinutes]);
+    if (diff.inDays < 1) return tr('{0}h ago', [diff.inHours]);
+    if (diff.inDays < 7) return tr('{0}d ago', [diff.inDays]);
+    return DateFormat.yMMMd().format(dt);
   }
 }
 
@@ -1236,20 +873,17 @@ class _ImagePreviewScreen extends StatelessWidget {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: Text(
-          _fileName(uri),
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
-        ),
+        title: Text(_fileName(uri), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),
         actions: [
           if (!kIsWeb) ...[
             IconButton(
               icon: const Icon(Icons.download_rounded),
-              tooltip: 'Save to Device',
+              tooltip: tr('Save to Device'),
               onPressed: () => _downloadImage(context),
             ),
             IconButton(
               icon: const Icon(Icons.share_rounded),
-              tooltip: 'Share',
+              tooltip: tr('Share'),
               onPressed: () => _shareImage(context),
             ),
           ],
@@ -1259,17 +893,14 @@ class _ImagePreviewScreen extends StatelessWidget {
         child: InteractiveViewer(
           minScale: 0.5,
           maxScale: 5.0,
-          child: !kIsWeb && uri.scheme == 'file'
-              ? Image.file(
-                  File(uri.toFilePath()),
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => _errorWidget(theme),
-                )
-              : Image.network(
-                  imagePath,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => _errorWidget(theme),
-                ),
+          child:
+              !kIsWeb && uri.scheme == 'file'
+                  ? Image.file(
+                    File(uri.toFilePath()),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => _errorWidget(theme),
+                  )
+                  : Image.network(imagePath, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _errorWidget(theme)),
         ),
       ),
     );
@@ -1278,9 +909,9 @@ class _ImagePreviewScreen extends StatelessWidget {
   String _fileName(Uri uri) {
     if (uri.scheme == 'file') {
       final segments = uri.pathSegments;
-      return segments.isNotEmpty ? segments.last : 'Image';
+      return segments.isNotEmpty ? segments.last : tr('Image');
     }
-    return uri.pathSegments.isNotEmpty ? uri.pathSegments.last : 'Image';
+    return uri.pathSegments.isNotEmpty ? uri.pathSegments.last : tr('Image');
   }
 
   Future<void> _downloadImage(BuildContext context) async {
@@ -1306,22 +937,20 @@ class _ImagePreviewScreen extends StatelessWidget {
       }
 
       final savedPath = await FilePicker.platform.saveFile(
-        dialogTitle: 'Select where to save image',
+        dialogTitle: tr('Select where to save image'),
         fileName: fileName,
         type: FileType.image,
         bytes: bytes,
       );
 
       if (savedPath != null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Image saved successfully to: $savedPath')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(tr('Image saved successfully to: {0}', [savedPath]))));
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save image: $e')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Could not save image: {0}', [e]))));
       }
     }
   }
@@ -1347,12 +976,10 @@ class _ImagePreviewScreen extends StatelessWidget {
         throw Exception('File not found');
       }
 
-      await Share.shareXFiles([XFile(filePath)], text: 'Image from note');
+      await Share.shareXFiles([XFile(filePath)], text: tr('Image from note'));
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share image: $e')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Could not share image: {0}', [e]))));
       }
     }
   }
@@ -1365,10 +992,7 @@ class _ImagePreviewScreen extends StatelessWidget {
         children: [
           const Icon(Icons.broken_image_outlined, size: 64, color: Colors.white54),
           const SizedBox(height: 16),
-          const Text(
-            'Image not found',
-            style: TextStyle(color: Colors.white54, fontSize: 16),
-          ),
+          Text(tr('Image not found'), style: TextStyle(color: Colors.white54, fontSize: 16)),
         ],
       ),
     );

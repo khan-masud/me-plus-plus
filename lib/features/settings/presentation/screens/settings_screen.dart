@@ -1,25 +1,28 @@
-import 'package:flutter/foundation.dart';
+import '../../../../providers/language_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:image_cropper/image_cropper.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/services/update_checker.dart';
+import '../../../../core/services/usage_reports.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_card.dart';
-import '../../../../providers/theme_provider.dart';
-import '../../../../providers/auth_provider.dart';
-import '../../../../providers/profile_provider.dart';
-import '../../../../providers/notification_preferences_provider.dart';
+import '../../../../core/utils/money.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/settings_tile.dart';
+import '../../../../providers/currency_provider.dart';
 import '../../../../providers/dashboard_preferences_provider.dart';
-import '../../../../core/database/database_provider.dart';
-import '../../../../core/services/backup_service.dart';
-import '../../../../core/services/incomplete_reminder_scheduler.dart';
-import '../../../../core/services/notification_service.dart';
-import '../../../auth/presentation/screens/pin_setup_screen.dart';
-import '../../../dashboard/data/weather_provider.dart';
+import '../../../../providers/notification_preferences_provider.dart';
+import '../../../../providers/profile_provider.dart';
+import '../../../../providers/theme_provider.dart';
+import '../widgets/backup_section.dart';
+import '../widgets/choice_dialog.dart';
+import '../widgets/profile_sheet.dart';
+import '../widgets/security_section.dart';
+import 'trash_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -29,701 +32,232 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _isSavingProfile = false;
-  bool _isBackupBusy = false;
-  String _appVersion = '';
+  static Map<ThemeMode, String> get _themeNames => {
+    ThemeMode.system: tr('Same as the phone'),
+    ThemeMode.light: tr('Light'),
+    ThemeMode.dark: tr('Dark'),
+  };
+
+  String _version = '';
+  bool _checkingForUpdate = false;
 
   @override
   void initState() {
     super.initState();
-    _loadVersion();
+    PackageInfo.fromPlatform().then((info) {
+      if (mounted) setState(() => _version = '${info.version} (${info.buildNumber})');
+    }).catchError((_) {});
   }
 
-  Future<void> _loadVersion() async {
-    final info = await PackageInfo.fromPlatform();
-    if (mounted) {
-      setState(() => _appVersion = info.version);
-    }
+  Future<void> _checkForUpdate() async {
+    setState(() => _checkingForUpdate = true);
+    final message = await UpdateChecker.check(context);
+    if (!mounted) return;
+    setState(() => _checkingForUpdate = false);
+    if (message != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final profile = ref.watch(userProfileProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final authState = ref.watch(authProvider);
-    final notificationPrefs = ref.watch(notificationPreferencesProvider);
-    final weatherApiKeyAsync = ref.watch(weatherApiKeyProvider);
-    final dashboardPrefs = ref.watch(dashboardPreferencesProvider);
-
-    final isDark = themeMode == ThemeMode.dark;
-    final reminderTimeText = MaterialLocalizations.of(context).formatTimeOfDay(
-      notificationPrefs.routineReminderTime,
-      alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat,
-    );
-    final birthdayTimeText = MaterialLocalizations.of(context).formatTimeOfDay(
-      notificationPrefs.birthdayReminderTime,
-      alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat,
-    );
-    final debtReminderTimeText = MaterialLocalizations.of(context).formatTimeOfDay(
-      notificationPrefs.debtReminderTime,
-      alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat,
-    );
-    final incompleteIntervalText = _incompleteIntervalLabel(
-      notificationPrefs.incompleteReminderIntervalHours,
-    );
-    final currentCustomKey = weatherApiKeyAsync.value ?? '';
-    final weatherKeyStatus = currentCustomKey.isNotEmpty
-        ? 'Custom key: ${currentCustomKey.substring(0, currentCustomKey.length > 8 ? 8 : currentCustomKey.length)}...'
-        : 'Using default key';
+    final currency = ref.watch(currencyProvider);
+    ref.watch(languageProvider);
+    final notifications = ref.watch(notificationPreferencesProvider);
+    final dashboard = ref.watch(dashboardPreferencesProvider);
+    String time(TimeOfDay t) => formatClock(context, t);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-      ),
+      appBar: AppBar(title: Text(tr('Settings'))),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          // Profile Header Card
-          _buildProfileHeader(theme, profile),
+          const _ProfileCard(),
           const SizedBox(height: 24),
-
-          // Appearance
-          _sectionLabel(context, 'Appearance & Theme', Icons.palette_outlined),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: _tile(
-              context: context,
-              icon: Icons.dark_mode_outlined,
-              iconColor: AppColors.purple,
-              title: 'Dark Mode',
-              subtitle: isDark ? 'Dark theme is on' : 'Light theme is on',
-              trailing: Switch(
-                value: isDark,
-                onChanged: (_) => ref.read(themeModeProvider.notifier).toggle(),
+          SettingsSection(
+            title: tr('General'),
+            children: [
+              SettingsTile(
+                icon: Icons.translate_rounded,
+                title: tr('Language'),
+                subtitle: currentLanguage.label,
+                onTap: () async {
+                  final choice = await showChoice(
+                    context,
+                    title: tr('Language'),
+                    current: currentLanguage,
+                    options: {for (final l in AppLanguage.values) l: l.label},
+                  );
+                  if (choice != null) await ref.read(languageProvider.notifier).choose(choice);
+                },
               ),
-            ),
+              SettingsTile(
+                icon: Icons.dark_mode_outlined,
+                title: tr('Theme'),
+                subtitle: _themeNames[themeMode],
+                onTap: () async {
+                  final mode = await showChoice(context, title: tr('Theme'), current: themeMode, options: _themeNames);
+                  if (mode != null) await ref.read(themeModeProvider.notifier).setTheme(mode);
+                },
+              ),
+              SettingsTile(
+                icon: Icons.payments_outlined,
+                title: tr('Currency'),
+                subtitle: '${currency.name} (${currency.symbol.trim()})',
+                onTap: () async {
+                  final choice = await showChoice(
+                    context,
+                    title: tr('Currency'),
+                    current: currency,
+                    options: {for (final c in currencies) c: '${c.name} (${c.symbol.trim()})'},
+                  );
+                  if (choice != null) await ref.read(currencyProvider.notifier).choose(choice);
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 20),
-
-          // Dashboard Display Customization
-          _sectionLabel(context, 'Dashboard Display', Icons.dashboard_customize_outlined),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _tile(
-                  context: context,
-                  icon: Icons.format_quote_rounded,
-                  iconColor: AppColors.orange,
-                  title: 'Daily Motivation',
-                  subtitle: 'Show daily inspirational quotes',
-                  trailing: Switch(
-                    value: dashboardPrefs.showDailyMotivation,
-                    onChanged: (v) => ref.read(dashboardPreferencesProvider.notifier).toggleMotivation(v),
-                  ),
-                ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.history_edu_rounded,
-                  iconColor: AppColors.primary,
-                  title: 'Daily Events',
-                  subtitle: 'Show today in history & historical echoes',
-                  trailing: Switch(
-                    value: dashboardPrefs.showDailyEvents,
-                    onChanged: (v) => ref.read(dashboardPreferencesProvider.notifier).toggleEvents(v),
-                  ),
-                ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.wb_sunny_outlined,
-                  iconColor: AppColors.teal,
-                  title: 'Weather Widget',
-                  subtitle: 'Show live weather & forecast on dashboard',
-                  trailing: Switch(
-                    value: dashboardPrefs.showWeather,
-                    onChanged: (v) => ref.read(dashboardPreferencesProvider.notifier).toggleWeather(v),
-                  ),
-                ),
-              ],
-            ),
+          SettingsSection(
+            title: tr('Home screen'),
+            children: [
+              SettingsTile(
+                icon: Icons.wb_sunny_outlined,
+                title: tr('Weather'),
+                subtitle: tr('Sends your approximate location to open-meteo.com'),
+                value: dashboard.showWeather,
+                onChanged: ref.read(dashboardPreferencesProvider.notifier).toggleWeather,
+              ),
+              SettingsTile(
+                icon: Icons.format_quote_rounded,
+                title: tr('Quote of the day'),
+                value: dashboard.showDailyMotivation,
+                onChanged: ref.read(dashboardPreferencesProvider.notifier).toggleMotivation,
+              ),
+              SettingsTile(
+                icon: Icons.history_edu_rounded,
+                title: tr('On this day'),
+                subtitle: tr('An event from history, from Wikipedia'),
+                value: dashboard.showDailyEvents,
+                onChanged: ref.read(dashboardPreferencesProvider.notifier).toggleEvents,
+              ),
+            ],
           ),
-          const SizedBox(height: 20),
-
-          // Security
-          _sectionLabel(context, 'Security', Icons.shield_outlined),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: _tile(
-              context: context,
-              icon: Icons.lock_outline_rounded,
-              iconColor: AppColors.primary,
-              title: 'App Lock',
-              subtitle: authState.isPinSet ? 'PIN is enabled' : 'No PIN set',
-              trailing: Switch(
-                value: authState.isPinSet,
-                onChanged: (value) {
-                  if (value) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PinSetupScreen()),
-                    );
-                  } else {
-                    _showRemovePinDialog(context, ref);
+          const SecuritySection(),
+          SettingsSection(
+            title: tr('Reminders'),
+            children: [
+              SettingsTile(
+                icon: Icons.schedule_rounded,
+                title: tr('Daily routine reminder'),
+                subtitle: time(notifications.routineReminderTime),
+                onTap: () => _pickDailyReminderTime(context),
+              ),
+              SettingsTile(
+                icon: Icons.notifications_active_outlined,
+                title: tr('Sound and vibration'),
+                subtitle: _alertModeLabel(notifications.alertMode),
+                onTap: () async {
+                  final mode = await showChoice(
+                    context,
+                    title: tr('Sound and vibration'),
+                    current: notifications.alertMode,
+                    options: {for (final m in ReminderAlertMode.values) m: _alertModeLabel(m)},
+                  );
+                  if (mode != null) await ref.read(notificationPreferencesProvider.notifier).setAlertMode(mode);
+                },
+              ),
+              SettingsTile(
+                icon: Icons.repeat_rounded,
+                title: tr('Remind again about unfinished work'),
+                subtitle: _intervalLabel(notifications.incompleteReminderIntervalHours),
+                onTap: () async {
+                  final hours = await showChoice(
+                    context,
+                    title: tr('Remind again'),
+                    current: notifications.incompleteReminderIntervalHours,
+                    options: {for (final h in NotificationPreferencesState.intervalOptions) h: _intervalLabel(h)},
+                  );
+                  if (hours != null) {
+                    await ref.read(notificationPreferencesProvider.notifier).setIncompleteReminderIntervalHours(hours);
                   }
                 },
               ),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Integrations
-          _sectionLabel(context, 'Integrations', Icons.api_outlined),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: _tile(
-              context: context,
-              icon: Icons.wb_cloudy_outlined,
-              iconColor: AppColors.teal,
-              title: 'Weather API Key',
-              subtitle: weatherKeyStatus,
-              trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-              onTap: () => _showWeatherApiKeyDialog(context, currentCustomKey),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Notifications
-          _sectionLabel(context, 'Notifications & Reminders', Icons.notifications_none_rounded),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _tile(
-                  context: context,
-                  icon: Icons.schedule_rounded,
-                  iconColor: AppColors.primary,
-                  title: 'Daily Routine Reminder',
-                  subtitle: reminderTimeText,
-                  trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                  onTap: () => _pickDailyReminderTime(context),
+              SettingsTile(
+                icon: Icons.cake_outlined,
+                title: tr('Birthday reminders'),
+                subtitle: time(notifications.birthdayReminderTime),
+                onTap: () => _pickBirthdayReminderTime(context),
+              ),
+              SettingsTile(
+                icon: Icons.handshake_outlined,
+                title: tr('Debt reminders'),
+                subtitle: tr('On the day a debt is due'),
+                value: notifications.enableDebtReminders,
+                onChanged: ref.read(notificationPreferencesProvider.notifier).setEnableDebtReminders,
+              ),
+              if (notifications.enableDebtReminders) ...[
+                SettingsTile(
+                  icon: Icons.access_time_rounded,
+                  title: tr('Debt reminder time'),
+                  subtitle: time(notifications.debtReminderTime),
+                  onTap: () => _pickDebtReminderTime(context),
                 ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.notifications_active_rounded,
-                  iconColor: AppColors.warning,
-                  title: 'Reminder Type',
-                  subtitle: _alertModeLabel(notificationPrefs.alertMode),
-                  trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                  onTap: () => _pickAlertMode(context),
-                ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.repeat_rounded,
-                  iconColor: AppColors.info,
-                  title: 'Incomplete Reminder Interval',
-                  subtitle: incompleteIntervalText,
-                  trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                  onTap: () => _pickIncompleteReminderInterval(context),
-                ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.cake_outlined,
-                  iconColor: AppColors.pink,
-                  title: 'Birthday Notification Time',
-                  subtitle: birthdayTimeText,
-                  trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                  onTap: () => _pickBirthdayReminderTime(context),
-                ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.account_balance_wallet_outlined,
-                  iconColor: AppColors.error,
-                  title: 'Debt Due Date Reminders',
-                  subtitle: 'Alarms & notifications for upcoming debts',
-                  trailing: Switch(
-                    value: notificationPrefs.enableDebtReminders,
-                    onChanged: (v) async {
-                      await ref.read(notificationPreferencesProvider.notifier).setEnableDebtReminders(v);
-                      final debts = await ref.read(databaseProvider).getAllDebts();
-                      await ref.read(notificationServiceProvider).rescheduleAllDebtReminders(
-                        debts: debts,
-                        prefs: ref.read(notificationPreferencesProvider),
-                      );
-                    },
-                  ),
-                ),
-                if (notificationPrefs.enableDebtReminders) ...[
-                  _divider(theme),
-                  _tile(
-                    context: context,
-                    icon: Icons.access_time_rounded,
-                    iconColor: AppColors.error,
-                    title: 'Debt Reminder Time',
-                    subtitle: debtReminderTimeText,
-                    trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                    onTap: () => _pickDebtReminderTime(context),
-                  ),
-                  _divider(theme),
-                  _tile(
-                    context: context,
-                    icon: Icons.event_available_outlined,
-                    iconColor: AppColors.warning,
-                    title: 'Remind 1 Day Before',
-                    subtitle: 'Send an advance reminder 24 hours prior',
-                    trailing: Switch(
-                      value: notificationPrefs.debtRemindDayBefore,
-                      onChanged: (v) async {
-                        await ref.read(notificationPreferencesProvider.notifier).setDebtRemindDayBefore(v);
-                        final debts = await ref.read(databaseProvider).getAllDebts();
-                        await ref.read(notificationServiceProvider).rescheduleAllDebtReminders(
-                          debts: debts,
-                          prefs: ref.read(notificationPreferencesProvider),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Data & Backups
-          _sectionLabel(context, 'Data & Backups', Icons.storage_outlined),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _tile(
-                  context: context,
-                  icon: Icons.download_outlined,
-                  iconColor: AppColors.success,
-                  title: _isBackupBusy ? 'Processing...' : 'Create Backup',
-                  subtitle: 'Export all app data to a zip file',
-                  trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                  onTap: _isBackupBusy ? null : _runManualBackup,
-                ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.restore_rounded,
-                  iconColor: AppColors.warning,
-                  title: 'Restore Backup',
-                  subtitle: 'Import and restore from backup file',
-                  trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                  onTap: _isBackupBusy ? null : _confirmRestore,
+                SettingsTile(
+                  icon: Icons.event_available_outlined,
+                  title: tr('Also one day before'),
+                  value: notifications.debtRemindDayBefore,
+                  onChanged: ref.read(notificationPreferencesProvider.notifier).setDebtRemindDayBefore,
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // About
-          _sectionLabel(context, 'About', Icons.info_outline_rounded),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                _tile(
-                  context: context,
-                  icon: Icons.tag_rounded,
-                  iconColor: AppColors.teal,
-                  title: 'Version',
-                  subtitle: _appVersion.isNotEmpty ? _appVersion : '...',
-                ),
-                _divider(theme),
-                _tile(
-                  context: context,
-                  icon: Icons.favorite_outline_rounded,
-                  iconColor: AppColors.pink,
-                  title: 'Developed by',
-                  subtitle: 'Abdullah Al Masud',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 40),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProfileHeader(ThemeData theme, UserProfileState profile) {
-    final displayName = profile.name.isEmpty ? 'User' : profile.name;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: Colors.white.withValues(alpha: 0.2),
-            backgroundImage: profile.imageProvider,
-            child: !profile.hasPhoto
-                ? Text(
-                    displayName.substring(0, 1).toUpperCase(),
-                    style: AppTypography.headingLarge.copyWith(color: Colors.white),
-                  )
-                : null,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  displayName,
-                  style: AppTypography.headingMedium.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  profile.hasPhoto ? 'Profile photo is set' : 'Tap to personalize',
-                  style: AppTypography.bodySmall.copyWith(color: Colors.white70),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 22),
-            onPressed: _isSavingProfile ? null : () => _showEditProfileSheet(context),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionLabel(BuildContext context, String title, IconData icon) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 10),
-      child: Row(
-        children: [
-          Icon(icon, size: 15, color: theme.colorScheme.primary),
-          const SizedBox(width: 6),
-          Text(
-            title.toUpperCase(),
-            style: AppTypography.labelSmall.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _divider(ThemeData theme) =>
-      Divider(height: 1, indent: 56, color: theme.colorScheme.outline.withValues(alpha: 0.4));
-
-  Widget _tile({
-    required BuildContext context,
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    String? subtitle,
-    Widget? trailing,
-    VoidCallback? onTap,
-  }) {
-    final theme = Theme.of(context);
-    return Material(
-      color: Colors.transparent,
-      child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-        leading: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: iconColor, size: 20),
-        ),
-        title: Text(
-          title,
-          style: AppTypography.labelLarge.copyWith(
-            color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: subtitle != null
-            ? Text(
-                subtitle,
-                style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              )
-            : null,
-        trailing: trailing,
-      ),
-    );
-  }
-
-  void _showWeatherApiKeyDialog(BuildContext context, String currentKey) {
-    final ctrl = TextEditingController(text: currentKey);
-    bool obscure = true;
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Row(
-            children: [
-              Icon(Icons.wb_cloudy_outlined, color: AppColors.teal, size: 22),
-              const SizedBox(width: 8),
-              const Text('Weather API Key'),
             ],
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const BackupSection(),
+          SettingsSection(
+            title: tr('Data and privacy'),
             children: [
-              Text(
-                'Enter your WeatherAPI.com key for dashboard weather. Leave empty to use the built-in default.',
-                style: AppTypography.bodySmall,
+              SettingsTile(
+                icon: Icons.delete_outline_rounded,
+                title: tr('Trash'),
+                subtitle: tr('Restore what you deleted in the last 30 days'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrashScreen())),
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: ctrl,
-                obscureText: obscure,
-                decoration: InputDecoration(
-                  labelText: 'API Key',
-                  hintText: 'Paste your key here...',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    onPressed: () => setDialogState(() => obscure = !obscure),
-                  ),
-                ),
+              SettingsTile(
+                icon: Icons.bug_report_outlined,
+                title: tr('Share crash and usage reports'),
+                subtitle: tr('Crashes and the names of screens you open go to Google Firebase. Never what you write.'),
+                value: UsageReports.isOn,
+                onChanged: (on) async {
+                  await UsageReports.setOn(on);
+                  if (mounted) setState(() {});
+                },
               ),
             ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            TextButton(
-              onPressed: () async {
-                await ref.read(weatherApiKeyProvider.notifier).saveKey('');
-                ctrl.clear();
-                setDialogState(() {});
-              },
-              child: const Text('Clear'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                final newKey = ctrl.text.trim();
-                await ref.read(weatherApiKeyProvider.notifier).saveKey(newKey);
-                ref.invalidate(weatherProvider);
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(newKey.isEmpty ? 'Reverted to default key' : 'Weather API key saved!'),
-                    ),
-                  );
-                }
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _showEditProfileSheet(BuildContext context) async {
-    final current = ref.read(userProfileProvider);
-    final nameCtrl = TextEditingController(text: current.name);
-    XFile? pickedImage;
-    Uint8List? pickedImageBytes;
-
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final theme = Theme.of(ctx);
-        final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            final previewName = nameCtrl.text.trim().isEmpty ? 'User' : nameCtrl.text.trim();
-            ImageProvider? avatarImage;
-            if (pickedImageBytes != null) {
-              avatarImage = MemoryImage(pickedImageBytes!);
-            } else {
-              avatarImage = current.imageProvider;
-            }
-            return AnimatedPadding(
-              duration: const Duration(milliseconds: 180),
-              padding: EdgeInsets.only(bottom: bottomInset),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 40, height: 4,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.outline,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text('Edit Profile', style: AppTypography.headingMedium),
-                    const SizedBox(height: 16),
-                    Center(
-                      child: Stack(
-                        children: [
-                          CircleAvatar(
-                            radius: 40,
-                            backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                            backgroundImage: avatarImage,
-                            child: avatarImage == null
-                                ? Text(previewName.substring(0, 1).toUpperCase(),
-                                    style: AppTypography.headingSmall.copyWith(color: AppColors.primaryDark))
-                                : null,
-                          ),
-                          Positioned(
-                            bottom: 0, right: 0,
-                            child: GestureDetector(
-                              onTap: () async {
-                                final cropped = await _pickAndCropImage(context);
-                                if (cropped != null) {
-                                  setSheetState(() {
-                                    pickedImage = cropped.file;
-                                    pickedImageBytes = cropped.bytes;
-                                  });
-                                }
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                                child: const Icon(Icons.camera_alt_rounded, size: 16, color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (avatarImage != null)
-                      TextButton(
-                        onPressed: () {
-                          setSheetState(() { pickedImage = null; pickedImageBytes = null; });
-                          if (current.hasPhoto) ref.read(userProfileProvider.notifier).removeProfileImage();
-                        },
-                        child: const Text('Remove Photo', style: TextStyle(color: AppColors.error)),
-                      ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: nameCtrl,
-                      onChanged: (_) => setSheetState(() {}),
-                      decoration: const InputDecoration(labelText: 'Your name', hintText: 'Type your name'),
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          setState(() => _isSavingProfile = true);
-                          await ref.read(userProfileProvider.notifier).saveName(nameCtrl.text);
-                          if (pickedImage != null) {
-                            await ref.read(userProfileProvider.notifier).saveProfileImage(
-                              pickedImage!, imageBytes: pickedImageBytes,
-                            );
-                          }
-                          if (!mounted) return;
-                          setState(() => _isSavingProfile = false);
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          ScaffoldMessenger.of(this.context).showSnackBar(
-                            const SnackBar(content: Text('Profile updated!')),
-                          );
-                        },
-                        child: const Text('Save Profile'),
-                      ),
-                    ),
-                  ],
+          SettingsSection(
+            title: tr('About'),
+            children: [
+              SettingsTile(
+                icon: Icons.system_update_alt_rounded,
+                title: tr('Check for updates'),
+                subtitle: _version.isEmpty ? null : tr('Version {0}', [_version]),
+                trailing: _checkingForUpdate
+                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : null,
+                onTap: _checkingForUpdate ? null : _checkForUpdate,
+              ),
+              SettingsTile(
+                icon: Icons.code_rounded,
+                title: tr('Source code'),
+                subtitle: tr('Developed by Abdullah Al Masud'),
+                onTap: () => launchUrl(
+                  Uri.parse('https://github.com/${UpdateChecker.githubRepo}'),
+                  mode: LaunchMode.externalApplication,
                 ),
               ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<({XFile file, Uint8List bytes})?> _pickAndCropImage(BuildContext context) async {
-    final picker = ImagePicker();
-    final photo = await picker.pickImage(source: ImageSource.gallery, imageQuality: 92);
-    if (photo == null) return null;
-    final originalBytes = await photo.readAsBytes();
-    if (!context.mounted) return (file: photo, bytes: originalBytes);
-
-    final cropStyle = await showDialog<CropStyle>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Crop style'),
-        contentPadding: EdgeInsets.zero,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(leading: const Icon(Icons.circle_outlined), title: const Text('Circle'), onTap: () => Navigator.pop(ctx, CropStyle.circle)),
-            ListTile(leading: const Icon(Icons.crop_square_rounded), title: const Text('Square'), onTap: () => Navigator.pop(ctx, CropStyle.rectangle)),
-          ],
-        ),
-      ),
-    );
-    if (cropStyle == null) return (file: photo, bytes: originalBytes);
-    if (kIsWeb) return (file: photo, bytes: originalBytes);
-
-    try {
-      final cropped = await ImageCropper().cropImage(
-        sourcePath: photo.path, compressQuality: 92,
-        aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-        uiSettings: [
-          AndroidUiSettings(toolbarTitle: 'Crop Photo', hideBottomControls: true, lockAspectRatio: true, cropStyle: CropStyle.rectangle),
-          IOSUiSettings(title: 'Crop Photo', aspectRatioLockEnabled: true, cropStyle: cropStyle),
-        ],
-      );
-      if (cropped == null) return (file: photo, bytes: originalBytes);
-      final croppedBytes = await cropped.readAsBytes();
-      return (file: XFile(cropped.path), bytes: croppedBytes);
-    } catch (e) {
-      return (file: photo, bytes: originalBytes);
-    }
-  }
-
-  void _showRemovePinDialog(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Remove PIN?'),
-        content: const Text('Your app will no longer be protected.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () {
-              ref.read(authProvider.notifier).removePin();
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PIN removed')));
-            },
-            child: const Text('Remove', style: TextStyle(color: AppColors.error)),
+              SettingsTile(
+                icon: Icons.article_outlined,
+                title: tr('Open source licences'),
+                onTap: () => showLicensePage(context: context, applicationName: 'Me++', applicationVersion: _version),
+              ),
+            ],
           ),
         ],
       ),
@@ -735,10 +269,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final time = await showTimePicker(context: context, initialTime: prefs.routineReminderTime);
     if (time != null) {
       await ref.read(notificationPreferencesProvider.notifier).setRoutineReminderTime(time);
-      await ref.read(notificationServiceProvider).scheduleGlobalDailyReminder(
-        time: time,
-        alertMode: ref.read(notificationPreferencesProvider).alertMode,
-      );
     }
   }
 
@@ -747,13 +277,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final time = await showTimePicker(context: context, initialTime: prefs.birthdayReminderTime);
     if (time != null) {
       await ref.read(notificationPreferencesProvider.notifier).setBirthdayReminderTime(time);
-      final birthdays = await ref.read(databaseProvider).getAllBirthdays();
-      await ref.read(notificationServiceProvider).rescheduleAllBirthdayReminders(
-        birthdays: birthdays,
-        alertMode: ref.read(notificationPreferencesProvider).alertMode,
-        hour: time.hour,
-        minute: time.minute,
-      );
     }
   }
 
@@ -762,112 +285,59 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final time = await showTimePicker(context: context, initialTime: prefs.debtReminderTime);
     if (time != null) {
       await ref.read(notificationPreferencesProvider.notifier).setDebtReminderTime(time);
-      final debts = await ref.read(databaseProvider).getAllDebts();
-      await ref.read(notificationServiceProvider).rescheduleAllDebtReminders(
-        debts: debts,
-        prefs: ref.read(notificationPreferencesProvider),
-      );
     }
   }
 
-  Future<void> _pickAlertMode(BuildContext context) async {
-    final mode = await showDialog<ReminderAlertMode>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Reminder Type'),
-        children: ReminderAlertMode.values.map((m) => SimpleDialogOption(
-          onPressed: () => Navigator.pop(ctx, m),
-          child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(_alertModeLabel(m))),
-        )).toList(),
-      ),
-    );
-    if (mode != null) await ref.read(notificationPreferencesProvider.notifier).setAlertMode(mode);
-  }
+  String _alertModeLabel(ReminderAlertMode mode) => switch (mode) {
+        ReminderAlertMode.ringAndVibration => tr('Sound and vibration'),
+        ReminderAlertMode.ring => tr('Sound only'),
+        ReminderAlertMode.vibration => tr('Vibration only'),
+        ReminderAlertMode.silent => tr('Silent'),
+      };
 
-  Future<void> _pickIncompleteReminderInterval(BuildContext context) async {
-    final hours = await showDialog<int>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: const Text('Repeat Interval'),
-        children: [0, 1, 2, 4, 8, 12, 24].map((h) => SimpleDialogOption(
-          onPressed: () => Navigator.pop(ctx, h),
-          child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(_incompleteIntervalLabel(h))),
-        )).toList(),
-      ),
-    );
-    if (hours != null) {
-      final prefs = ref.read(notificationPreferencesProvider);
-      await ref.read(notificationPreferencesProvider.notifier).setIncompleteReminderIntervalHours(hours);
-      await IncompleteReminderScheduler.refresh(
-        db: ref.read(databaseProvider),
-        notification: ref.read(notificationServiceProvider),
-        globalReminderTime: prefs.routineReminderTime,
-        intervalHours: hours,
-        alertMode: prefs.alertMode,
-      );
-    }
-  }
+  String _intervalLabel(int hours) => switch (hours) {
+        0 => tr('Never'),
+        1 => tr('Every hour'),
+        _ => tr('Every {0} hours', [hours]),
+      };
+}
 
-  String _alertModeLabel(ReminderAlertMode mode) {
-    switch (mode) {
-      case ReminderAlertMode.ringAndVibration: return 'Ring & Vibrate';
-      case ReminderAlertMode.ring: return 'Ring only';
-      case ReminderAlertMode.vibration: return 'Vibration only';
-      case ReminderAlertMode.silent: return 'Silent';
-    }
-  }
+class _ProfileCard extends ConsumerWidget {
+  const _ProfileCard();
 
-  String _incompleteIntervalLabel(int hours) {
-    if (hours == 0) return 'Disabled';
-    if (hours == 1) return 'Every 1 hour';
-    return 'Every $hours hours';
-  }
-
-  Future<void> _runManualBackup() async {
-    setState(() => _isBackupBusy = true);
-    try {
-      final db = ref.read(databaseProvider);
-      final service = AppBackupService(db);
-      final result = await service.createBackupFile();
-      if (!result.success && !result.cancelled) throw Exception(result.message);
-      if (result.success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message)));
-      }
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Backup failed: $e')));
-    } finally {
-      if (mounted) setState(() => _isBackupBusy = false);
-    }
-  }
-
-  Future<void> _confirmRestore() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Restore Backup?'),
-        content: const Text('This will replace all current data with data from the backup file. Continue?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Restore', style: TextStyle(color: AppColors.error)),
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(userProfileProvider);
+    final me = context.me;
+    return Tile(
+      padding: const EdgeInsets.all(16),
+      onTap: () => showFormSheet<void>(context, const ProfileSheet()),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 26,
+            backgroundColor: me.soft,
+            backgroundImage: profile.imageProvider,
+            child: profile.hasPhoto
+                ? null
+                : Text(
+                    profile.name.characters.first.toUpperCase(),
+                    style: AppTypography.headingMedium.copyWith(color: me.onSoft),
+                  ),
           ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(profile.name, style: AppTypography.headingSmall.copyWith(color: me.ink)),
+                Text(tr('Edit name and photo'), style: AppTypography.bodySmall.copyWith(color: me.mute)),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: me.mute),
         ],
       ),
     );
-    if (confirmed != true) return;
-
-    setState(() => _isBackupBusy = true);
-    try {
-      final service = AppBackupService(ref.read(databaseProvider));
-      final result = await service.restoreFromFile();
-      if (result.cancelled) return;
-      if (!result.success) throw Exception(result.message);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Restore complete!')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Restore failed: $e')));
-    } finally {
-      if (mounted) setState(() => _isBackupBusy = false);
-    }
   }
 }
