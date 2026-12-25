@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/l10n/tr.dart';
 
 class MoneyExportService {
   static Future<String> generateCsv({
@@ -52,8 +53,8 @@ class MoneyExportService {
     final monthName = DateFormat('MMMM yyyy').format(month);
     await Share.shareXFiles(
       [XFile(filePath)],
-      subject: 'Transaction Statement — $monthName',
-      text: 'Here is the transaction statement for $monthName exported from Me++.',
+      subject: tr('Transaction Statement — {0}', [monthName]),
+      text: tr('Here is the transaction statement for {0} exported from Me++.', [monthName]),
     );
   }
 

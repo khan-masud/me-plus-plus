@@ -17,6 +17,7 @@ import '../../../money/presentation/widgets/debt_share_reminder_sheet.dart';
 import '../../../diary/data/diary_lock.dart';
 import '../../../diary/presentation/screens/diary_editor_screen.dart';
 import '../../../diary/presentation/screens/diary_preview_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 // ────────────────── PROVIDERS ──────────────────
 
@@ -90,13 +91,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Calendar'),
+        title: Text(tr('Calendar')),
         centerTitle: false,
         actions: [
           TextButton.icon(
             onPressed: _goToToday,
             icon: const Icon(Icons.today_rounded, size: 18),
-            label: const Text('Today'),
+            label: Text(tr('Today')),
             style: TextButton.styleFrom(
               visualDensity: VisualDensity.compact,
               foregroundColor: AppColors.primary,
@@ -105,27 +106,27 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           // Day Layout Switcher (Grouped vs Timeline)
           PopupMenuButton<DayEventLayout>(
             icon: Icon(layout == DayEventLayout.grouped ? Icons.category_outlined : Icons.timeline_rounded),
-            tooltip: 'Layout Mode',
+            tooltip: tr('Layout Mode'),
             initialValue: layout,
             onSelected: (l) => ref.read(dayEventLayoutProvider.notifier).state = l,
             itemBuilder: (ctx) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: DayEventLayout.grouped,
                 child: Row(
                   children: [
                     Icon(Icons.category_outlined, size: 18),
                     SizedBox(width: 10),
-                    Text('Grouped by Module'),
+                    Text(tr('Grouped by Module')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: DayEventLayout.timeline,
                 child: Row(
                   children: [
                     Icon(Icons.timeline_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('Chronological Timeline'),
+                    Text(tr('Chronological Timeline')),
                   ],
                 ),
               ),
@@ -153,7 +154,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
-tooltip: 'Previous month',
+tooltip: tr('Previous month'),
                       icon: const Icon(Icons.chevron_left_rounded),
                       onPressed: _prevMonth,
                       visualDensity: VisualDensity.compact,
@@ -184,7 +185,7 @@ tooltip: 'Previous month',
                       ),
                     ),
                     IconButton(
-tooltip: 'Next month',
+tooltip: tr('Next month'),
                       icon: const Icon(Icons.chevron_right_rounded),
                       onPressed: _nextMonth,
                       visualDensity: VisualDensity.compact,
@@ -237,7 +238,7 @@ tooltip: 'Next month',
                   child: Row(
                     children: [
                       Text(
-                        DateFormat('EEEE, MMM d').format(_selectedDay!),
+                        DateFormat.MMMMEEEEd().format(_selectedDay!),
                         style: AppTypography.labelLarge.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
@@ -247,7 +248,7 @@ tooltip: 'Next month',
                       FilledButton.tonalIcon(
                         onPressed: () => _showQuickAddOptions(_selectedDay!),
                         icon: const Icon(Icons.add_rounded, size: 16),
-                        label: const Text('Add Event', style: TextStyle(fontSize: 12)),
+                        label: Text(tr('Add Event'), style: TextStyle(fontSize: 12)),
                         style: FilledButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -274,7 +275,7 @@ tooltip: 'Next month',
                 hasScrollBody: false,
                 child: Center(
                   child: Text(
-                    'Tap a day to see events',
+                    tr('Tap a day to see events'),
                     style: AppTypography.bodyMedium.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -287,7 +288,7 @@ tooltip: 'Next month',
       floatingActionButton: FloatingActionButton(
         heroTag: 'calendar_fab',
         onPressed: () => _showQuickAddOptions(_selectedDay ?? DateTime.now()),
-        tooltip: 'Quick Add Event',
+        tooltip: tr('Quick Add Event'),
         child: const Icon(Icons.add_rounded),
       ),
     );
@@ -312,7 +313,7 @@ tooltip: 'Next month',
             ),
             const SizedBox(height: 14),
             Text(
-              'Add for ${DateFormat('MMM d, yyyy').format(date)}',
+              tr('Add for {0}', [DateFormat.yMMMd().format(date)]),
               style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
@@ -322,8 +323,8 @@ tooltip: 'Next month',
                 decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
                 child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.primary),
               ),
-              title: const Text('New Task / Todo', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Add a task with due date set to this day'),
+              title: Text(tr('New Task / Todo'), style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(tr('Add a task with due date set to this day')),
               onTap: () {
                 Navigator.pop(ctx);
                 showModalBottomSheet(
@@ -340,8 +341,8 @@ tooltip: 'Next month',
                 decoration: BoxDecoration(color: AppColors.purple.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
                 child: const Icon(Icons.menu_book_rounded, color: AppColors.purple),
               ),
-              title: const Text('New Diary Entry', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Write your daily diary and personal notes for this day'),
+              title: Text(tr('New Diary Entry'), style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(tr('Write your daily diary and personal notes for this day')),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.push(
@@ -356,8 +357,8 @@ tooltip: 'Next month',
                 decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
                 child: const Icon(Icons.account_balance_wallet_outlined, color: AppColors.success),
               ),
-              title: const Text('New Transaction', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Record income or expense for this day'),
+              title: Text(tr('New Transaction'), style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(tr('Record income or expense for this day')),
               onTap: () {
                 Navigator.pop(ctx);
                 showModalBottomSheet(
@@ -374,8 +375,8 @@ tooltip: 'Next month',
                 decoration: BoxDecoration(color: AppColors.error.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
                 child: const Icon(Icons.payments_outlined, color: AppColors.error),
               ),
-              title: const Text('New Debt / Loan', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Record money lent or borrowed with due date'),
+              title: Text(tr('New Debt / Loan'), style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(tr('Record money lent or borrowed with due date')),
               onTap: () {
                 Navigator.pop(ctx);
                 showAddEditDebtModal(context, initialDueDate: date).then((_) => _refreshCalendar());
@@ -404,15 +405,15 @@ class _FilterChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = [
-      (EventFilter.all, 'All', Icons.select_all_rounded, AppColors.primary),
-      (EventFilter.todo, 'Tasks', Icons.check_circle_outline, AppColors.primary),
-      (EventFilter.diary, 'Diary', Icons.menu_book_rounded, AppColors.purple),
-      (EventFilter.transaction, 'Money', Icons.account_balance_wallet_outlined, AppColors.success),
-      (EventFilter.habit, 'Habits', Icons.trending_up_rounded, AppColors.purple),
-      (EventFilter.routine, 'Routines', Icons.repeat_rounded, AppColors.warning),
-      (EventFilter.focus, 'Timer', Icons.timer_outlined, Colors.teal),
-      (EventFilter.debt, 'Debts', Icons.money_rounded, AppColors.error),
-      (EventFilter.birthday, 'Birthdays', Icons.cake_rounded, Colors.pink),
+      (EventFilter.all, tr('All'), Icons.select_all_rounded, AppColors.primary),
+      (EventFilter.todo, tr('Tasks'), Icons.check_circle_outline, AppColors.primary),
+      (EventFilter.diary, tr('Diary'), Icons.menu_book_rounded, AppColors.purple),
+      (EventFilter.transaction, tr('Money'), Icons.account_balance_wallet_outlined, AppColors.success),
+      (EventFilter.habit, tr('Habits'), Icons.trending_up_rounded, AppColors.purple),
+      (EventFilter.routine, tr('Routines'), Icons.repeat_rounded, AppColors.warning),
+      (EventFilter.focus, tr('Timer'), Icons.timer_outlined, Colors.teal),
+      (EventFilter.debt, tr('Debts'), Icons.money_rounded, AppColors.error),
+      (EventFilter.birthday, tr('Birthdays'), Icons.cake_rounded, Colors.pink),
     ];
 
     return SizedBox(
@@ -502,12 +503,12 @@ class _DayEventsList extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  filter == EventFilter.all ? 'No events on this day' : 'No ${filter.name} events',
+                  tr('No events on this day'),
                   style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Tap "Add Event" to schedule tasks or records',
+                  tr('Tap "Add Event" to schedule tasks or records'),
                   style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
                 ),
               ],
@@ -596,20 +597,20 @@ class _DayEventsList extends ConsumerWidget {
         );
       },
       loading: () => const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
-      error: (_, __) => const SliverFillRemaining(child: Center(child: Text('Could not load events'))),
+      error: (_, __) => SliverFillRemaining(child: Center(child: Text(tr('Could not load events')))),
     );
   }
 
   String _sectionTitle(String type) {
     switch (type) {
-      case 'todo': return '📋 Tasks';
-      case 'diary': return '📔 Diary';
-      case 'transaction': return '💰 Money & Transactions';
-      case 'habit': return '✅ Habits';
-      case 'routine': return '🔄 Routines';
-      case 'focus': return '⏱ Timer & Focus';
-      case 'debt': return '💳 Debts & Loans';
-      case 'birthday': return '🎂 Birthdays';
+      case 'todo': return tr('📋 Tasks');
+      case 'diary': return tr('📔 Diary');
+      case 'transaction': return tr('💰 Money & Transactions');
+      case 'habit': return tr('✅ Habits');
+      case 'routine': return tr('🔄 Routines');
+      case 'focus': return tr('⏱ Timer & Focus');
+      case 'debt': return tr('💳 Debts & Loans');
+      case 'birthday': return tr('🎂 Birthdays');
       default: return type.toUpperCase();
     }
   }
@@ -644,7 +645,7 @@ class _CalendarGrid extends StatelessWidget {
 
     final cells = <Widget>[];
 
-    const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final dayLabels = [tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri'), tr('Sat'), tr('Sun')];
     for (final label in dayLabels) {
       cells.add(Center(
         child: Text(label, style: AppTypography.labelSmall.copyWith(
@@ -894,7 +895,7 @@ class _InteractiveEventTile extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    event['isSettled'] == true ? 'Settled' : 'Pending',
+                    event['isSettled'] == true ? tr('Settled') : tr('Pending'),
                     style: TextStyle(fontSize: 12, color: event['isSettled'] == true ? AppColors.success : AppColors.error),
                   ),
                 ],
@@ -902,7 +903,7 @@ class _InteractiveEventTile extends ConsumerWidget {
             else if (type == 'birthday')
               IconButton(
                 icon: const Icon(Icons.send_rounded, size: 16, color: Colors.pink),
-                tooltip: 'Send Birthday Wish',
+                tooltip: tr('Send Birthday Wish'),
                 onPressed: () => _launchBirthdayWish(event['phone'] as String?),
               ),
           ],
@@ -917,21 +918,21 @@ class _InteractiveEventTile extends ConsumerWidget {
       case 'todo':
         return event['description'] != null && (event['description'] as String).isNotEmpty
             ? event['description'] as String
-            : 'Task Due';
+            : tr('Task Due');
       case 'diary':
-        return 'Diary Entry • ${event['wordCount'] ?? 0} words';
+        return tr('Diary Entry • {0} words', [event['wordCount'] ?? 0]);
       case 'transaction':
-        return event['category'] != null ? '${event['category']}' : 'Transaction';
+        return event['category'] != null ? tr('${event['category']}') : tr('Transaction');
       case 'habit':
-        return 'Habit Completed';
+        return tr('Habit Completed');
       case 'routine':
-        return 'Routine Completed';
+        return tr('Routine Completed');
       case 'focus':
-        return 'Session Recorded';
+        return tr('Session Recorded');
       case 'debt':
-        return '${event['personName'] ?? 'Debt Record'}';
+        return '${event['personName'] ?? tr('Debt Record')}';
       case 'birthday':
-        return 'Birthday Celebration';
+        return tr('Birthday Celebration');
       default:
         return type;
     }
@@ -977,7 +978,7 @@ class _InteractiveEventTile extends ConsumerWidget {
 
   void _launchBirthdayWish(String? phone) async {
     if (phone == null || phone.isEmpty) return;
-    final uri = Uri.parse('https://wa.me/${whatsAppNumber(phone) ?? ''}?text=${Uri.encodeComponent("Happy Birthday! Wishing you a wonderful year ahead! 🎂🎉")}');
+    final uri = Uri.parse('https://wa.me/${whatsAppNumber(phone) ?? ''}?text=${Uri.encodeComponent(tr('Happy Birthday! Wishing you a wonderful year ahead! 🎂🎉'))}');
     try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {}

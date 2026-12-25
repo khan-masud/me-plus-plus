@@ -21,6 +21,7 @@ import 'features/onboarding/onboarding_screen.dart';
 import 'features/todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
 import 'providers/auth_provider.dart';
 import 'providers/currency_provider.dart';
+import 'providers/language_provider.dart';
 import 'providers/notification_preferences_provider.dart';
 import 'providers/profile_provider.dart';
 import 'app.dart';
@@ -47,6 +48,7 @@ void main() async {
 Future<void> _loadGlobals() async {
   await loadCurrency();
   await loadOnboarding();
+  await loadLanguage(newUser: needsOnboarding);
 }
 
 /// Owns the provider scope, so that a restored backup can start the app over
@@ -115,6 +117,7 @@ class _AppWithStartupTasksState extends ConsumerState<_AppWithStartupTasks> with
           .listen((_) => _queueSync());
     }
     ref.listenManual(notificationPreferencesProvider, (_, __) => _queueSync());
+    ref.listenManual(languageProvider, (_, __) => _queueSync());
     ref.listenManual(userProfileProvider.select((p) => p.name), (_, __) => _queueSync());
     ref.listenManual(authProvider.select((a) => (a.isLoading, a.isPinSet)), (_, __) => _queueSync());
     WidgetsBinding.instance.addPostFrameCallback((_) => _startup(db));

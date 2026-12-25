@@ -13,6 +13,7 @@ import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/notes_provider.dart';
 import 'note_editor_screen.dart';
 import 'note_preview_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 // View mode toggle
 final noteViewModeProvider = StateProvider<bool>((ref) => false); // false=list, true=grid
@@ -58,7 +59,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notes'),
+        title: Text(tr('Notes')),
         centerTitle: false,
         actions: [
           Consumer(
@@ -66,7 +67,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
               final isGrid = ref.watch(noteViewModeProvider);
               return IconButton(
                 icon: Icon(isGrid ? Icons.view_list_rounded : Icons.grid_view_rounded),
-                tooltip: isGrid ? 'List view' : 'Grid view',
+                tooltip: isGrid ? tr('List view') : tr('Grid view'),
                 onPressed: () => ref.read(noteViewModeProvider.notifier).state = !isGrid,
               );
             },
@@ -87,12 +88,12 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                   controller: _search,
                   onChanged: (v) => ref.read(noteSearchProvider.notifier).state = v,
                   decoration: InputDecoration(
-                    hintText: 'Search your notes',
+                    hintText: tr('Search your notes'),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: ref.watch(noteSearchProvider).isNotEmpty 
                       ? IconButton(
                           icon: const Icon(Icons.close_rounded),
-                          tooltip: 'Clear search',
+                          tooltip: tr('Clear search'),
                           onPressed: () {
                             _search.clear();
                             ref.read(noteSearchProvider.notifier).state = '';
@@ -121,7 +122,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                     physics: const BouncingScrollPhysics(),
                     children: [
                       _FolderChip(
-                        label: 'All',
+                        label: tr('All'),
                         isActive: !folders.contains(activeFolder),
                         onTap: () => ref.read(noteFolderFilterProvider.notifier).state = null,
                       ),
@@ -221,7 +222,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                       Icon(Icons.error_outline_rounded, size: 48,
                           color: Theme.of(context).colorScheme.error),
                       const SizedBox(height: 12),
-                      const Text('Could not load notes'),
+                      Text(tr('Could not load notes')),
                     ],
                   ),
                 )),
@@ -231,7 +232,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'notes_fab',
-        tooltip: 'New note',
+        tooltip: tr('New note'),
         onPressed: () => _openWithFadeSlide(context, NoteEditorScreen(folder: activeFolder)),
         backgroundColor: theme.colorScheme.primaryContainer,
         elevation: 4,
@@ -265,7 +266,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         type: 'note',
         id: note.id,
         title: note.title,
-        message: 'Note deleted',
+        message: tr('Note deleted'),
         delete: (db) => db.deleteNote(note.id),
       );
 
@@ -277,7 +278,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         children: [
           Icon(Icons.lightbulb_outline_rounded, size: 80, color: theme.colorScheme.surfaceContainerHighest),
           const SizedBox(height: 20),
-          Text(searching ? 'No notes match' : 'Notes you add appear here', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(searching ? tr('No notes match') : tr('Notes you add appear here'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -308,7 +309,7 @@ class _NoteCard extends StatelessWidget {
     final tileBg = isDefaultColor
         ? Colors.transparent
         : backgroundColor.withValues(alpha: isDark ? 0.35 : 0.25);
-    final titleText = note.title.trim().isEmpty ? 'Untitled note' : note.title.trim();
+    final titleText = note.title.trim().isEmpty ? tr('Untitled note') : note.title.trim();
     final titleColor = isDefaultColor
         ? theme.colorScheme.onSurface
         : (isDark ? Colors.white : Colors.black87);
@@ -348,7 +349,7 @@ class _NoteCard extends StatelessWidget {
                 size: 18,
                 color: note.isPinned ? theme.colorScheme.primary : (isDefaultColor ? theme.colorScheme.onSurfaceVariant : (isDark ? Colors.white70 : Colors.black54)),
               ),
-              tooltip: note.isPinned ? 'Unpin' : 'Pin',
+              tooltip: note.isPinned ? tr('Unpin') : tr('Pin'),
               onPressed: onTogglePin,
             ),
           ],
@@ -366,12 +367,12 @@ class _NoteCard extends StatelessWidget {
           children: [
             ListTile(
               leading: Icon(note.isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
-              title: Text(note.isPinned ? 'Unpin note' : 'Pin note'),
+              title: Text(note.isPinned ? tr('Unpin note') : tr('Pin note')),
               onTap: () { Navigator.pop(ctx); onTogglePin(); },
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-              title: const Text('Delete note', style: TextStyle(color: AppColors.error)),
+              title: Text(tr('Delete note'), style: TextStyle(color: AppColors.error)),
               onTap: () { Navigator.pop(ctx); onDelete(); },
             ),
           ],
@@ -405,7 +406,7 @@ class _NoteGridCard extends StatelessWidget {
     final tileBg = isDefaultColor
         ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3)
         : backgroundColor.withValues(alpha: isDark ? 0.35 : 0.25);
-    final titleText = note.title.trim().isEmpty ? 'Untitled note' : note.title.trim();
+    final titleText = note.title.trim().isEmpty ? tr('Untitled note') : note.title.trim();
     final contentPreview = note.content.trim();
     final titleColor = isDefaultColor
         ? theme.colorScheme.onSurface
@@ -492,12 +493,12 @@ class _NoteGridCard extends StatelessWidget {
           children: [
             ListTile(
               leading: Icon(note.isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
-              title: Text(note.isPinned ? 'Unpin note' : 'Pin note'),
+              title: Text(note.isPinned ? tr('Unpin note') : tr('Pin note')),
               onTap: () { Navigator.pop(ctx); onTogglePin(); },
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-              title: const Text('Delete note', style: TextStyle(color: AppColors.error)),
+              title: Text(tr('Delete note'), style: TextStyle(color: AppColors.error)),
               onTap: () { Navigator.pop(ctx); onDelete(); },
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/l10n/tr.dart';
 
 /// Asks for one of [options] and marks the current one.
 Future<T?> showChoice<T>(
@@ -26,6 +27,6 @@ Future<T?> showChoice<T>(
             ),
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel')))],
       ),
     );

@@ -12,6 +12,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/settings_tile.dart';
 import '../../../../main.dart';
 import '../../../../providers/auth_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class BackupSection extends ConsumerStatefulWidget {
   const BackupSection({super.key});
@@ -47,7 +48,7 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
       _say(e.message);
     } catch (e) {
       debugPrint('Backup operation failed: $e');
-      _say('Something went wrong. Your data was not changed.');
+      _say(tr('Something went wrong. Your data was not changed.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -61,7 +62,7 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
           ? await service.exportToShareSheet(password: options.password)
           : await service.exportToFile(password: options.password) != null;
       if (!done) return;
-      _say('Backup saved');
+      _say(tr('Backup saved'));
       await _loadLastExport();
     });
   }
@@ -93,31 +94,31 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
   }
 
   Future<bool> _confirm(BackupPreview preview) async {
-    const labels = {
+    final labels = {
       'todos': 'tasks',
       'notes': 'notes',
       'transactions': 'transactions',
-      'diary_entries': 'diary entries',
+      'diary_entries': tr('diary entries'),
       'habits': 'habits',
       'links': 'links',
     };
     final summary = [
       for (final e in labels.entries)
-        if ((preview.counts[e.key] ?? 0) > 0) '${preview.counts[e.key]} ${e.value}',
+        if ((preview.counts[e.key] ?? 0) > 0) '${preview.counts[e.key]} ${tr(e.value)}',
     ].join(', ');
-    final date = preview.createdAt == null ? 'an unknown date' : DateFormat.yMMMMd().add_jm().format(preview.createdAt!);
+    final date = preview.createdAt == null ? tr('an unknown date') : DateFormat.yMMMMd().add_jm().format(preview.createdAt!);
     return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Replace all data?'),
-            content: Text('This backup is from $date${summary.isEmpty ? ' and is empty' : ' and has $summary'}.\n\n'
-                'Everything now in the app is replaced. You can undo this from Settings.'),
+            title: Text(tr('Replace all data?')),
+            content: Text(tr('This backup is from {0}{1}.\n\n', [date, summary.isEmpty ? tr(' and is empty') : tr(' and has {0}', [summary])]) +
+                tr('Everything now in the app is replaced. You can undo this from Settings.')),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: AppColors.error),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Replace'),
+                child: Text(tr('Replace')),
               ),
             ],
           ),
@@ -131,16 +132,16 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
     final picked = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Copies on this phone'),
+        title: Text(tr('Copies on this phone')),
         children: [
           if (backups.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              child: Text('No copies yet. One is made on each day you open the app.'),
+              child: Text(tr('No copies yet. One is made on each day you open the app.')),
             ),
           for (final b in backups)
             ListTile(
-              title: Text(b.name == AppBackupService.beforeRestoreName ? 'Before the last restore' : 'Automatic copy'),
+              title: Text(b.name == AppBackupService.beforeRestoreName ? tr('Before the last restore') : tr('Automatic copy')),
               subtitle: Text(DateFormat.yMMMMd().add_jm().format(b.modified)),
               onTap: () => Navigator.pop(ctx, b.name),
             ),
@@ -154,36 +155,36 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
   Widget build(BuildContext context) {
     final last = _lastExport;
     return SettingsSection(
-      title: 'Data & backups',
+      title: tr('Data & backups'),
       icon: Icons.storage_outlined,
       children: [
         SettingsTile(
           icon: Icons.download_outlined,
           iconColor: AppColors.success,
-          title: _busy ? 'Working...' : 'Save a backup file',
-          subtitle: last == null ? 'You have not saved one yet' : 'Last saved ${DateFormat.yMMMd().format(last)}',
+          title: _busy ? tr('Working...') : tr('Save a backup file'),
+          subtitle: last == null ? tr('You have not saved one yet') : tr('Last saved {0}', [DateFormat.yMMMd().format(last)]),
           onTap: _busy ? null : () => _export(share: false),
         ),
         if (!kIsWeb)
           SettingsTile(
             icon: Icons.ios_share_rounded,
             iconColor: AppColors.info,
-            title: 'Send a backup to another app',
-            subtitle: 'Google Drive, email and others',
+            title: tr('Send a backup to another app'),
+            subtitle: tr('Google Drive, email and others'),
             onTap: _busy ? null : () => _export(share: true),
           ),
         SettingsTile(
           icon: Icons.restore_rounded,
           iconColor: AppColors.warning,
-          title: 'Restore from a file',
+          title: tr('Restore from a file'),
           onTap: _busy ? null : _restoreFromFile,
         ),
         if (!kIsWeb)
           SettingsTile(
             icon: Icons.history_rounded,
             iconColor: AppColors.purple,
-            title: 'Automatic copies',
-            subtitle: 'Kept on this phone for the last 5 days of use, without photos',
+            title: tr('Automatic copies'),
+            subtitle: tr('Kept on this phone for the last 5 days of use, without photos'),
             onTap: _busy ? null : _restoreLocal,
           ),
       ],
@@ -223,7 +224,7 @@ class _ExportDialogState extends State<_ExportDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Create a backup'),
+        title: Text(tr('Create a backup')),
         content: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -233,7 +234,7 @@ class _ExportDialogState extends State<_ExportDialog> {
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Protect with a password'),
+                  title: Text(tr('Protect with a password')),
                   value: _protect,
                   onChanged: (v) => setState(() => _protect = v),
                 ),
@@ -241,28 +242,28 @@ class _ExportDialogState extends State<_ExportDialog> {
                   TextFormField(
                     controller: _password,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Password'),
-                    validator: (v) => (v ?? '').length < 8 ? 'Use at least 8 characters' : null,
+                    decoration: InputDecoration(labelText: tr('Password')),
+                    validator: (v) => (v ?? '').length < 8 ? tr('Use at least 8 characters') : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _repeat,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Repeat password'),
-                    validator: (v) => v != _password.text ? 'The passwords do not match' : null,
+                    decoration: InputDecoration(labelText: tr('Repeat password')),
+                    validator: (v) => v != _password.text ? tr('The passwords do not match') : null,
                     onFieldSubmitted: (_) => _submit(),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Nobody can open the backup without this password, so keep it somewhere safe.'),
+                  Text(tr('Nobody can open the backup without this password, so keep it somewhere safe.')),
                 ] else
-                  const Text('Anyone who gets this file can read your diary, notes and money records.'),
+                  Text(tr('Anyone who gets this file can read your diary, notes and money records.')),
               ],
             ),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: _submit, child: const Text('Create')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: _submit, child: Text(tr('Create'))),
         ],
       );
 }
@@ -286,17 +287,17 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Backup password'),
+        title: Text(tr('Backup password')),
         content: TextField(
           controller: _password,
           autofocus: true,
           obscureText: true,
-          decoration: InputDecoration(labelText: 'Password', errorText: widget.error),
+          decoration: InputDecoration(labelText: tr('Password'), errorText: widget.error),
           onSubmitted: (v) => Navigator.pop(context, v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, _password.text), child: const Text('Open')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, _password.text), child: Text(tr('Open'))),
         ],
       );
 }

@@ -11,6 +11,7 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../data/diary_provider.dart';
 import 'diary_editor_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 class DiaryPreviewScreen extends ConsumerStatefulWidget {
   final DiaryEntry entry;
@@ -37,14 +38,14 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          DateFormat('MMMM d, yyyy').format(_entry.date),
+          DateFormat.yMMMMd().format(_entry.date),
           style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold),
         ),
         actions: [
           // Edit Button (Navigates to Editor Screen)
           IconButton(
             icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
-            tooltip: 'Edit Diary Entry',
+            tooltip: tr('Edit Diary Entry'),
             onPressed: () async {
               await Navigator.push(
                 context,
@@ -65,7 +66,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
               _entry.isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
               color: _entry.isFavorite ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
             ),
-            tooltip: 'Bookmark',
+            tooltip: tr('Bookmark'),
             onPressed: () async {
               final newStatus = !_entry.isFavorite;
               await ref.read(databaseProvider).toggleDiaryFavorite(_entry.id, newStatus);
@@ -79,27 +80,27 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
           // Share Text
           IconButton(
             icon: const Icon(Icons.share_outlined),
-            tooltip: 'Share Entry',
+            tooltip: tr('Share Entry'),
             onPressed: () {
               final text = '${_entry.title != null ? "${_entry.title}\n\n" : ""}${_entry.content}';
-              Share.share(text, subject: _entry.title ?? 'Diary Entry');
+              Share.share(text, subject: _entry.title ?? tr('Diary Entry'));
             },
           ),
 
           // Copy Text
           IconButton(
             icon: const Icon(Icons.copy_rounded),
-            tooltip: 'Copy Text',
+            tooltip: tr('Copy Text'),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: _entry.content));
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Diary entry copied to clipboard!')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Diary entry copied to clipboard!'))));
             },
           ),
 
           // Delete Button
           IconButton(
             icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-            tooltip: 'Delete Entry',
+            tooltip: tr('Delete Entry'),
             onPressed: () => _confirmDelete(context, ref),
           ),
         ],
@@ -130,7 +131,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
                       const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.primary),
                       const SizedBox(width: 5),
                       Text(
-                        DateFormat('EEEE, MMM d, yyyy').format(_entry.date),
+                        DateFormat.yMMMMEEEEd().format(_entry.date),
                         style: AppTypography.labelSmall.copyWith(fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -153,7 +154,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
                     children: [
                       Icon(Icons.notes_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
                       const SizedBox(width: 4),
-                      Text('${_entry.wordCount} words', style: AppTypography.labelSmall),
+                      Text(tr('{0} words', [_entry.wordCount]), style: AppTypography.labelSmall),
                     ],
                   ),
                 ],
@@ -239,14 +240,14 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete diary entry?'),
-        content: const Text('It stays in Trash for 30 days.'),
+        title: Text(tr('Delete diary entry?')),
+        content: Text(tr('It stays in Trash for 30 days.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -257,7 +258,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
       ref,
       type: 'diary',
       id: _entry.id,
-      message: 'Diary entry deleted',
+      message: tr('Diary entry deleted'),
       delete: (db) => db.deleteDiaryEntry(_entry.id),
     );
     Navigator.pop(context);

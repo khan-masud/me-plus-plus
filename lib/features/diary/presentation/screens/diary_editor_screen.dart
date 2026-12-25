@@ -12,6 +12,7 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../auth/presentation/screens/pin_setup_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 class DiaryEditorScreen extends ConsumerStatefulWidget {
   final DiaryEntry? entry;
@@ -149,7 +150,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
   Future<void> _finish() async {
     final log = ref.read(activityLogProvider.notifier);
     final title = _titleCtrl.text.trim();
-    final fallback = 'Diary entry for ${DateFormat('MMM d').format(_selectedDate)}';
+    final fallback = tr('Diary entry for {0}', [DateFormat.MMMd().format(_selectedDate)]);
     await _persist();
     if (_didSave) {
       log.log(
@@ -274,16 +275,16 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
     String templateContent = '';
     switch (type) {
       case 'standup':
-        templateContent = '### Top Priorities for Today\n- [ ] Priority 1\n- [ ] Priority 2\n- [ ] Priority 3\n\n### Key Meetings & Commitments\n- \n\n### Potential Blockers & Mitigation\n- \n';
-        if (_titleCtrl.text.isEmpty) _titleCtrl.text = 'Daily Standup & Focus';
+        templateContent = tr('### Top Priorities for Today\n- [ ] Priority 1\n- [ ] Priority 2\n- [ ] Priority 3\n\n### Key Meetings & Commitments\n- \n\n### Potential Blockers & Mitigation\n- \n');
+        if (_titleCtrl.text.isEmpty) _titleCtrl.text = tr('Daily Standup & Focus');
         break;
       case 'evening_review':
-        templateContent = '### Key Accomplishments & Wins\n- \n\n### Critical Learnings & Observations\n- \n\n### Tomorrow\'s Primary Strategic Intentions\n- \n';
-        if (_titleCtrl.text.isEmpty) _titleCtrl.text = 'Evening Review & Wins';
+        templateContent = tr('### Key Accomplishments & Wins\n- \n\n### Critical Learnings & Observations\n- \n\n### Tomorrow\'s Primary Strategic Intentions\n- \n');
+        if (_titleCtrl.text.isEmpty) _titleCtrl.text = tr('Evening Review & Wins');
         break;
       case 'strategy':
-        templateContent = '### Context & Problem Statement\n- \n\n### Core Insights & Strategy\n- \n\n### Immediate Action Plan\n- [ ] Action item 1\n- [ ] Action item 2\n';
-        if (_titleCtrl.text.isEmpty) _titleCtrl.text = 'Strategic Overview & Notes';
+        templateContent = tr('### Context & Problem Statement\n- \n\n### Core Insights & Strategy\n- \n\n### Immediate Action Plan\n- [ ] Action item 1\n- [ ] Action item 2\n');
+        if (_titleCtrl.text.isEmpty) _titleCtrl.text = tr('Strategic Overview & Notes');
         break;
       case 'freeform':
         templateContent = '';
@@ -315,12 +316,12 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
               ),
             ),
             const SizedBox(height: 14),
-            Text('Insert Executive Template', style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
+            Text(tr('Insert Executive Template'), style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
             ListTile(
               leading: const Icon(Icons.assignment_turned_in_outlined, color: AppColors.primary),
-              title: const Text('Daily Standup & Focus Plan', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Top priorities, meetings, and anticipated blockers'),
+              title: Text(tr('Daily Standup & Focus Plan'), style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(tr('Top priorities, meetings, and anticipated blockers')),
               onTap: () {
                 Navigator.pop(ctx);
                 _applyTemplate('standup');
@@ -328,8 +329,8 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
             ),
             ListTile(
               leading: const Icon(Icons.emoji_events_outlined, color: AppColors.warning),
-              title: const Text('Evening Review & Wins', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Accomplishments, key learnings, and next day intentions'),
+              title: Text(tr('Evening Review & Wins'), style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(tr('Accomplishments, key learnings, and next day intentions')),
               onTap: () {
                 Navigator.pop(ctx);
                 _applyTemplate('evening_review');
@@ -337,8 +338,8 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
             ),
             ListTile(
               leading: const Icon(Icons.lightbulb_outline_rounded, color: AppColors.purple),
-              title: const Text('Strategy & Idea Memo', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('Context, solutions, and immediate execution steps'),
+              title: Text(tr('Strategy & Idea Memo'), style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(tr('Context, solutions, and immediate execution steps')),
               onTap: () {
                 Navigator.pop(ctx);
                 _applyTemplate('strategy');
@@ -361,18 +362,18 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(isEditing ? 'Edit Diary Entry' : 'New Diary Entry'),
+          title: Text(isEditing ? tr('Edit Diary Entry') : tr('New Diary Entry')),
           actions: [
             // Preview Toggle Button
             IconButton(
               icon: Icon(_isPreviewMode ? Icons.edit_note_rounded : Icons.visibility_outlined),
-              tooltip: _isPreviewMode ? 'Edit Mode' : 'Preview Format',
+              tooltip: _isPreviewMode ? tr('Edit Mode') : tr('Preview Format'),
               onPressed: () => setState(() => _isPreviewMode = !_isPreviewMode),
             ),
             // Template Inserter
             IconButton(
               icon: const Icon(Icons.dashboard_customize_outlined),
-              tooltip: 'Templates',
+              tooltip: tr('Templates'),
               onPressed: _showTemplatePicker,
             ),
             // Privacy Lock
@@ -381,7 +382,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                 _isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
                 color: _isLocked ? AppColors.error : theme.colorScheme.onSurfaceVariant,
               ),
-              tooltip: _isLocked ? 'Protected Entry' : 'Lock Entry',
+              tooltip: _isLocked ? tr('Protected Entry') : tr('Lock Entry'),
               onPressed: _toggleLock,
             ),
             // Favorite Bookmark
@@ -390,13 +391,13 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                 _isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                 color: _isFavorite ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
               ),
-              tooltip: 'Bookmark Entry',
+              tooltip: tr('Bookmark Entry'),
               onPressed: () => _change(() => _isFavorite = !_isFavorite),
             ),
             // Save Button
             IconButton(
               icon: const Icon(Icons.check_rounded, color: AppColors.primary, size: 26),
-              tooltip: 'Save Diary Entry',
+              tooltip: tr('Save Diary Entry'),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -440,7 +441,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                               const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.primary),
                               const SizedBox(width: 6),
                               Text(
-                                DateFormat('EEE, MMM d, yyyy').format(_selectedDate),
+                                DateFormat.yMMMEd().format(_selectedDate),
                                 style: AppTypography.labelSmall.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: theme.colorScheme.onSurface,
@@ -461,7 +462,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          '$_wordCount words',
+                          tr('{0} words', [_wordCount]),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -485,7 +486,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                             controller: _locationCtrl,
                             style: AppTypography.bodySmall,
                             decoration: InputDecoration(
-                              hintText: 'Location (e.g. Headquarters, Home)',
+                              hintText: tr('Location (e.g. Headquarters, Home)'),
                               hintStyle: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
                               prefixIcon: const Icon(Icons.location_on_outlined, size: 15),
                               prefixIconConstraints: const BoxConstraints(minWidth: 28),
@@ -514,7 +515,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                             controller: _tagsCtrl,
                             style: AppTypography.bodySmall,
                             decoration: InputDecoration(
-                              hintText: 'Tags (e.g. strategy, personal)',
+                              hintText: tr('Tags (e.g. strategy, personal)'),
                               hintStyle: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
                               prefixIcon: const Icon(Icons.tag_rounded, size: 15),
                               prefixIconConstraints: const BoxConstraints(minWidth: 28),
@@ -561,7 +562,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                             const SizedBox(height: 12),
                           ],
                           MarkdownBody(
-                            data: _contentCtrl.text.isEmpty ? '*No content written yet...*' : _contentCtrl.text,
+                            data: _contentCtrl.text.isEmpty ? tr('*No content written yet...*') : _contentCtrl.text,
                             styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
                               p: AppTypography.bodyMedium.copyWith(
                                 height: 1.6,
@@ -590,7 +591,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                               color: theme.colorScheme.onSurface,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Title',
+                              hintText: tr('Title'),
                               hintStyle: AppTypography.headingMedium.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
@@ -615,7 +616,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                               fontSize: 15,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Dear Diary, today I...',
+                              hintText: tr('Dear Diary, today I...'),
                               hintStyle: AppTypography.bodyMedium.copyWith(
                                 height: 1.55,
                                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
@@ -643,16 +644,16 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 physics: const BouncingScrollPhysics(),
                 children: [
-                  _ToolbarButton(icon: Icons.format_bold_rounded, tooltip: 'Bold', onTap: () => _toggleWrapPair('**', '**')),
-                  _ToolbarButton(icon: Icons.format_italic_rounded, tooltip: 'Italic', onTap: () => _toggleWrapPair('*', '*')),
-                  _ToolbarButton(icon: Icons.title_rounded, tooltip: 'Heading 1', onTap: () => _toggleLinePrefix('# ')),
-                  _ToolbarButton(icon: Icons.format_size_rounded, tooltip: 'Heading 2', onTap: () => _toggleLinePrefix('## ')),
-                  _ToolbarButton(icon: Icons.check_box_outlined, tooltip: 'Checklist', onTap: () => _toggleLinePrefix('- [ ] ')),
-                  _ToolbarButton(icon: Icons.format_list_bulleted_rounded, tooltip: 'Bullet List', onTap: () => _toggleLinePrefix('- ')),
-                  _ToolbarButton(icon: Icons.format_list_numbered_rounded, tooltip: 'Numbered List', onTap: () => _toggleLinePrefix('1. ')),
-                  _ToolbarButton(icon: Icons.format_quote_rounded, tooltip: 'Quote', onTap: () => _toggleLinePrefix('> ')),
-                  _ToolbarButton(icon: Icons.code_rounded, tooltip: 'Code', onTap: () => _toggleWrapPair('`', '`')),
-                  _ToolbarButton(icon: Icons.horizontal_rule_rounded, tooltip: 'Divider', onTap: () => _insertAtCursor('\n---\n')),
+                  _ToolbarButton(icon: Icons.format_bold_rounded, tooltip: tr('Bold'), onTap: () => _toggleWrapPair('**', '**')),
+                  _ToolbarButton(icon: Icons.format_italic_rounded, tooltip: tr('Italic'), onTap: () => _toggleWrapPair('*', '*')),
+                  _ToolbarButton(icon: Icons.title_rounded, tooltip: tr('Heading 1'), onTap: () => _toggleLinePrefix('# ')),
+                  _ToolbarButton(icon: Icons.format_size_rounded, tooltip: tr('Heading 2'), onTap: () => _toggleLinePrefix('## ')),
+                  _ToolbarButton(icon: Icons.check_box_outlined, tooltip: tr('Checklist'), onTap: () => _toggleLinePrefix('- [ ] ')),
+                  _ToolbarButton(icon: Icons.format_list_bulleted_rounded, tooltip: tr('Bullet List'), onTap: () => _toggleLinePrefix('- ')),
+                  _ToolbarButton(icon: Icons.format_list_numbered_rounded, tooltip: tr('Numbered List'), onTap: () => _toggleLinePrefix('1. ')),
+                  _ToolbarButton(icon: Icons.format_quote_rounded, tooltip: tr('Quote'), onTap: () => _toggleLinePrefix('> ')),
+                  _ToolbarButton(icon: Icons.code_rounded, tooltip: tr('Code'), onTap: () => _toggleWrapPair('`', '`')),
+                  _ToolbarButton(icon: Icons.horizontal_rule_rounded, tooltip: tr('Divider'), onTap: () => _insertAtCursor('\n---\n')),
                 ],
               ),
             ),

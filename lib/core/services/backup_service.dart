@@ -12,6 +12,7 @@ import '../database/app_database.dart';
 import 'backup_app_files.dart';
 import 'backup_codec.dart';
 import 'backup_file_saver.dart';
+import '../l10n/tr.dart';
 
 /// A backup that was read and checked, but not applied yet.
 class BackupPreview {
@@ -66,13 +67,13 @@ class AppBackupService {
     // Some file managers grey out unknown extensions, so any file can be
     // picked and its content decides.
     final picked = await FilePicker.platform.pickFiles(
-      dialogTitle: 'Select a Me++ backup',
+      dialogTitle: tr('Select a Me++ backup'),
       type: FileType.any,
       withData: true,
     );
     if (picked == null || picked.files.isEmpty) return null;
     final bytes = picked.files.single.bytes;
-    if (bytes == null || bytes.isEmpty) throw const BackupException('The selected file is empty.');
+    if (bytes == null || bytes.isEmpty) throw BackupException(tr('The selected file is empty.'));
     return bytes;
   }
 
@@ -81,17 +82,17 @@ class AppBackupService {
     final payload = await BackupCodec.decode(bytes, password: password);
     final version = payload['schemaVersion'];
     if (version is int && version > _db.schemaVersion) {
-      throw const BackupException('This backup comes from a newer version of Me++. Update the app first.');
+      throw BackupException(tr('This backup comes from a newer version of Me++. Update the app first.'));
     }
     final database = payload['database'];
     if (database is! Map || !database.containsKey('todos')) {
-      throw const BackupException('This backup file has no app data in it.');
+      throw BackupException(tr('This backup file has no app data in it.'));
     }
     final counts = <String, int>{};
     for (final entry in database.entries) {
       final rows = entry.value;
       if (rows is! List || rows.any((r) => r is! Map)) {
-        throw const BackupException('This backup file is damaged.');
+        throw BackupException(tr('This backup file is damaged.'));
       }
       counts['${entry.key}'] = rows.length;
     }

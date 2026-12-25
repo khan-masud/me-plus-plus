@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../providers/auth_provider.dart';
 import '../widgets/pin_pad.dart';
+import '../../../../core/l10n/tr.dart';
 
 /// Creates or replaces the PIN, then shows its recovery code.
 class PinSetupScreen extends ConsumerStatefulWidget {
@@ -52,12 +53,12 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
     final confirming = _first != null;
     return PinPadLayout(
       icon: confirming ? Icons.verified_user_outlined : Icons.lock_outline_rounded,
-      title: confirming ? 'Confirm your PIN' : 'Create a PIN',
+      title: confirming ? tr('Confirm your PIN') : tr('Create a PIN'),
       message: _mismatch
-          ? 'The PINs did not match. Start again.'
+          ? tr('The PINs did not match. Start again.')
           : confirming
-              ? 'Enter the same 4 digits again'
-              : 'Choose a 4-digit PIN to protect your data',
+              ? tr('Enter the same 4 digits again')
+              : tr('Choose a 4-digit PIN to protect your data'),
       isError: _mismatch,
       onCompleted: _onCompleted,
       onBack: () => Navigator.of(context).pop(false),
@@ -69,13 +70,13 @@ Future<void> showRecoveryCode(BuildContext context, String code) => showDialog<v
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Save your recovery code'),
+        title: Text(tr('Save your recovery code')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('If you forget the PIN, this code is the only way back in. It is shown only once. '
-                'Write it down and keep it away from this phone.'),
+            Text(tr('If you forget the PIN, this code is the only way back in. It is shown only once. ') +
+                tr('Write it down and keep it away from this phone.')),
             const SizedBox(height: 16),
             Center(child: SelectableText(code, style: AppTypography.headingMedium.copyWith(letterSpacing: 1))),
           ],
@@ -83,9 +84,9 @@ Future<void> showRecoveryCode(BuildContext context, String code) => showDialog<v
         actions: [
           TextButton(
             onPressed: () => Clipboard.setData(ClipboardData(text: code)),
-            child: const Text('Copy'),
+            child: Text(tr('Copy')),
           ),
-          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('I saved it')),
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('I saved it'))),
         ],
       ),
     );

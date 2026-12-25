@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../providers/dashboard_preferences_provider.dart';
 import '../../data/daily_info_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 enum MindsetTab { motivation, echoes }
 
@@ -78,7 +79,7 @@ class _DailyMindsetCardState extends ConsumerState<DailyMindsetCard> {
                             if (showMotivation)
                               Flexible(
                                 child: _TabPill(
-                                  label: 'Motivation',
+                                  label: tr('Motivation'),
                                   icon: Icons.format_quote_rounded,
                                   isSelected: effectiveTab == MindsetTab.motivation,
                                   onTap: () {
@@ -93,7 +94,7 @@ class _DailyMindsetCardState extends ConsumerState<DailyMindsetCard> {
                             if (showEvents)
                               Flexible(
                                 child: _TabPill(
-                                  label: 'On this day',
+                                  label: tr('On this day'),
                                   icon: Icons.history_edu_rounded,
                                   isSelected: effectiveTab == MindsetTab.echoes,
                                   onTap: () {
@@ -122,14 +123,14 @@ class _DailyMindsetCardState extends ConsumerState<DailyMindsetCard> {
                                 size: 16,
                                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                               ),
-                              tooltip: 'Copy Quote',
+                              tooltip: tr('Copy Quote'),
                               visualDensity: VisualDensity.compact,
                               onPressed: () {
                                 HapticFeedback.lightImpact();
                                 Clipboard.setData(ClipboardData(text: '"${info.quote}" - ${info.author}'));
                                 ScaffoldMessenger.of(
                                   context,
-                                ).showSnackBar(const SnackBar(content: Text('Quote copied to clipboard!')));
+                                ).showSnackBar(SnackBar(content: Text(tr('Quote copied to clipboard!'))));
                               },
                             )
                             : const SizedBox.shrink(),
@@ -217,7 +218,7 @@ class _DailyMindsetCardState extends ConsumerState<DailyMindsetCard> {
               Icon(Icons.public_rounded, size: 12, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 4),
               Text(
-                'On this day in history',
+                tr('On this day in history'),
                 style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12),
               ),
             ],

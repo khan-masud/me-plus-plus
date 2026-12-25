@@ -12,6 +12,7 @@ import '../money/presentation/widgets/add_transaction_sheet.dart';
 import '../notes/presentation/screens/note_editor_screen.dart';
 import '../todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
 import 'search_provider.dart';
+import '../../core/l10n/tr.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -77,8 +78,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           autofocus: true,
           textInputAction: TextInputAction.search,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            hintText: 'Search everything',
+          decoration: InputDecoration(
+            hintText: tr('Search everything'),
             filled: false,
             border: InputBorder.none,
             contentPadding: EdgeInsets.symmetric(vertical: 12),
@@ -87,7 +88,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         actions: [
           if (query.isNotEmpty)
             IconButton(
-              tooltip: 'Clear',
+              tooltip: tr('Clear'),
               icon: const Icon(Icons.close_rounded),
               onPressed: () => setState(_controller.clear),
             ),
@@ -99,10 +100,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 padding: const EdgeInsets.all(32),
                 child: Text(
                   query.isEmpty
-                      ? 'Tasks, notes, money, links, diary and more. Locked diary entries are not searched.'
+                      ? tr('Tasks, notes, money, links, diary and more. Locked diary entries are not searched.')
                       : found == null
                           ? ''
-                          : 'Nothing found',
+                          : tr('Nothing found'),
                   textAlign: TextAlign.center,
                   style: AppTypography.bodyMedium.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
@@ -112,19 +113,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                ..._section('Tasks', Icons.check_circle_outline_rounded, [
+                ..._section(tr('Tasks'), Icons.check_circle_outline_rounded, [
                   for (final t in r.todos)
                     (
                       title: t.title,
-                      detail: t.isCompleted ? 'Done' : (t.dueDate == null ? t.description : day.format(t.dueDate!)),
+                      detail: t.isCompleted ? tr('Done') : (t.dueDate == null ? t.description : day.format(t.dueDate!)),
                       onTap: () => showFormSheet<void>(context, AddEditTodoSheet(todo: t)),
                     ),
                 ]),
-                ..._section('Notes', Icons.note_alt_outlined, [
+                ..._section(tr('Notes'), Icons.note_alt_outlined, [
                   for (final n in r.notes)
                     (title: n.title, detail: _snippet(n.content), onTap: () => _open(NoteEditorScreen(note: n))),
                 ]),
-                ..._section('Money', Icons.receipt_long_outlined, [
+                ..._section(tr('Money'), Icons.receipt_long_outlined, [
                   for (final t in r.transactions)
                     (
                       title: t.title,
@@ -132,7 +133,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       onTap: () => showFormSheet<void>(context, AddTransactionSheet(transaction: t)),
                     ),
                 ]),
-                ..._section('Diary', Icons.menu_book_outlined, [
+                ..._section(tr('Diary'), Icons.menu_book_outlined, [
                   for (final d in r.diary)
                     (
                       title: (d.title ?? '').trim().isEmpty ? day.format(d.date) : d.title!,
@@ -140,7 +141,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       onTap: () => _open(DiaryPreviewScreen(entry: d)),
                     ),
                 ]),
-                ..._section('Links', Icons.link_rounded, [
+                ..._section(tr('Links'), Icons.link_rounded, [
                   for (final l in r.links)
                     (
                       title: l.title,
@@ -151,15 +152,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       },
                     ),
                 ]),
-                ..._section('Debts', Icons.handshake_outlined, [
+                ..._section(tr('Debts'), Icons.handshake_outlined, [
                   for (final d in r.debts)
                     (
                       title: d.personName,
-                      detail: '${d.type == 'given' ? 'Lent' : 'Borrowed'} ${formatMoney(d.amount)}',
+                      detail: '${d.type == 'given' ? tr('Lent') : tr('Borrowed')} ${formatMoney(d.amount)}',
                       onTap: () => Navigator.of(context).pushNamed('/debts'),
                     ),
                 ]),
-                ..._section('Routines', Icons.loop_rounded, [
+                ..._section(tr('Routines'), Icons.loop_rounded, [
                   for (final x in r.routines)
                     (
                       title: x.title,
@@ -170,11 +171,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       },
                     ),
                 ]),
-                ..._section('Habits', Icons.trending_up_rounded, [
+                ..._section(tr('Habits'), Icons.trending_up_rounded, [
                   for (final h in r.habits)
                     (title: h.title, detail: null, onTap: () => Navigator.of(context).pushNamed('/habits')),
                 ]),
-                ..._section('Birthdays', Icons.cake_outlined, [
+                ..._section(tr('Birthdays'), Icons.cake_outlined, [
                   for (final b in r.birthdays)
                     (
                       title: b.personName,

@@ -9,6 +9,7 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../../../core/widgets/notice.dart';
 import '../../data/money_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class ManageWalletsSheet extends ConsumerWidget {
   const ManageWalletsSheet({super.key});
@@ -44,7 +45,7 @@ class ManageWalletsSheet extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Wallets & Accounts',
+                        tr('Wallets & Accounts'),
                         style: AppTypography.headingMedium.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
@@ -52,7 +53,7 @@ class ManageWalletsSheet extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Manage your cash, bank & digital wallets',
+                        tr('Manage your cash, bank & digital wallets'),
                         style: AppTypography.bodySmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontSize: 12,
@@ -61,7 +62,7 @@ class ManageWalletsSheet extends ConsumerWidget {
                     ],
                   ),
                   IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context),
                     visualDensity: VisualDensity.compact,
@@ -90,12 +91,12 @@ tooltip: 'Close',
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'No Wallets Added',
+                              tr('No Wallets Added'),
                               style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Add your first wallet below',
+                              tr('Add your first wallet below'),
                               style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],
@@ -146,7 +147,7 @@ tooltip: 'Close',
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    wallet.name,
+                                    tr(wallet.name),
                                     style: TextStyle(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.bold,
@@ -155,7 +156,7 @@ tooltip: 'Close',
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Initial: ${formatMoney(wallet.initialBalance)}',
+                                    tr('Initial: {0}', [formatMoney(wallet.initialBalance)]),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: theme.colorScheme.onSurfaceVariant,
@@ -179,7 +180,7 @@ tooltip: 'Close',
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Current Balance',
+                                  tr('Current Balance'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: theme.colorScheme.onSurfaceVariant,
@@ -193,7 +194,7 @@ tooltip: 'Close',
                             IconButton(
                               icon: const Icon(Icons.edit_outlined, size: 18),
                               visualDensity: VisualDensity.compact,
-                              tooltip: 'Edit Wallet',
+                              tooltip: tr('Edit Wallet'),
                               onPressed: () {
                                 showModalBottomSheet(
                                   context: context,
@@ -210,7 +211,7 @@ tooltip: 'Close',
                   );
                 },
                 loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-                error: (e, _) => Center(child: Text('Error loading wallets: $e')),
+                error: (e, _) => Center(child: Text(tr('Error loading wallets: {0}', [e]))),
               ),
 
               const SizedBox(height: 16),
@@ -229,8 +230,8 @@ tooltip: 'Close',
                     );
                   },
                   icon: const Icon(Icons.add_rounded, size: 20),
-                  label: const Text(
-                    'Add Custom Wallet',
+                  label: Text(
+                    tr('Add Custom Wallet'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   style: FilledButton.styleFrom(
@@ -266,36 +267,36 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
 
   bool get isEditing => widget.wallet != null;
 
-  static const List<({String key, String label, IconData icon})> _iconOptions = [
-    (key: 'account_balance_wallet_rounded', label: 'Wallet', icon: Icons.account_balance_wallet_outlined),
-    (key: 'payments_rounded', label: 'Cash', icon: Icons.payments_outlined),
-    (key: 'account_balance_rounded', label: 'Bank', icon: Icons.account_balance_outlined),
-    (key: 'phone_android_rounded', label: 'Mobile', icon: Icons.phone_android_outlined),
-    (key: 'credit_card_rounded', label: 'Card', icon: Icons.credit_card_outlined),
-    (key: 'savings_rounded', label: 'Savings', icon: Icons.savings_outlined),
-    (key: 'currency_exchange_rounded', label: 'Exchange', icon: Icons.currency_exchange_rounded),
-    (key: 'paid_outlined', label: 'Money', icon: Icons.paid_outlined),
+  static List<({String key, String label, IconData icon})> get _iconOptions => [
+    (key: 'account_balance_wallet_rounded', label: tr('Wallet'), icon: Icons.account_balance_wallet_outlined),
+    (key: 'payments_rounded', label: tr('Cash'), icon: Icons.payments_outlined),
+    (key: 'account_balance_rounded', label: tr('Bank'), icon: Icons.account_balance_outlined),
+    (key: 'phone_android_rounded', label: tr('Mobile'), icon: Icons.phone_android_outlined),
+    (key: 'credit_card_rounded', label: tr('Card'), icon: Icons.credit_card_outlined),
+    (key: 'savings_rounded', label: tr('Savings'), icon: Icons.savings_outlined),
+    (key: 'currency_exchange_rounded', label: tr('Exchange'), icon: Icons.currency_exchange_rounded),
+    (key: 'paid_outlined', label: tr('Money'), icon: Icons.paid_outlined),
   ];
 
-  static const List<({String key, String label, Color color})> _colorOptions = [
-    (key: 'primary', label: 'Indigo', color: Color(0xFF6366F1)),
-    (key: 'green', label: 'Emerald', color: Color(0xFF10B981)),
-    (key: 'blue', label: 'Sky', color: Color(0xFF0EA5E9)),
-    (key: 'pink', label: 'bKash Pink', color: Color(0xFFEC4899)),
-    (key: 'orange', label: 'Nagad Orange', color: Color(0xFFF97316)),
-    (key: 'purple', label: 'Purple', color: Color(0xFF8B5CF6)),
-    (key: 'teal', label: 'Teal', color: Color(0xFF14B8A6)),
-    (key: 'amber', label: 'Amber', color: Color(0xFFF59E0B)),
+  static List<({String key, String label, Color color})> get _colorOptions => [
+    (key: 'primary', label: tr('Indigo'), color: const Color(0xFF6366F1)),
+    (key: 'green', label: tr('Emerald'), color: const Color(0xFF10B981)),
+    (key: 'blue', label: tr('Sky'), color: const Color(0xFF0EA5E9)),
+    (key: 'pink', label: tr('bKash Pink'), color: const Color(0xFFEC4899)),
+    (key: 'orange', label: tr('Nagad Orange'), color: const Color(0xFFF97316)),
+    (key: 'purple', label: tr('Purple'), color: const Color(0xFF8B5CF6)),
+    (key: 'teal', label: tr('Teal'), color: const Color(0xFF14B8A6)),
+    (key: 'amber', label: tr('Amber'), color: const Color(0xFFF59E0B)),
   ];
 
-  static const List<({String name, String icon, String color})> _presets = [
-    (name: 'Cash', icon: 'payments_rounded', color: 'green'),
-    (name: 'Bank Account', icon: 'account_balance_rounded', color: 'blue'),
+  static List<({String name, String icon, String color})> get _presets => [
+    (name: tr('Cash'), icon: 'payments_rounded', color: 'green'),
+    (name: tr('Bank Account'), icon: 'account_balance_rounded', color: 'blue'),
     (name: 'bKash', icon: 'phone_android_rounded', color: 'pink'),
     (name: 'Nagad', icon: 'phone_android_rounded', color: 'orange'),
     (name: 'Rocket', icon: 'phone_android_rounded', color: 'purple'),
-    (name: 'Credit Card', icon: 'credit_card_rounded', color: 'teal'),
-    (name: 'Savings', icon: 'savings_rounded', color: 'amber'),
+    (name: tr('Credit Card'), icon: 'credit_card_rounded', color: 'teal'),
+    (name: tr('Savings'), icon: 'savings_rounded', color: 'amber'),
   ];
 
   @override
@@ -319,11 +320,11 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      return showNotice(context, 'Enter a wallet name');
+      return showNotice(context, tr('Enter a wallet name'));
     }
 
     final initialBalance = _balanceCtrl.text.trim().isEmpty ? 0.0 : parseAmount(_balanceCtrl.text);
-    if (initialBalance == null) return showNotice(context, 'The starting balance is not a number');
+    if (initialBalance == null) return showNotice(context, tr('The starting balance is not a number'));
 
     setState(() => _isSaving = true);
     final db = ref.read(databaseProvider);
@@ -362,7 +363,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
     } catch (e) {
       setState(() => _isSaving = false);
       if (mounted) {
-        showNotice(context, 'Could not save: $e');
+        showNotice(context, tr('Could not save: {0}', [e]));
       }
     }
   }
@@ -372,16 +373,16 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Wallet?'),
+        title: Text(tr('Delete Wallet?')),
         content: Text(
-          'Are you sure you want to delete "${widget.wallet!.name}"? Its entries stay, without a wallet.',
+          tr('Are you sure you want to delete "{0}"? Its entries stay, without a wallet.', [widget.wallet!.name]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -425,7 +426,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    isEditing ? 'Edit Wallet' : 'New Custom Wallet',
+                    isEditing ? tr('Edit Wallet') : tr('New Custom Wallet'),
                     style: AppTypography.headingMedium.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
@@ -437,7 +438,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                         IconButton(
                           icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
                           onPressed: _delete,
-                          tooltip: 'Delete Wallet',
+                          tooltip: tr('Delete Wallet'),
                           visualDensity: VisualDensity.compact,
                         ),
                         const SizedBox(width: 4),
@@ -451,7 +452,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
                             : const Icon(Icons.check_rounded, size: 16),
-                        label: const Text('Save'),
+                        label: Text(tr('Save')),
                         style: FilledButton.styleFrom(
                           backgroundColor: activeThemeColor,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -460,7 +461,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => Navigator.pop(context),
                         visualDensity: VisualDensity.compact,
@@ -474,7 +475,7 @@ tooltip: 'Close',
               // ── Quick Presets (Only on New) ──
               if (!isEditing) ...[
                 Text(
-                  'Quick Presets',
+                  tr('Quick Presets'),
                   style: AppTypography.labelMedium.copyWith(
                     fontWeight: FontWeight.bold,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -526,8 +527,8 @@ tooltip: 'Close',
                 autofocus: !isEditing,
                 style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, fontSize: 16),
                 decoration: InputDecoration(
-                  labelText: 'Wallet / Account Name',
-                  hintText: 'e.g. City Bank, Upay, Savings, Petty Cash...',
+                  labelText: tr('Wallet / Account Name'),
+                  hintText: tr('e.g. City Bank, Upay, Savings, Petty Cash...'),
                   filled: true,
                   fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
                   border: OutlineInputBorder(
@@ -550,8 +551,8 @@ tooltip: 'Close',
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[-\d.,০-৯]'))],
                 style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, fontSize: 15),
                 decoration: InputDecoration(
-                  labelText: 'Starting Balance',
-                  helperText: 'Use a minus for money you owe, such as a credit card',
+                  labelText: tr('Starting Balance'),
+                  helperText: tr('Use a minus for money you owe, such as a credit card'),
                   hintText: '0',
                   prefixText: '$currencySymbol ',
                   filled: true,
@@ -571,7 +572,7 @@ tooltip: 'Close',
 
               // ── Select Icon ──
               Text(
-                'Wallet Icon',
+                tr('Wallet Icon'),
                 style: AppTypography.labelMedium.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurfaceVariant,
@@ -625,7 +626,7 @@ tooltip: 'Close',
 
               // ── Select Color Theme ──
               Text(
-                'Color Theme',
+                tr('Color Theme'),
                 style: AppTypography.labelMedium.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurfaceVariant,

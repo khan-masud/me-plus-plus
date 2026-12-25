@@ -14,6 +14,7 @@ import '../../providers/notification_preferences_provider.dart';
 import '../database/app_database.dart';
 import 'reminder_planner.dart';
 import 'reminder_sync.dart';
+import '../l10n/tr.dart';
 
 final notificationServiceProvider = Provider<NotificationService>((ref) => NotificationService());
 
@@ -88,15 +89,15 @@ class NotificationService {
   /// Bump when a channel's settings change; Android never updates a channel.
   static const _channelVersion = 3;
 
-  static const _channels = {
-    ReminderKind.todo: 'Task reminders',
-    ReminderKind.routine: 'Routine reminders',
-    ReminderKind.habit: 'Habit reminders',
-    ReminderKind.digest: 'Daily summary',
-    ReminderKind.birthday: 'Birthdays',
-    ReminderKind.debt: 'Debts',
-    ReminderKind.snooze: 'Task reminders',
-    ReminderKind.timer: 'Timers',
+  static Map<ReminderKind, String> get _channels => {
+    ReminderKind.todo: tr('Task reminders'),
+    ReminderKind.routine: tr('Routine reminders'),
+    ReminderKind.habit: tr('Habit reminders'),
+    ReminderKind.digest: tr('Daily summary'),
+    ReminderKind.birthday: tr('Birthdays'),
+    ReminderKind.debt: tr('Debts'),
+    ReminderKind.snooze: tr('Task reminders'),
+    ReminderKind.timer: tr('Timers'),
   };
 
   Future<void> init({void Function(ReminderTarget target)? onOpen}) async {
@@ -242,9 +243,9 @@ class NotificationService {
         styleInformation: BigTextStyleInformation(body),
         category: kind == ReminderKind.timer ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.reminder,
         actions: [
-          if (kind == ReminderKind.todo || kind == ReminderKind.snooze || kind == ReminderKind.habit) ...const [
-            AndroidNotificationAction(actionDone, 'Done'),
-            AndroidNotificationAction(actionSnooze, 'Remind in 10 min'),
+          if (kind == ReminderKind.todo || kind == ReminderKind.snooze || kind == ReminderKind.habit) ...[
+            AndroidNotificationAction(actionDone, tr('Done')),
+            AndroidNotificationAction(actionSnooze, tr('Remind in 10 min')),
           ],
         ],
       ),

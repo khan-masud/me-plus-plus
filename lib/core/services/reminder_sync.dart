@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../providers/notification_preferences_provider.dart';
 import '../../providers/currency_provider.dart';
+import '../../providers/language_provider.dart';
 import '../database/app_database.dart';
 import '../utils/money.dart';
 import 'notification_service.dart';
@@ -33,6 +34,7 @@ Future<ReminderInput> loadReminderInput(AppDatabase db, NotificationPreferencesS
   final store = await SharedPreferences.getInstance();
   // This also runs without the app, for a tapped notification button.
   await loadCurrency();
+  await loadLanguage();
   return ReminderInput(
     now: now,
     prefs: prefs,

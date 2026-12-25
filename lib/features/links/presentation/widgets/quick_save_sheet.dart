@@ -9,6 +9,7 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/link_metadata_service.dart';
 import '../../data/links_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 /// Saves a link that another app shared with Me++.
 class QuickSaveSheet extends ConsumerStatefulWidget {
@@ -63,7 +64,7 @@ class _QuickSaveSheetState extends ConsumerState<QuickSaveSheet> {
     final existing = await db.getDuplicateLink(widget.url);
     if (existing == null) {
       final title = _title.text.trim();
-      final fallback = Uri.tryParse(widget.url)?.host ?? 'Shared link';
+      final fallback = Uri.tryParse(widget.url)?.host ?? tr('Shared link');
       final chosen = title.isNotEmpty ? title : fallback;
       await db.addLink(LinksCompanion(
         title: Value(chosen.length > 500 ? chosen.substring(0, 500) : chosen),
@@ -77,7 +78,7 @@ class _QuickSaveSheetState extends ConsumerState<QuickSaveSheet> {
     }
     navigator.pop();
     messenger.showSnackBar(
-      SnackBar(content: Text(existing == null ? 'Link saved' : 'Already saved as "${existing.title}"')),
+      SnackBar(content: Text(existing == null ? tr('Link saved') : tr('Already saved as "{0}"', [existing.title]))),
     );
   }
 
@@ -99,7 +100,7 @@ class _QuickSaveSheetState extends ConsumerState<QuickSaveSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Save link', style: AppTypography.headingMedium),
+              Text(tr('Save link'), style: AppTypography.headingMedium),
               const SizedBox(height: 12),
               Text(
                 widget.url,
@@ -112,7 +113,7 @@ class _QuickSaveSheetState extends ConsumerState<QuickSaveSheet> {
                 controller: _title,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: 'Title',
+                  labelText: tr('Title'),
                   suffixIcon: _isFetching
                       ? const Padding(
                           padding: EdgeInsets.all(14),
@@ -125,16 +126,16 @@ class _QuickSaveSheetState extends ConsumerState<QuickSaveSheet> {
               DropdownButtonFormField<int?>(
                 initialValue: _folderId,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Folder'),
+                decoration: InputDecoration(labelText: tr('Folder')),
                 items: [
-                  const DropdownMenuItem(value: null, child: Text('No folder')),
+                  DropdownMenuItem(value: null, child: Text(tr('No folder'))),
                   for (final f in folders)
-                    DropdownMenuItem(value: f.id, child: Text('${f.emoji} ${f.name}', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: f.id, child: Text('${f.emoji} ${tr(f.name)}', overflow: TextOverflow.ellipsis)),
                 ],
                 onChanged: (id) => setState(() => _folderId = id),
               ),
               const SizedBox(height: 24),
-              FilledButton(onPressed: _isSaving ? null : () => _save(folders), child: const Text('Save link')),
+              FilledButton(onPressed: _isSaving ? null : () => _save(folders), child: Text(tr('Save link'))),
             ],
           ),
         ),

@@ -1,11 +1,14 @@
 import 'package:intl/intl.dart';
 
+import '../l10n/tr.dart';
+
 class Currency {
-  const Currency(this.code, this.symbol, this.name, {this.lakh = false, this.decimals = 2});
+  const Currency(this.code, this.symbol, this._name, {this.lakh = false, this.decimals = 2});
 
   final String code;
   final String symbol;
-  final String name;
+  final String _name;
+  String get name => tr(_name);
 
   /// Groups digits as 12,34,567 instead of 1,234,567.
   final bool lakh;

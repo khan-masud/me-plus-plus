@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../pomodoro/data/focus_timer.dart' show clockProvider;
 import '../../data/stopwatch_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class StopwatchScreen extends ConsumerStatefulWidget {
   const StopwatchScreen({super.key});
@@ -56,7 +57,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Stopwatch'),
+        title: Text(tr('Stopwatch')),
         centerTitle: true,
       ),
       body: Column(
@@ -105,7 +106,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
               // Reset / Lap
               _ControlButton(
                 icon: watch.isRunning ? Icons.flag_rounded : Icons.refresh_rounded,
-                label: watch.isRunning ? 'Lap' : 'Reset',
+                label: watch.isRunning ? tr('Lap') : tr('Reset'),
                 color: theme.colorScheme.onSurfaceVariant,
                 bgColor: theme.colorScheme.surface,
                 onTap: watch.isRunning
@@ -117,7 +118,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
               // Start / Stop
               _ControlButton(
                 icon: watch.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                label: watch.isRunning ? 'Stop' : 'Start',
+                label: watch.isRunning ? tr('Stop') : tr('Start'),
                 color: Colors.white,
                 bgColor: watch.isRunning ? AppColors.error : AppColors.success,
                 onTap: watch.isRunning ? notifier.stop : notifier.start,
@@ -134,9 +135,9 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  Text('Laps', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
+                  Text(tr('Laps'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
                   const Spacer(),
-                  Text('${laps.length} laps', style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  Text(tr('{0} laps', [laps.length]), style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -200,7 +201,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                                 ),
                               ),
                               Text(
-                                'Total: ${_formatDuration(laps[i])}',
+                                tr('Total: {0}', [_formatDuration(laps[i])]),
                                 style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                               ),
                             ],
@@ -213,7 +214,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                               color: AppColors.success.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                             ),
-                            child: Text('Fastest', style: AppTypography.labelSmall.copyWith(color: AppColors.success)),
+                            child: Text(tr('Fastest'), style: AppTypography.labelSmall.copyWith(color: AppColors.success)),
                           ),
                         if (isWorst)
                           Container(
@@ -222,7 +223,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                               color: AppColors.error.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                             ),
-                            child: Text('Slowest', style: AppTypography.labelSmall.copyWith(color: AppColors.error)),
+                            child: Text(tr('Slowest'), style: AppTypography.labelSmall.copyWith(color: AppColors.error)),
                           ),
                       ],
                     ),

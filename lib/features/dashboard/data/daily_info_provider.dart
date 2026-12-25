@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/today_provider.dart';
+import '../../../core/l10n/tr.dart';
+import '../../../providers/language_provider.dart';
 import '../../../providers/dashboard_preferences_provider.dart';
 
 class DailyInfo {
@@ -45,13 +47,36 @@ const _quotes = [
   ('Small deeds done are better than great deeds planned.', 'Peter Marshall'),
 ];
 
-(String, String) quoteFor(DateTime day) =>
-    _quotes[DateTime.utc(day.year, day.month, day.day).difference(DateTime.utc(2024)).inDays % _quotes.length];
+/// For people who use the app in Bangla.
+const _banglaQuotes = [
+  ('যদি তোর ডাক শুনে কেউ না আসে, তবে একলা চলো রে।', 'রবীন্দ্রনাথ ঠাকুর'),
+  ('চিত্ত যেথা ভয়শূন্য, উচ্চ যেথা শির।', 'রবীন্দ্রনাথ ঠাকুর'),
+  ('সবার উপরে মানুষ সত্য, তাহার উপরে নাই।', 'চণ্ডীদাস'),
+  ('একবার না পারিলে দেখ শতবার।', 'কালীপ্রসন্ন ঘোষ'),
+  ('সকলের তরে সকলে আমরা, প্রত্যেকে আমরা পরের তরে।', 'কামিনী রায়'),
+  ('কাঁটা হেরি ক্ষান্ত কেন কমল তুলিতে, দুঃখ বিনা সুখ লাভ হয় কি মহীতে?', 'কৃষ্ণচন্দ্র মজুমদার'),
+  ('বিশ্বজোড়া পাঠশালা মোর, সবার আমি ছাত্র।', 'সুনির্মল বসু'),
+  ('পরিশ্রম সৌভাগ্যের প্রসূতি।', 'প্রবাদ'),
+  ('দশের লাঠি একের বোঝা।', 'প্রবাদ'),
+  ('সময় ও স্রোত কারো জন্য অপেক্ষা করে না।', 'প্রবাদ'),
+  ('সময়ের এক ফোঁড়, অসময়ের দশ ফোঁড়।', 'প্রবাদ'),
+  ('সবুরে মেওয়া ফলে।', 'প্রবাদ'),
+  ('ভাবিয়া করিও কাজ, করিয়া ভাবিও না।', 'প্রবাদ'),
+  ('বিন্দু বিন্দু জলে সিন্ধু হয়।', 'প্রবাদ'),
+  ('ইচ্ছা থাকলে উপায় হয়।', 'প্রবাদ'),
+  ('কষ্ট না করলে কেষ্ট মেলে না।', 'প্রবাদ'),
+];
+
+(String, String) quoteFor(DateTime day) {
+  final quotes = currentLanguage == AppLanguage.bangla ? _banglaQuotes : _quotes;
+  return quotes[DateTime.utc(day.year, day.month, day.day).difference(DateTime.utc(2024)).inDays % quotes.length];
+}
 
 /// The same quote and event all day.
 final dailyInfoProvider = FutureProvider<DailyInfo>((ref) async {
   final today = ref.watch(todayProvider);
   final showEvents = ref.watch(dashboardPreferencesProvider.select((p) => p.showDailyEvents));
+  ref.watch(languageProvider);
   final (quote, author) = quoteFor(today);
   return DailyInfo(quote: quote, author: author, historicalEvent: showEvents ? await _eventFor(today) : null);
 });

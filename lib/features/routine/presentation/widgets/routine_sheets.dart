@@ -11,13 +11,14 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/widgets/form_sheet.dart';
 import '../../../../core/widgets/notice.dart';
+import '../../../../core/l10n/tr.dart';
 
 String _hhmm(TimeOfDay t) => '${'${t.hour}'.padLeft(2, '0')}:${'${t.minute}'.padLeft(2, '0')}';
 
 /// "7:00 AM - 7:30 AM", or an empty string when the step has no time.
 String stepTimeLabel(BuildContext context, RoutineItem item) => [
       for (final raw in [item.startTime, item.endTime])
-        for (final time in parseReminderTimes(raw).take(1)) time.format(context),
+        for (final time in parseReminderTimes(raw).take(1)) formatClock(context, time),
     ].join(' - ');
 
 class PrioritySegments extends StatelessWidget {
@@ -34,10 +35,10 @@ class PrioritySegments extends StatelessWidget {
           showSelectedIcon: false,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
           segments: [
-            if (allowNone) const ButtonSegment(value: 0, label: Text('None')),
-            const ButtonSegment(value: 1, label: Text('Low')),
-            const ButtonSegment(value: 2, label: Text('Medium', softWrap: false)),
-            const ButtonSegment(value: 3, label: Text('High')),
+            if (allowNone) ButtonSegment(value: 0, label: Text(tr('None'))),
+            ButtonSegment(value: 1, label: Text(tr('Low'))),
+            ButtonSegment(value: 2, label: Text(tr('Medium'), softWrap: false)),
+            ButtonSegment(value: 3, label: Text(tr('High'))),
           ],
           selected: {value},
           onSelectionChanged: (s) => onChanged(s.first),
@@ -83,7 +84,7 @@ class _DraftList extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(0, 10, 10, 10),
                   child: Icon(
                     Icons.drag_indicator_rounded,
-                    semanticLabel: 'Drag to reorder',
+                    semanticLabel: tr('Drag to reorder'),
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -100,7 +101,7 @@ class _DraftList extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.close_rounded, size: 18),
                 color: AppColors.error,
-                tooltip: 'Remove',
+                tooltip: tr('Remove'),
                 onPressed: () {
                   drafts.removeAt(i);
                   onChanged();
@@ -178,19 +179,19 @@ class _RoutineSheetState extends ConsumerState<RoutineSheet> {
     if (_saving) return;
     final title = _title.text.trim();
     final steps = [for (final d in _steps) if (d.title.text.trim().isNotEmpty) d];
-    if (title.isEmpty) return showNotice(context, 'Enter a name for the routine');
-    if (_days.isEmpty) return showNotice(context, 'Choose at least one day');
-    if (steps.isEmpty) return showNotice(context, 'Add at least one step');
+    if (title.isEmpty) return showNotice(context, tr('Enter a name for the routine'));
+    if (_days.isEmpty) return showNotice(context, tr('Choose at least one day'));
+    if (steps.isEmpty) return showNotice(context, tr('Add at least one step'));
     final removed = _removable.keys.toSet().difference({for (final d in steps) d.id});
     if (removed.isNotEmpty) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(removed.length == 1 ? 'Remove a step?' : 'Remove ${removed.length} steps?'),
-          content: Text('${removed.map((id) => '"${_removable[id]}"').join(', ')} and its history go to the trash.'),
+          title: Text(removed.length == 1 ? tr('Remove a step?') : tr('Remove {0} steps?', [removed.length])),
+          content: Text(tr(removed.length == 1 ? '{0} and its history go to the trash.' : '{0} and their history go to the trash.', [removed.map((id) => '"${_removable[id]}"').join(', ')])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Remove'))),
           ],
         ),
       );
@@ -237,28 +238,28 @@ class _RoutineSheetState extends ConsumerState<RoutineSheet> {
 
   @override
   Widget build(BuildContext context) {
-    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final names = [tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri'), tr('Sat'), tr('Sun')];
     return FormSheet(
-      title: widget.routine == null ? 'New Routine' : 'Edit Routine',
-      actions: [FilledButton(onPressed: _save, child: const Text('Save'))],
+      title: widget.routine == null ? tr('New Routine') : tr('Edit Routine'),
+      actions: [FilledButton(onPressed: _save, child: Text(tr('Save')))],
       children: [
         TextField(
           controller: _title,
           autofocus: widget.routine == null,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Name, e.g. Morning routine'),
+          decoration: InputDecoration(hintText: tr('Name, e.g. Morning routine')),
         ),
         const SizedBox(height: 10),
         TextField(
           controller: _description,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Description (optional)'),
+          decoration: InputDecoration(hintText: tr('Description (optional)')),
         ),
         SheetLabel(
-          'Days',
+          tr('Days'),
           trailing: TextButton(
             onPressed: () => setState(() => _days.length == 7 ? _days.clear() : _days.addAll([1, 2, 3, 4, 5, 6, 7])),
-            child: Text(_days.length == 7 ? 'Clear' : 'Every day'),
+            child: Text(_days.length == 7 ? tr('Clear') : tr('Every day')),
           ),
         ),
         Wrap(
@@ -274,36 +275,36 @@ class _RoutineSheetState extends ConsumerState<RoutineSheet> {
               ),
           ],
         ),
-        const SheetLabel('Priority'),
+        SheetLabel(tr('Priority')),
         PrioritySegments(value: _priority, allowNone: false, onChanged: (v) => setState(() => _priority = v)),
-        const SheetLabel('Reminders'),
+        SheetLabel(tr('Reminders')),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: [
             for (final time in _times)
               InputChip(
-                label: Text(time.format(context)),
+                label: Text(formatClock(context, time)),
                 onDeleted: () => setState(() => _times.remove(time)),
               ),
             ActionChip(
               avatar: const Icon(Icons.add_alarm_rounded, size: 18),
-              label: const Text('Add time'),
+              label: Text(tr('Add time')),
               onPressed: _addTime,
             ),
           ],
         ),
-        const SheetLabel('Steps'),
+        SheetLabel(tr('Steps')),
         _DraftList(
           drafts: _steps,
-          hint: 'e.g. Drink water',
+          hint: tr('e.g. Drink water'),
           onChanged: () => setState(() {}),
           onAdd: () => setState(() => _steps.add(_Draft())),
         ),
         TextButton.icon(
           onPressed: () => setState(() => _steps.add(_Draft())),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Add step'),
+          label: Text(tr('Add step')),
         ),
       ],
     );
@@ -362,9 +363,9 @@ class _RoutineItemSheetState extends ConsumerState<RoutineItemSheet> {
   Future<void> _save() async {
     if (_saving) return;
     final title = _title.text.trim();
-    if (title.isEmpty) return showNotice(context, 'Enter a name for the step');
+    if (title.isEmpty) return showNotice(context, tr('Enter a name for the step'));
     if (_start != null && _end != null && _hhmm(_end!).compareTo(_hhmm(_start!)) <= 0) {
-      return showNotice(context, 'The end must be after the start');
+      return showNotice(context, tr('The end must be after the start'));
     }
     _saving = true;
     final db = ref.read(databaseProvider);
@@ -412,21 +413,21 @@ class _RoutineItemSheetState extends ConsumerState<RoutineItemSheet> {
 
   Widget _timeChip(String label, TimeOfDay? time, {required bool start}) => InputChip(
         avatar: const Icon(Icons.schedule_rounded, size: 18),
-        label: Text(time == null ? label : '$label ${time.format(context)}'),
+        label: Text(time == null ? label : '$label ${formatClock(context, time)}'),
         onPressed: () => _pickTime(start: start),
         onDeleted: time == null ? null : () => setState(() => start ? _start = null : _end = null),
       );
 
   @override
   Widget build(BuildContext context) => FormSheet(
-        title: widget.item == null ? 'New Step' : 'Edit Step',
+        title: widget.item == null ? tr('New Step') : tr('Edit Step'),
         subtitle: widget.routine.title,
         actions: [
           if (widget.item != null)
             IconButton(
               icon: const Icon(Icons.delete_outline_rounded),
               color: AppColors.error,
-              tooltip: 'Delete step',
+              tooltip: tr('Delete step'),
               onPressed: () {
                 final item = widget.item!;
                 deleteWithUndo(
@@ -436,51 +437,51 @@ class _RoutineItemSheetState extends ConsumerState<RoutineItemSheet> {
                   entityType: 'routine',
                   id: item.id,
                   title: item.title,
-                  message: '"${item.title}" deleted',
+                  message: tr('"{0}" deleted', [item.title]),
                   delete: (db) => db.deleteRoutineItem(item.id),
                 );
                 Navigator.pop(context);
               },
             ),
-          FilledButton(onPressed: _save, child: const Text('Save')),
+          FilledButton(onPressed: _save, child: Text(tr('Save'))),
         ],
         children: [
           TextField(
             controller: _title,
             autofocus: widget.item == null,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'What needs to be done?'),
+            decoration: InputDecoration(hintText: tr('What needs to be done?')),
           ),
-          const SheetLabel('Time (optional)'),
+          SheetLabel(tr('Time (optional)')),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
-              _timeChip('From', _start, start: true),
-              if (_start != null) _timeChip('To', _end, start: false),
+              _timeChip(tr('From'), _start, start: true),
+              if (_start != null) _timeChip(tr('To'), _end, start: false),
             ],
           ),
           if (_start != null && _end != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Start Flow gives this step the time between the two.',
+                tr('Start Flow gives this step the time between the two.'),
                 style: AppTypography.bodySmall.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
-          const SheetLabel('Priority'),
+          SheetLabel(tr('Priority')),
           PrioritySegments(value: _priority, onChanged: (v) => setState(() => _priority = v)),
-          const SheetLabel('Subtasks'),
+          SheetLabel(tr('Subtasks')),
           _DraftList(
             drafts: _subTasks,
-            hint: 'Subtask',
+            hint: tr('Subtask'),
             onChanged: () => setState(() {}),
             onAdd: () => setState(() => _subTasks.add(_Draft())),
           ),
           TextButton.icon(
             onPressed: () => setState(() => _subTasks.add(_Draft())),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Add subtask'),
+            label: Text(tr('Add subtask')),
           ),
         ],
       );

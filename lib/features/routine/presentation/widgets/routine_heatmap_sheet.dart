@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/routine_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class RoutineHeatmapSheet extends ConsumerStatefulWidget {
   final Routine routine;
@@ -94,7 +95,7 @@ class _RoutineHeatmapSheetState extends ConsumerState<RoutineHeatmapSheet> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Consistency Heatmap',
+                      tr('Consistency Heatmap'),
                       style: AppTypography.labelSmall.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -102,7 +103,7 @@ class _RoutineHeatmapSheetState extends ConsumerState<RoutineHeatmapSheet> {
                   ],
                 ),
                 IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => Navigator.pop(context),
                 ),
@@ -136,8 +137,8 @@ tooltip: 'Close',
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Current Streak', style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                          Text('$streak Days', style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
+                          Text(tr('Current Streak'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                          Text(tr('{0} Days', [streak]), style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface)),
                         ],
                       ),
                     ],
@@ -148,7 +149,7 @@ tooltip: 'Close',
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text('Perfect Days', style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                          Text(tr('Perfect Days'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                           Text('$completedDays / $daysInMonth', style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
                         ],
                       );
@@ -166,7 +167,7 @@ tooltip: 'Close',
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-tooltip: 'Previous month',
+tooltip: tr('Previous month'),
                   icon: const Icon(Icons.chevron_left_rounded),
                   onPressed: _previousMonth,
                 ),
@@ -175,7 +176,7 @@ tooltip: 'Previous month',
                   style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold),
                 ),
                 IconButton(
-tooltip: 'Next month',
+tooltip: tr('Next month'),
                   icon: const Icon(Icons.chevron_right_rounded),
                   onPressed: _nextMonth,
                 ),
@@ -260,7 +261,7 @@ tooltip: 'Next month',
                   child: CircularProgressIndicator(),
                 ),
               ),
-              error: (e, _) => Center(child: Text('Error loading history: $e')),
+              error: (e, _) => Center(child: Text(tr('Error loading history: {0}', [e]))),
             ),
 
             const SizedBox(height: 16),
@@ -269,7 +270,7 @@ tooltip: 'Next month',
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('Less', style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text(tr('Less'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 const SizedBox(width: 6),
                 ...[0.0, 0.3, 0.6, 1.0].map((r) => Container(
                       width: 14,
@@ -281,7 +282,7 @@ tooltip: 'Next month',
                       ),
                     )),
                 const SizedBox(width: 6),
-                Text('More', style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text(tr('More'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
           ],

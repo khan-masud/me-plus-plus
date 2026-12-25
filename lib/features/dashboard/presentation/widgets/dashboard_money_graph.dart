@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../money/data/money_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class DashboardMoneyGraph extends ConsumerStatefulWidget {
   const DashboardMoneyGraph({super.key});
@@ -35,7 +36,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Financial Cash Flow',
+                    tr('Financial Cash Flow'),
                     style: AppTypography.headingSmall.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
@@ -43,7 +44,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Last 10 days income & expenses',
+                    tr('Last 10 days income & expenses'),
                     style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12),
                   ),
                 ],
@@ -60,17 +61,17 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
               child: Row(
                 children: [
                   _FilterButton(
-                    label: 'Both',
+                    label: tr('Both'),
                     isSelected: _selectedFilter == 0,
                     onTap: () => setState(() => _selectedFilter = 0),
                   ),
                   _FilterButton(
-                    label: 'Exp',
+                    label: tr('Exp'),
                     isSelected: _selectedFilter == 1,
                     onTap: () => setState(() => _selectedFilter = 1),
                   ),
                   _FilterButton(
-                    label: 'Inc',
+                    label: tr('Inc'),
                     isSelected: _selectedFilter == 2,
                     onTap: () => setState(() => _selectedFilter = 2),
                   ),
@@ -132,7 +133,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
-                                      'Income',
+                                      tr('Income'),
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -178,7 +179,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
-                                      'Expense',
+                                      tr('Expense'),
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
@@ -219,7 +220,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Net',
+                                tr('Net'),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -261,7 +262,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                   error:
                       (_, __) => Center(
                         child: Text(
-                          'No transaction history',
+                          tr('No transaction history'),
                           style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ),
@@ -284,7 +285,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                       Divider(height: 1, color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.12 : 0.08)),
                       const SizedBox(height: 12),
                       Text(
-                        'Top Outflows',
+                        tr('Top Outflows'),
                         style: AppTypography.labelSmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.bold,
@@ -301,7 +302,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    cat.category,
+                                    tr(cat.category),
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -404,7 +405,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
               return touchedSpots.map((spot) {
                 final isIncomeSpot = spot.barIndex == 0 && showIncome;
                 return LineTooltipItem(
-                  '${isIncomeSpot ? 'Income' : 'Expense'}: ${formatMoney(spot.y)}',
+                  '${isIncomeSpot ? tr('Income') : tr('Expense')}: ${formatMoney(spot.y)}',
                   TextStyle(
                     color: isIncomeSpot ? AppColors.success : AppColors.error,
                     fontWeight: FontWeight.bold,

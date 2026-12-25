@@ -11,6 +11,7 @@ import '../../data/diary_lock.dart';
 import '../../data/diary_provider.dart';
 import 'diary_editor_screen.dart';
 import 'diary_preview_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 class DiaryScreen extends ConsumerStatefulWidget {
   const DiaryScreen({super.key});
@@ -51,7 +52,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                 autofocus: true,
                 style: AppTypography.bodyMedium,
                 decoration: InputDecoration(
-                  hintText: 'Search diary entries, tags, locations...',
+                  hintText: tr('Search diary entries, tags, locations...'),
                   hintStyle: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   border: InputBorder.none,
                   filled: false,
@@ -60,7 +61,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
               )
             : Row(
                 children: [
-                  Flexible(child: const Text('Diary')),
+                  Flexible(child: Text(tr('Diary'))),
                   if (totalCount > 0) ...[
                     const SizedBox(width: 8),
                     Container(
@@ -94,7 +95,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                   const Icon(Icons.bolt_rounded, size: 15, color: AppColors.orange),
                   const SizedBox(width: 3),
                   Text(
-                    '$streak Day${streak > 1 ? 's' : ''}',
+                    tr('{0} Day{1}', [streak, streak > 1 ? 's' : '']),
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.orange),
                   ),
                 ],
@@ -104,7 +105,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
           // Search Toggle
           IconButton(
             icon: Icon(_isSearching ? Icons.close_rounded : Icons.search_rounded),
-            tooltip: _isSearching ? 'Close Search' : 'Search Diary',
+            tooltip: _isSearching ? tr('Close Search') : tr('Search Diary'),
             onPressed: () {
               setState(() {
                 _isSearching = !_isSearching;
@@ -122,14 +123,14 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
               favoriteOnly ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
               color: favoriteOnly ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
             ),
-            tooltip: favoriteOnly ? 'Show All' : 'Bookmarks Only',
+            tooltip: favoriteOnly ? tr('Show All') : tr('Bookmarks Only'),
             onPressed: () => ref.read(diaryFavoriteOnlyProvider.notifier).state = !favoriteOnly,
           ),
 
           // Stats & Analytics Button
           IconButton(
             icon: const Icon(Icons.analytics_outlined),
-            tooltip: 'Journal Insights',
+            tooltip: tr('Journal Insights'),
             onPressed: () => _showStatsModal(context, ref),
           ),
         ],
@@ -166,7 +167,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'ON THIS DAY ($yearsAgo YEAR${yearsAgo > 1 ? 'S' : ''} AGO)',
+                            tr('ON THIS DAY ({0} YEAR{1} AGO)', [yearsAgo, yearsAgo > 1 ? 'S' : '']),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -190,7 +191,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                         foregroundColor: AppColors.purple,
                       ),
                       onPressed: () => _openReader(memory),
-                      child: const Text('View', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      child: Text(tr('View'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
                   ],
                 ),
@@ -210,7 +211,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                 physics: const BouncingScrollPhysics(),
                 children: [
                   _TagPill(
-                    label: 'All Entries',
+                    label: tr('All Entries'),
                     isActive: activeTag == null,
                     onTap: () => ref.read(diaryTagFilterProvider.notifier).state = null,
                   ),
@@ -252,7 +253,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => const Center(child: Text('Could not load journal entries')),
+              error: (_, __) => Center(child: Text(tr('Could not load journal entries'))),
             ),
           ),
         ],
@@ -261,7 +262,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
         heroTag: 'diary_fab',
         onPressed: () => _openEditor(),
         icon: const Icon(Icons.menu_book_rounded),
-        label: const Text('Write Diary', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(tr('Write Diary'), style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     );
   }
@@ -287,10 +288,10 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Diary Entry?'),
-        content: Text('Delete diary entry for ${DateFormat('MMMM d, yyyy').format(entry.date)}?'),
+        title: Text(tr('Delete Diary Entry?')),
+        content: Text(tr('Delete diary entry for {0}?', [DateFormat.yMMMMd().format(entry.date)])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () {
@@ -300,11 +301,11 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                 ref,
                 type: 'diary',
                 id: entry.id,
-                message: 'Diary entry deleted',
+                message: tr('Diary entry deleted'),
                 delete: (db) => db.deleteDiaryEntry(entry.id),
               );
             },
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -332,15 +333,15 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Text('Diary Insights & Metrics', style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
+            Text(tr('Diary Insights & Metrics'), style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 18),
             Row(
               children: [
-                _StatTile(title: 'Total Entries', value: '${stats['totalEntries']}', icon: Icons.book_outlined, color: AppColors.primary),
+                _StatTile(title: tr('Total Entries'), value: '${stats['totalEntries']}', icon: Icons.book_outlined, color: AppColors.primary),
                 const SizedBox(width: 12),
-                _StatTile(title: 'Words Written', value: '${stats['totalWords']}', icon: Icons.notes_rounded, color: AppColors.teal),
+                _StatTile(title: tr('Words Written'), value: '${stats['totalWords']}', icon: Icons.notes_rounded, color: AppColors.teal),
                 const SizedBox(width: 12),
-                _StatTile(title: 'Active Streak', value: '${stats['streak']} Days', icon: Icons.bolt_rounded, color: AppColors.orange),
+                _StatTile(title: tr('Active Streak'), value: tr('{0} Days', [stats['streak']]), icon: Icons.bolt_rounded, color: AppColors.orange),
               ],
             ),
           ],
@@ -371,14 +372,14 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              isSearching ? 'No matching diary entries' : 'Your diary is empty',
+              isSearching ? tr('No matching diary entries') : tr('Your diary is empty'),
               style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
               isSearching
-                  ? 'Try searching by a different keyword, tag, or location.'
-                  : 'Start writing your personal thoughts, daily events, and memories in your diary.',
+                  ? tr('Try searching by a different keyword, tag, or location.')
+                  : tr('Start writing your personal thoughts, daily events, and memories in your diary.'),
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
@@ -557,13 +558,15 @@ class _ExecutiveJournalCard extends StatelessWidget {
                         style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.w800, height: 1.1),
                       ),
                       const SizedBox(height: 1),
-                      Text(
+                      FittedBox(
+                        child: Text(
                         monthName,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
+                      ),
                       ),
                     ],
                   ),
@@ -600,7 +603,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                             const SizedBox(width: 6),
                           ],
                           Text(
-                            '${entry.wordCount} words',
+                            tr('{0} words', [entry.wordCount]),
                             style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
                           ),
                           const Spacer(),
@@ -609,7 +612,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                               padding: const EdgeInsets.only(right: 6),
                               child: Icon(Icons.lock_outline_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
                             ),
-                          Semantics(button: true, label: entry.isFavorite ? 'Remove bookmark' : 'Bookmark', child: GestureDetector(
+                          Semantics(button: true, label: entry.isFavorite ? tr('Remove bookmark') : tr('Bookmark'), child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: onToggleFavorite,
                             child: SizedBox.square(
@@ -627,7 +630,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
 
                       // Title
                       Text(
-                        hidden ? entry.publicTitle : entry.title != null && entry.title!.isNotEmpty ? entry.title! : 'Diary entry',
+                        hidden ? entry.publicTitle : entry.title != null && entry.title!.isNotEmpty ? entry.title! : tr('Diary entry'),
                         style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.w700),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -636,7 +639,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
 
                       // Content Preview
                       Text(
-                        hidden ? 'Enter your PIN to read it' : _stripMarkdown(entry.content),
+                        hidden ? tr('Enter your PIN to read it') : _stripMarkdown(entry.content),
                         style: AppTypography.bodySmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           height: 1.35,

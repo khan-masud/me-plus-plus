@@ -8,9 +8,11 @@ import '../../core/services/usage_reports.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/money.dart';
 import '../../providers/currency_provider.dart';
+import '../../providers/language_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../settings/presentation/widgets/backup_section.dart';
 import '../settings/presentation/widgets/choice_dialog.dart';
+import '../../core/l10n/tr.dart';
 
 const _doneKey = 'onboarding_done';
 
@@ -73,10 +75,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text('Welcome to Me++', style: AppTypography.displayMedium.copyWith(color: scheme.onSurface)),
+                  Text(tr('Welcome to Me++'), style: AppTypography.displayMedium.copyWith(color: scheme.onSurface)),
                   const SizedBox(height: 8),
                   Text(
-                    'Tasks, routines, money, notes and diary in one place. Everything you write stays on this phone.',
+                    tr('Tasks, routines, money, notes and diary in one place. Everything you write stays on this phone.'),
                     style: muted,
                   ),
                   const SizedBox(height: 28),
@@ -84,19 +86,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     controller: _name,
                     maxLength: 40,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'What should we call you?', counterText: ''),
+                    decoration: InputDecoration(labelText: tr('What should we call you?'), counterText: ''),
                   ),
                   const SizedBox(height: 8),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.translate_rounded),
+                    title: Text(tr('Language')),
+                    trailing: SegmentedButton<AppLanguage>(
+                      showSelectedIcon: false,
+                      segments: [for (final l in AppLanguage.values) ButtonSegment(value: l, label: Text(l.label))],
+                      selected: {ref.watch(languageProvider)},
+                      onSelectionChanged: (s) => ref.read(languageProvider.notifier).choose(s.single),
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.payments_outlined),
-                    title: const Text('Currency'),
+                    title: Text(tr('Currency')),
                     subtitle: Text('${currency.name} (${currency.symbol.trim()})'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () async {
                       final choice = await showChoice(
                         context,
-                        title: 'Currency',
+                        title: tr('Currency'),
                         current: currency,
                         options: {for (final c in currencies) c: '${c.name} (${c.symbol.trim()})'},
                       );
@@ -106,11 +119,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     secondary: const Icon(Icons.notifications_none_rounded),
-                    title: const Text('Reminders'),
+                    title: Text(tr('Reminders')),
                     subtitle: Text(
                       _reminders == false
-                          ? 'Not allowed. You can change this in the phone settings.'
-                          : 'For tasks, routines, birthdays and debts',
+                          ? tr('Not allowed. You can change this in the phone settings.')
+                          : tr('For tasks, routines, birthdays and debts'),
                     ),
                     value: _reminders ?? false,
                     onChanged: (on) async {
@@ -122,9 +135,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     secondary: const Icon(Icons.bug_report_outlined),
-                    title: const Text('Share crash and usage reports'),
-                    subtitle: const Text(
-                      'Crashes and the names of screens you open go to Google Firebase. Never what you write.',
+                    title: Text(tr('Share crash and usage reports')),
+                    subtitle: Text(
+                      tr('Crashes and the names of screens you open go to Google Firebase. Never what you write.'),
                     ),
                     value: _reports,
                     onChanged: (on) => setState(() => _reports = on),
@@ -139,16 +152,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 children: [
                   FilledButton(
                     onPressed: _finish,
-                    child: const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Start')),
+                    child: Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text(tr('Start'))),
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => Scaffold(
-                        appBar: AppBar(title: const Text('Restore a backup')),
+                        appBar: AppBar(title: Text(tr('Restore a backup'))),
                         body: ListView(padding: const EdgeInsets.all(16), children: const [BackupSection()]),
                       ),
                     )),
-                    child: const Text('I have a backup'),
+                    child: Text(tr('I have a backup')),
                   ),
                 ],
               ),

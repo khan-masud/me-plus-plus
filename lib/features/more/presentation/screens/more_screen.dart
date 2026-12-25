@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../data/tools_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 enum ToolsLayoutMode { grid, list }
 
@@ -53,7 +54,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not open GitHub Issues page.')),
+            SnackBar(content: Text(tr('Could not open GitHub Issues page.'))),
           );
         }
       }
@@ -103,17 +104,17 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                   children: [
                     const Icon(Icons.push_pin_rounded, color: AppColors.primary, size: 20),
                     const SizedBox(width: 8),
-                    Text('Customize Featured Tools', style: AppTypography.headingSmall),
+                    Text(tr('Customize Featured Tools'), style: AppTypography.headingSmall),
                     const Spacer(),
                     IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
                 Text(
-                  'Pin your most-used tools to keep them at the top of your dashboard.',
+                  tr('Pin your most-used tools to keep them at the top of your dashboard.'),
                   style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
@@ -192,10 +193,10 @@ tooltip: 'Close',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('More Tools', style: AppTypography.headingLarge.copyWith(color: theme.colorScheme.onSurface)),
+                        Text(tr('More Tools'), style: AppTypography.headingLarge.copyWith(color: theme.colorScheme.onSurface)),
                         const SizedBox(height: 2),
                         Text(
-                          'Explore more tools and pin your favourite for quick access',
+                          tr('Explore more tools and pin your favourite for quick access'),
                           style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ],
@@ -220,14 +221,14 @@ tooltip: 'Close',
                             color: pinnedIds.isNotEmpty ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
                           ),
                           visualDensity: VisualDensity.compact,
-                          tooltip: 'Manage Pinned Tools',
+                          tooltip: tr('Manage Pinned Tools'),
                           onPressed: () => _showPinManagerSheet(context, ref),
                         ),
                         Container(height: 16, width: 1, color: theme.colorScheme.outline.withValues(alpha: 0.2)),
 
                         // Grid View Button
                         IconButton(
-tooltip: 'Grid',
+tooltip: tr('Grid'),
                           icon: Icon(
                             Icons.grid_view_rounded,
                             size: 18,
@@ -239,7 +240,7 @@ tooltip: 'Grid',
 
                         // List View Button
                         IconButton(
-tooltip: 'List',
+tooltip: tr('List'),
                           icon: Icon(
                             Icons.format_list_bulleted_rounded,
                             size: 18,
@@ -265,7 +266,7 @@ tooltip: 'List',
                   onChanged: _onSearchChanged,
                   style: AppTypography.bodyMedium,
                   decoration: InputDecoration(
-                    hintText: 'Search tools (e.g. diary, notes, money, timer)...',
+                    hintText: tr('Search tools (e.g. diary, notes, money, timer)...'),
                     hintStyle: AppTypography.bodyMedium.copyWith(
                       color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                       fontSize: 13,
@@ -273,7 +274,7 @@ tooltip: 'List',
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     suffixIcon: _searchCtrl.text.isNotEmpty
                         ? IconButton(
-tooltip: 'Clear search',
+tooltip: tr('Clear search'),
                             icon: const Icon(Icons.cancel_rounded, size: 18),
                             onPressed: () {
                               _searchCtrl.clear();
@@ -309,9 +310,9 @@ tooltip: 'Clear search',
                           children: [
                             Icon(Icons.search_off_rounded, size: 48, color: theme.colorScheme.onSurfaceVariant),
                             const SizedBox(height: 12),
-                            Text('No tools matching "$searchQuery"', style: AppTypography.headingSmall),
+                            Text(tr('No tools matching "{0}"', [searchQuery]), style: AppTypography.headingSmall),
                             const SizedBox(height: 4),
-                            Text('Try searching for keywords like diary, notes, money, habits, timer', style: AppTypography.bodySmall),
+                            Text(tr('Try searching for keywords like diary, notes, money, habits, timer'), style: AppTypography.bodySmall),
                           ],
                         ),
                       ),

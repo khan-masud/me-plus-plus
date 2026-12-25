@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/calculator.dart';
 import '../../../../core/utils/money.dart';
+import '../../../../core/l10n/tr.dart';
 
 class CalculatorDialog extends StatefulWidget {
   const CalculatorDialog({super.key});
@@ -70,15 +71,15 @@ class _CalculatorDialogState extends State<CalculatorDialog> {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Calculator', style: AppTypography.headingSmall)),
+                Expanded(child: Text(tr('Calculator'), style: AppTypography.headingSmall)),
                 IconButton(
                   icon: Icon(_showHistory ? Icons.calculate_outlined : Icons.history_rounded),
-                  tooltip: _showHistory ? 'Keypad' : 'History',
+                  tooltip: _showHistory ? tr('Keypad') : tr('History'),
                   onPressed: () => setState(() => _showHistory = !_showHistory),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
-                  tooltip: 'Close',
+                  tooltip: tr('Close'),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -109,7 +110,7 @@ class _CalculatorDialogState extends State<CalculatorDialog> {
               SizedBox(
                 height: 260,
                 child: _history.isEmpty
-                    ? const Center(child: Text('Nothing calculated yet'))
+                    ? Center(child: Text(tr('Nothing calculated yet')))
                     : ListView(
                         children: [
                           for (final h in _history)
@@ -147,7 +148,7 @@ class _CalculatorDialogState extends State<CalculatorDialog> {
                                     onPressed: () => _press(key),
                                     child: Text(
                                       key,
-                                      semanticsLabel: key == '⌫' ? 'Delete' : key,
+                                      semanticsLabel: key == '⌫' ? tr('Delete') : key,
                                       style: const TextStyle(fontSize: 18),
                                     ),
                                   ),

@@ -8,6 +8,7 @@ import '../../../routine/data/routine_provider.dart';
 import '../../../money/data/money_provider.dart';
 import '../../../notes/data/notes_provider.dart';
 import '../../../diary/data/diary_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class OverviewCards extends ConsumerWidget {
   const OverviewCards({super.key});
@@ -25,7 +26,7 @@ class OverviewCards extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Daily Overview',
+          tr('Daily Overview'),
           style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
@@ -38,12 +39,12 @@ class OverviewCards extends ConsumerWidget {
               child: todoStatsAsync.when(
                 data:
                     (stats) => _BentoStatCard(
-                      title: 'Open Tasks',
+                      title: tr('Open Tasks'),
                       value: '${stats.open}',
                       subtitle:
                           stats.today.total == 0
-                              ? 'None for today'
-                              : '${stats.today.done} of ${stats.today.total} done today',
+                              ? tr('None for today')
+                              : tr('{0} of {1} done today', [stats.today.done, stats.today.total]),
                       icon: Icons.check_circle_outline_rounded,
                       color: AppColors.primary,
                       progressFraction: stats.today.total == 0 ? 0 : stats.today.done / stats.today.total,
@@ -69,9 +70,9 @@ class OverviewCards extends ConsumerWidget {
               child: todaySpentAsync.when(
                 data: (spent) {
                   return _BentoStatCard(
-                    title: 'Spent Today',
+                    title: tr('Spent Today'),
                     value: formatMoney(spent),
-                    subtitle: spent > 0 ? 'Today\'s outflow' : 'Zero spending',
+                    subtitle: spent > 0 ? tr('Today\'s outflow') : tr('Zero spending'),
                     icon: Icons.account_balance_wallet_outlined,
                     color: AppColors.warning,
                     progressFraction: null,
@@ -95,14 +96,14 @@ class OverviewCards extends ConsumerWidget {
   Widget _buildRoutineCard(AsyncValue<({int done, int total})> progress, BuildContext context) => progress.when(
     data:
         (p) => _BentoStatCard(
-          title: 'Routine Steps',
+          title: tr('Routine Steps'),
           value: '${p.done} / ${p.total}',
           subtitle:
               p.total == 0
-                  ? 'Nothing today'
+                  ? tr('Nothing today')
                   : p.done == p.total
-                  ? 'All completed!'
-                  : '${p.total - p.done} remaining',
+                  ? tr('All completed!')
+                  : tr('{0} remaining', [p.total - p.done]),
           icon: Icons.bolt_rounded,
           color: AppColors.purple,
           progressFraction: p.total == 0 ? 0 : p.done / p.total,
@@ -122,9 +123,9 @@ class OverviewCards extends ConsumerWidget {
     final totalEntries = noteCount + diaryCount;
 
     return _BentoStatCard(
-      title: 'Notes & Diary',
+      title: tr('Notes & Diary'),
       value: '$totalEntries',
-      subtitle: '$diaryCount diary • $noteCount notes',
+      subtitle: tr('{0} diary • {1} notes', [diaryCount, noteCount]),
       icon: Icons.auto_stories_outlined,
       color: AppColors.teal,
       progressFraction: null,

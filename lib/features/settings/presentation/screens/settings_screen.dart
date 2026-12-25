@@ -1,3 +1,4 @@
+import '../../../../providers/language_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -21,6 +22,7 @@ import '../widgets/choice_dialog.dart';
 import '../widgets/profile_sheet.dart';
 import '../widgets/security_section.dart';
 import 'trash_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -30,10 +32,10 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  static const _themeNames = {
-    ThemeMode.system: 'Same as the phone',
-    ThemeMode.light: 'Light',
-    ThemeMode.dark: 'Dark',
+  static Map<ThemeMode, String> get _themeNames => {
+    ThemeMode.system: tr('Same as the phone'),
+    ThemeMode.light: tr('Light'),
+    ThemeMode.dark: tr('Dark'),
   };
 
   String _version = '';
@@ -59,41 +61,56 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final currency = ref.watch(currencyProvider);
+    ref.watch(languageProvider);
     final notifications = ref.watch(notificationPreferencesProvider);
     final dashboard = ref.watch(dashboardPreferencesProvider);
-    String time(TimeOfDay t) => MaterialLocalizations.of(context)
-        .formatTimeOfDay(t, alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
+    String time(TimeOfDay t) => formatClock(context, t);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(tr('Settings'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           const _ProfileCard(),
           const SizedBox(height: 24),
           SettingsSection(
-            title: 'General',
+            title: tr('General'),
             icon: Icons.tune_rounded,
             children: [
               SettingsTile(
+                icon: Icons.translate_rounded,
+                iconColor: AppColors.primary,
+                title: tr('Language'),
+                subtitle: currentLanguage.label,
+                onTap: () async {
+                  final choice = await showChoice(
+                    context,
+                    title: tr('Language'),
+                    current: currentLanguage,
+                    options: {for (final l in AppLanguage.values) l: l.label},
+                  );
+                  if (choice != null) await ref.read(languageProvider.notifier).choose(choice);
+                },
+              ),
+              SettingsTile(
                 icon: Icons.dark_mode_outlined,
                 iconColor: AppColors.purple,
-                title: 'Theme',
+                title: tr('Theme'),
                 subtitle: _themeNames[themeMode],
                 onTap: () async {
-                  final mode = await showChoice(context, title: 'Theme', current: themeMode, options: _themeNames);
+                  final mode = await showChoice(context, title: tr('Theme'), current: themeMode, options: _themeNames);
                   if (mode != null) await ref.read(themeModeProvider.notifier).setTheme(mode);
                 },
               ),
               SettingsTile(
                 icon: Icons.payments_outlined,
                 iconColor: AppColors.success,
-                title: 'Currency',
+                title: tr('Currency'),
                 subtitle: '${currency.name} (${currency.symbol.trim()})',
                 onTap: () async {
                   final choice = await showChoice(
                     context,
-                    title: 'Currency',
+                    title: tr('Currency'),
                     current: currency,
                     options: {for (final c in currencies) c: '${c.name} (${c.symbol.trim()})'},
                   );
@@ -103,29 +120,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           SettingsSection(
-            title: 'Home screen',
+            title: tr('Home screen'),
             icon: Icons.home_outlined,
             children: [
               SettingsTile(
                 icon: Icons.wb_sunny_outlined,
                 iconColor: AppColors.teal,
-                title: 'Weather',
-                subtitle: 'Sends your approximate location to open-meteo.com',
+                title: tr('Weather'),
+                subtitle: tr('Sends your approximate location to open-meteo.com'),
                 value: dashboard.showWeather,
                 onChanged: ref.read(dashboardPreferencesProvider.notifier).toggleWeather,
               ),
               SettingsTile(
                 icon: Icons.format_quote_rounded,
                 iconColor: AppColors.orange,
-                title: 'Quote of the day',
+                title: tr('Quote of the day'),
                 value: dashboard.showDailyMotivation,
                 onChanged: ref.read(dashboardPreferencesProvider.notifier).toggleMotivation,
               ),
               SettingsTile(
                 icon: Icons.history_edu_rounded,
                 iconColor: AppColors.primary,
-                title: 'On this day',
-                subtitle: 'An event from history, from Wikipedia',
+                title: tr('On this day'),
+                subtitle: tr('An event from history, from Wikipedia'),
                 value: dashboard.showDailyEvents,
                 onChanged: ref.read(dashboardPreferencesProvider.notifier).toggleEvents,
               ),
@@ -133,25 +150,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SecuritySection(),
           SettingsSection(
-            title: 'Reminders',
+            title: tr('Reminders'),
             icon: Icons.notifications_none_rounded,
             children: [
               SettingsTile(
                 icon: Icons.schedule_rounded,
                 iconColor: AppColors.primary,
-                title: 'Daily routine reminder',
+                title: tr('Daily routine reminder'),
                 subtitle: time(notifications.routineReminderTime),
                 onTap: () => _pickDailyReminderTime(context),
               ),
               SettingsTile(
                 icon: Icons.notifications_active_outlined,
                 iconColor: AppColors.warning,
-                title: 'Sound and vibration',
+                title: tr('Sound and vibration'),
                 subtitle: _alertModeLabel(notifications.alertMode),
                 onTap: () async {
                   final mode = await showChoice(
                     context,
-                    title: 'Sound and vibration',
+                    title: tr('Sound and vibration'),
                     current: notifications.alertMode,
                     options: {for (final m in ReminderAlertMode.values) m: _alertModeLabel(m)},
                   );
@@ -161,12 +178,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingsTile(
                 icon: Icons.repeat_rounded,
                 iconColor: AppColors.info,
-                title: 'Remind again about unfinished work',
+                title: tr('Remind again about unfinished work'),
                 subtitle: _intervalLabel(notifications.incompleteReminderIntervalHours),
                 onTap: () async {
                   final hours = await showChoice(
                     context,
-                    title: 'Remind again',
+                    title: tr('Remind again'),
                     current: notifications.incompleteReminderIntervalHours,
                     options: {for (final h in NotificationPreferencesState.intervalOptions) h: _intervalLabel(h)},
                   );
@@ -178,15 +195,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingsTile(
                 icon: Icons.cake_outlined,
                 iconColor: AppColors.pink,
-                title: 'Birthday reminders',
+                title: tr('Birthday reminders'),
                 subtitle: time(notifications.birthdayReminderTime),
                 onTap: () => _pickBirthdayReminderTime(context),
               ),
               SettingsTile(
                 icon: Icons.handshake_outlined,
                 iconColor: AppColors.error,
-                title: 'Debt reminders',
-                subtitle: 'On the day a debt is due',
+                title: tr('Debt reminders'),
+                subtitle: tr('On the day a debt is due'),
                 value: notifications.enableDebtReminders,
                 onChanged: ref.read(notificationPreferencesProvider.notifier).setEnableDebtReminders,
               ),
@@ -194,14 +211,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SettingsTile(
                   icon: Icons.access_time_rounded,
                   iconColor: AppColors.error,
-                  title: 'Debt reminder time',
+                  title: tr('Debt reminder time'),
                   subtitle: time(notifications.debtReminderTime),
                   onTap: () => _pickDebtReminderTime(context),
                 ),
                 SettingsTile(
                   icon: Icons.event_available_outlined,
                   iconColor: AppColors.warning,
-                  title: 'Also one day before',
+                  title: tr('Also one day before'),
                   value: notifications.debtRemindDayBefore,
                   onChanged: ref.read(notificationPreferencesProvider.notifier).setDebtRemindDayBefore,
                 ),
@@ -210,21 +227,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const BackupSection(),
           SettingsSection(
-            title: 'Data and privacy',
+            title: tr('Data and privacy'),
             icon: Icons.privacy_tip_outlined,
             children: [
               SettingsTile(
                 icon: Icons.delete_outline_rounded,
                 iconColor: AppColors.error,
-                title: 'Trash',
-                subtitle: 'Restore what you deleted in the last 30 days',
+                title: tr('Trash'),
+                subtitle: tr('Restore what you deleted in the last 30 days'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TrashScreen())),
               ),
               SettingsTile(
                 icon: Icons.bug_report_outlined,
                 iconColor: AppColors.info,
-                title: 'Share crash and usage reports',
-                subtitle: 'Crashes and the names of screens you open go to Google Firebase. Never what you write.',
+                title: tr('Share crash and usage reports'),
+                subtitle: tr('Crashes and the names of screens you open go to Google Firebase. Never what you write.'),
                 value: UsageReports.isOn,
                 onChanged: (on) async {
                   await UsageReports.setOn(on);
@@ -234,14 +251,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           SettingsSection(
-            title: 'About',
+            title: tr('About'),
             icon: Icons.info_outline_rounded,
             children: [
               SettingsTile(
                 icon: Icons.system_update_alt_rounded,
                 iconColor: AppColors.teal,
-                title: 'Check for updates',
-                subtitle: _version.isEmpty ? null : 'Version $_version',
+                title: tr('Check for updates'),
+                subtitle: _version.isEmpty ? null : tr('Version {0}', [_version]),
                 trailing: _checkingForUpdate
                     ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                     : null,
@@ -250,8 +267,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingsTile(
                 icon: Icons.code_rounded,
                 iconColor: AppColors.primary,
-                title: 'Source code',
-                subtitle: 'Developed by Abdullah Al Masud',
+                title: tr('Source code'),
+                subtitle: tr('Developed by Abdullah Al Masud'),
                 onTap: () => launchUrl(
                   Uri.parse('https://github.com/${UpdateChecker.githubRepo}'),
                   mode: LaunchMode.externalApplication,
@@ -260,7 +277,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingsTile(
                 icon: Icons.article_outlined,
                 iconColor: AppColors.purple,
-                title: 'Open source licences',
+                title: tr('Open source licences'),
                 onTap: () => showLicensePage(context: context, applicationName: 'Me++', applicationVersion: _version),
               ),
             ],
@@ -295,16 +312,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   String _alertModeLabel(ReminderAlertMode mode) => switch (mode) {
-        ReminderAlertMode.ringAndVibration => 'Sound and vibration',
-        ReminderAlertMode.ring => 'Sound only',
-        ReminderAlertMode.vibration => 'Vibration only',
-        ReminderAlertMode.silent => 'Silent',
+        ReminderAlertMode.ringAndVibration => tr('Sound and vibration'),
+        ReminderAlertMode.ring => tr('Sound only'),
+        ReminderAlertMode.vibration => tr('Vibration only'),
+        ReminderAlertMode.silent => tr('Silent'),
       };
 
   String _intervalLabel(int hours) => switch (hours) {
-        0 => 'Never',
-        1 => 'Every hour',
-        _ => 'Every $hours hours',
+        0 => tr('Never'),
+        1 => tr('Every hour'),
+        _ => tr('Every {0} hours', [hours]),
       };
 }
 
@@ -344,7 +361,7 @@ class _ProfileCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(profile.name, style: AppTypography.headingMedium.copyWith(color: Colors.white)),
-                      Text('Edit name and photo', style: AppTypography.bodySmall.copyWith(color: Colors.white)),
+                      Text(tr('Edit name and photo'), style: AppTypography.bodySmall.copyWith(color: Colors.white)),
                     ],
                   ),
                 ),

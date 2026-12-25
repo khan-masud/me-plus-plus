@@ -14,6 +14,7 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/notes_provider.dart';
 import 'note_version_history_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 class NoteEditorScreen extends ConsumerStatefulWidget {
   final Note? note;
@@ -375,7 +376,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
         : <String>[
             '#111111', '#D32F2F', '#1976D2', '#2E7D32', '#F57C00', '#6A1B9A', '#00838F', '#5D4037'
           ];
-    final picked = await _pickColorHex(palette, title: 'Text Color');
+    final picked = await _pickColorHex(palette, title: tr('Text Color'));
     if (picked == null) return;
     _wrapSelectionWithTags('[color=$picked]', '[/color]');
   }
@@ -389,7 +390,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
         : <String>[
             '#FFF59D', '#FFCCBC', '#C8E6C9', '#B3E5FC', '#D1C4E9', '#F8BBD0', '#CFD8DC', '#FFE0B2'
           ];
-    final picked = await _pickColorHex(palette, title: 'Highlight Color');
+    final picked = await _pickColorHex(palette, title: tr('Highlight Color'));
     if (picked == null) return;
     _wrapSelectionWithTags('[bg=$picked]', '[/bg]');
   }
@@ -441,14 +442,14 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
     final selection = _contentCtrl.selection;
     final text = _contentCtrl.text;
 
-    String selectedText = 'Link text';
+    String selectedText = tr('Link text');
     if (selection.start >= 0 &&
         selection.end >= 0 &&
         selection.start < selection.end &&
         selection.end <= text.length) {
       selectedText = text.substring(selection.start, selection.end).trim();
       if (selectedText.isEmpty) {
-        selectedText = 'Link text';
+        selectedText = tr('Link text');
       }
     }
 
@@ -458,13 +459,13 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Insert Link'),
+        title: Text(tr('Insert Link')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: labelCtrl,
-              decoration: const InputDecoration(labelText: 'Text'),
+              decoration: InputDecoration(labelText: tr('Text')),
             ),
             const SizedBox(height: 10),
             TextField(
@@ -477,11 +478,11 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Insert'),
+            child: Text(tr('Insert')),
           ),
         ],
       ),
@@ -489,7 +490,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
 
     if (confirmed != true) return;
 
-    final label = labelCtrl.text.trim().isEmpty ? 'Link text' : labelCtrl.text.trim();
+    final label = labelCtrl.text.trim().isEmpty ? tr('Link text') : labelCtrl.text.trim();
     final url = urlCtrl.text.trim();
     if (url.isEmpty) return;
 
@@ -517,7 +518,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
     String newLine;
     if (match == null) {
       final trimmed = currentLine.trim();
-      newLine = '- [ ] ${trimmed.isEmpty ? 'Task' : trimmed}';
+      newLine = '- [ ] ${trimmed.isEmpty ? tr('Task') : trimmed}';
     } else {
       final indent = match.group(1) ?? '';
       final state = match.group(2) ?? ' ';
@@ -549,12 +550,12 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Pick from gallery'),
+              title: Text(tr('Pick from gallery')),
               onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take photo'),
+              title: Text(tr('Take photo')),
               onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
             ),
           ],
@@ -592,7 +593,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to add image')),
+        SnackBar(content: Text(tr('Failed to add image'))),
       );
     }
   }
@@ -601,82 +602,82 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
     final actions = <({IconData icon, String title, VoidCallback onTap})>[
       (
         icon: Icons.title_rounded,
-        title: 'Heading 1',
+        title: tr('Heading 1'),
         onTap: () => _insertHeading(1),
       ),
       (
         icon: Icons.title_outlined,
-        title: 'Heading 2',
+        title: tr('Heading 2'),
         onTap: () => _insertHeading(2),
       ),
       (
         icon: Icons.text_fields_rounded,
-        title: 'Heading 3',
+        title: tr('Heading 3'),
         onTap: () => _insertHeading(3),
       ),
       (
         icon: Icons.check_box_outlined,
-        title: 'Todo list',
+        title: tr('Todo list'),
         onTap: () => _toggleLinePrefix('- [ ] '),
       ),
       (
         icon: Icons.task_alt_rounded,
-        title: 'Toggle task checked/unchecked',
+        title: tr('Toggle task checked/unchecked'),
         onTap: _toggleChecklistStateOnCurrentLine,
       ),
       (
         icon: Icons.format_list_bulleted_rounded,
-        title: 'Bullet list',
+        title: tr('Bullet list'),
         onTap: () => _toggleLinePrefix('- '),
       ),
       (
         icon: Icons.format_list_numbered_rounded,
-        title: 'Numbered list',
+        title: tr('Numbered list'),
         onTap: _insertNumberedList,
       ),
       (
         icon: Icons.format_quote_rounded,
-        title: 'Quote',
+        title: tr('Quote'),
         onTap: _insertQuote,
       ),
       (
         icon: Icons.horizontal_rule_rounded,
-        title: 'Divider',
+        title: tr('Divider'),
         onTap: _insertHorizontalRule,
       ),
       (
         icon: Icons.table_chart_outlined,
-        title: 'Table',
+        title: tr('Table'),
         onTap: _insertTable,
       ),
       (
         icon: Icons.link_rounded,
-        title: 'URL Link',
+        title: tr('URL Link'),
         onTap: _insertLink,
       ),
       (
         icon: Icons.format_color_text_rounded,
-        title: 'Text color',
+        title: tr('Text color'),
         onTap: _showTextColorPicker,
       ),
       (
         icon: Icons.format_color_fill_rounded,
-        title: 'Text background',
+        title: tr('Text background'),
         onTap: _showBackgroundColorPicker,
       ),
       (
         icon: Icons.code_rounded,
-        title: 'Code block',
+        title: tr('Code block'),
         onTap: _insertCodeBlock,
       ),
       (
         icon: Icons.expand_rounded,
-        title: 'Toggle list',
+        title: tr('Toggle list'),
         onTap: _insertToggleList,
       ),
       (
         icon: Icons.image_outlined,
-        title: 'Image',
+        title: tr('Image'),
         onTap: () {
           _insertImage();
         },
@@ -738,7 +739,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
           backgroundColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-tooltip: 'Back',
+tooltip: tr('Back'),
             icon: Icon(Icons.arrow_back_rounded, color: textColor),
             onPressed: () => Navigator.pop(context),
           ),
@@ -746,7 +747,7 @@ tooltip: 'Back',
             if (widget.note != null)
               IconButton(
                 icon: Icon(Icons.history_rounded, color: textColor),
-                tooltip: 'Version history',
+                tooltip: tr('Version history'),
                 onPressed: _showVersions,
               ),
             IconButton(
@@ -754,7 +755,7 @@ tooltip: 'Back',
                 _isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                 color: _isPinned ? theme.colorScheme.primary : textColor,
               ),
-              tooltip: _isPinned ? 'Unpin' : 'Pin',
+              tooltip: _isPinned ? tr('Unpin') : tr('Pin'),
               onPressed: () => setState(() {
                 _isPinned = !_isPinned;
                 _changed();
@@ -782,7 +783,7 @@ tooltip: 'Back',
                         height: 1.3,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Title',
+                        hintText: tr('Title'),
                         hintStyle: AppTypography.noteTitle.copyWith(
                           color: hintColor,
                           fontSize: 22,
@@ -836,7 +837,7 @@ tooltip: 'Back',
                         height: 1.6,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Write your note...',
+                        hintText: tr('Write your note...'),
                         hintStyle: AppTypography.noteContent.copyWith(
                           color: hintColor,
                           fontSize: 16,
@@ -890,102 +891,102 @@ tooltip: 'Back',
                         // Add formatting
                         IconButton(
                           icon: Icon(Icons.add_circle_outline_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Add block',
+                          tooltip: tr('Add block'),
                           onPressed: _showBlockPicker,
                         ),
                         IconButton(
                           icon: Icon(Icons.check_box_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Checkbox',
+                          tooltip: tr('Checkbox'),
                           onPressed: () => _toggleLinePrefix('- [ ] '),
                         ),
                         IconButton(
                           icon: Icon(Icons.task_alt_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Toggle checked state',
+                          tooltip: tr('Toggle checked state'),
                           onPressed: _toggleChecklistStateOnCurrentLine,
                         ),
                         IconButton(
                           icon: Icon(Icons.format_list_bulleted_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Bullet List',
+                          tooltip: tr('Bullet List'),
                           onPressed: () => _toggleLinePrefix('- '),
                         ),
                         IconButton(
                           icon: Icon(Icons.format_list_numbered_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Numbered List',
+                          tooltip: tr('Numbered List'),
                           onPressed: _insertNumberedList,
                         ),
                         IconButton(
                           icon: Icon(Icons.format_bold_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Bold',
+                          tooltip: tr('Bold'),
                           onPressed: () => _toggleWrap('**'),
                         ),
                         IconButton(
                           icon: Icon(Icons.format_italic_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Italic',
+                          tooltip: tr('Italic'),
                           onPressed: () => _toggleWrap('*'),
                         ),
                         IconButton(
                           icon: Icon(Icons.format_strikethrough_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Strikethrough',
+                          tooltip: tr('Strikethrough'),
                           onPressed: () => _toggleWrap('~~'),
                         ),
                         IconButton(
                           icon: Icon(Icons.title_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Heading 1',
+                          tooltip: tr('Heading 1'),
                           onPressed: () => _insertHeading(1),
                         ),
                         IconButton(
                           icon: Icon(Icons.format_quote_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Quote',
+                          tooltip: tr('Quote'),
                           onPressed: _insertQuote,
                         ),
                         IconButton(
                           icon: Icon(Icons.horizontal_rule_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Divider',
+                          tooltip: tr('Divider'),
                           onPressed: _insertHorizontalRule,
                         ),
                         IconButton(
                           icon: Icon(Icons.link_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Insert URL',
+                          tooltip: tr('Insert URL'),
                           onPressed: _insertLink,
                         ),
                         IconButton(
                           icon: Icon(Icons.format_color_text_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Text color',
+                          tooltip: tr('Text color'),
                           onPressed: _showTextColorPicker,
                         ),
                         IconButton(
                           icon: Icon(Icons.format_color_fill_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Text background',
+                          tooltip: tr('Text background'),
                           onPressed: _showBackgroundColorPicker,
                         ),
                         IconButton(
                           icon: Icon(Icons.code_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Code block',
+                          tooltip: tr('Code block'),
                           onPressed: _insertCodeBlock,
                         ),
                         IconButton(
                           icon: Icon(Icons.code_off_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Inline code',
+                          tooltip: tr('Inline code'),
                           onPressed: _insertInlineCode,
                         ),
                         IconButton(
                           icon: Icon(Icons.expand_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Toggle list',
+                          tooltip: tr('Toggle list'),
                           onPressed: _insertToggleList,
                         ),
                         IconButton(
                           icon: Icon(Icons.table_chart_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Table',
+                          tooltip: tr('Table'),
                           onPressed: _insertTable,
                         ),
                         IconButton(
                           icon: Icon(Icons.image_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Image',
+                          tooltip: tr('Image'),
                           onPressed: _insertImage,
                         ),
                         IconButton(
                           icon: Icon(Icons.palette_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Color',
+                          tooltip: tr('Color'),
                           onPressed: _showColorPicker,
                         ),
                         Container(
@@ -998,13 +999,13 @@ tooltip: 'Back',
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            _folder ?? 'No folder',
+                            _folder ?? tr('No folder'),
                             style: AppTypography.labelSmall.copyWith(color: subtextColor),
                           ),
                         ),
                         IconButton(
                           icon: Icon(Icons.folder_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: 'Folder',
+                          tooltip: tr('Folder'),
                           onPressed: _showFolderPicker,
                         ),
                       ],
@@ -1036,7 +1037,7 @@ tooltip: 'Back',
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text('Color', style: AppTypography.headingSmall),
+                child: Text(tr('Color'), style: AppTypography.headingSmall),
               ),
               const SizedBox(height: 16),
               SingleChildScrollView(
@@ -1047,7 +1048,7 @@ tooltip: 'Back',
                     final isActive = _colorIndex == e.key;
                     final isDefault = e.key == 0;
                     
-                    return Semantics(button: true, selected: isActive, label: isDefault ? 'No colour' : 'Colour ${e.key}', child: GestureDetector(
+                    return Semantics(button: true, selected: isActive, label: isDefault ? tr('No colour') : tr('Colour {0}', [e.key]), child: GestureDetector(
                       onTap: () {
                         setState(() { _colorIndex = e.key; _changed(); });
                         Navigator.pop(ctx);
@@ -1091,12 +1092,12 @@ tooltip: 'Back',
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Assign Folder', style: AppTypography.headingSmall),
+              Text(tr('Assign Folder'), style: AppTypography.headingSmall),
               const SizedBox(height: 16),
               TextField(
                 controller: newFolderCtrl,
-                decoration: const InputDecoration(
-                  hintText: 'New folder name...',
+                decoration: InputDecoration(
+                  hintText: tr('New folder name...'),
                   prefixIcon: Icon(Icons.create_new_folder_outlined),
                 ),
                 onSubmitted: (val) {
@@ -1132,7 +1133,7 @@ tooltip: 'Back',
                   setState(() { _folder = null; _changed(); });
                   Navigator.pop(ctx);
                 },
-                child: const Text('Clear Folder'),
+                child: Text(tr('Clear Folder')),
               ),
             ],
           ),

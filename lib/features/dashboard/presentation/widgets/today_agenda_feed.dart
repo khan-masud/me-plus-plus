@@ -17,6 +17,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../todo/data/todo_provider.dart';
 import '../../../routine/data/routine_provider.dart';
 import '../../../birthday/data/birthday_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class TodayAgendaFeed extends ConsumerWidget {
   const TodayAgendaFeed({super.key});
@@ -52,7 +53,7 @@ class TodayAgendaFeed extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                "Today's agenda",
+                tr('Today\'s agenda'),
                 style: AppTypography.headingSmall.copyWith(
                   color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
@@ -69,7 +70,7 @@ class TodayAgendaFeed extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'View All',
+                    tr('View All'),
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
                   ),
                   const SizedBox(width: 2),
@@ -103,14 +104,14 @@ class TodayAgendaFeed extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "${todayBirthdays.first.personName}'s Birthday Today!",
+                        tr('{0}\'s Birthday Today!', [todayBirthdays.first.personName]),
                         style: AppTypography.labelMedium.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
                       Text(
-                        'Wish them a wonderful day',
+                        tr('Wish them a wonderful day'),
                         style: AppTypography.bodySmall.copyWith(
                           fontSize: 12,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -122,12 +123,12 @@ class TodayAgendaFeed extends ConsumerWidget {
                 if (todayBirthdays.first.phone != null && todayBirthdays.first.phone!.isNotEmpty)
                   IconButton(
                     icon: const Icon(Icons.send_rounded, color: AppColors.pink, size: 18),
-                    tooltip: 'Send Wish on WhatsApp',
+                    tooltip: tr('Send Wish on WhatsApp'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () async {
                       final person = todayBirthdays.first;
                       final wish = Uri.encodeComponent(
-                        'Happy Birthday ${person.personName}! Wishing you a fantastic year ahead!',
+                        tr('Happy Birthday {0}! Wishing you a fantastic year ahead!', [person.personName]),
                       );
                       final url = Uri.parse('https://wa.me/${whatsAppNumber(person.phone) ?? ''}?text=$wish');
                       await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -162,12 +163,12 @@ class TodayAgendaFeed extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'All caught up for today!',
+                        tr('All caught up for today!'),
                         style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Nothing is due or overdue.',
+                        tr('Nothing is due or overdue.'),
                         style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],
@@ -240,14 +241,14 @@ class TodayAgendaFeed extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Today's Routines",
+                              tr('Today\'s Routines'),
                               style: AppTypography.labelMedium.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: theme.colorScheme.onSurface,
                               ),
                             ),
                             Text(
-                              "${steps.done} of ${steps.total} steps done",
+                              tr('{0} of {1} steps done', [steps.done, steps.total]),
                               style: AppTypography.bodySmall.copyWith(
                                 fontSize: 12,
                                 color: theme.colorScheme.onSurfaceVariant,
@@ -317,7 +318,7 @@ class _InteractiveTaskTile extends ConsumerWidget {
                   ),
                   if (todo.dueDate != null)
                     Text(
-                      late ? 'Overdue, ${dueLabel(todo.dueDate!, now)}' : dueLabel(todo.dueDate!, now),
+                      late ? tr('Overdue, {0}', [dueLabel(todo.dueDate!, now)]) : dueLabel(todo.dueDate!, now),
                       style: AppTypography.bodySmall.copyWith(
                         color: late ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
                       ),
@@ -334,8 +335,8 @@ class _InteractiveTaskTile extends ConsumerWidget {
                   color: AppColors.error.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
-                  'High',
+                child: Text(
+                  tr('High'),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.error),
                 ),
               ),

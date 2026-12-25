@@ -16,6 +16,7 @@ import '../../../pomodoro/presentation/screens/pomodoro_screen.dart';
 import '../widgets/routine_sheets.dart';
 import 'routine_focus_player_dialog.dart';
 import '../widgets/routine_heatmap_sheet.dart';
+import '../../../../core/l10n/tr.dart';
 
 class RoutineScreen extends ConsumerWidget {
   const RoutineScreen({super.key});
@@ -62,7 +63,7 @@ class RoutineScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Daily Routines',
+                        tr('Daily Routines'),
                         style: AppTypography.headingLarge.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
@@ -74,8 +75,8 @@ class RoutineScreen extends ConsumerWidget {
                           final total = progress?.total ?? 0;
                           return Text(
                             total > 0
-                                ? '${progress!.done} of $total steps done today'
-                                : 'Build healthy daily habits & routines',
+                                ? tr('{0} of {1} steps done today', [progress!.done, total])
+                                : tr('Build healthy daily habits & routines'),
                             style: AppTypography.bodySmall.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                               fontSize: 12,
@@ -83,7 +84,7 @@ class RoutineScreen extends ConsumerWidget {
                           );
                         },
                         loading: () => Text(
-                          'Loading routines...',
+                          tr('Loading routines...'),
                           style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                         ),
                         error: (_, __) => const SizedBox.shrink(),
@@ -97,7 +98,7 @@ class RoutineScreen extends ConsumerWidget {
                       IconButton.filledTonal(
                         onPressed: () => _showManageRoutines(context, ref),
                         icon: const Icon(Icons.settings_outlined, size: 18),
-                        tooltip: 'Manage Routines',
+                        tooltip: tr('Manage Routines'),
                         style: IconButton.styleFrom(
                           foregroundColor: theme.colorScheme.onSurfaceVariant,
                           backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.3 : 0.4),
@@ -118,27 +119,27 @@ class RoutineScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   _PriorityFilterTab(
-                    label: 'All',
+                    label: tr('All'),
                     isActive: priorityFilter == RoutinePriorityFilter.all,
                     onTap: () => ref.read(routinePriorityFilterProvider.notifier).state = RoutinePriorityFilter.all,
                   ),
                   const SizedBox(width: 8),
                   _PriorityFilterTab(
-                    label: 'High',
+                    label: tr('High'),
                     isActive: priorityFilter == RoutinePriorityFilter.high,
                     onTap: () => ref.read(routinePriorityFilterProvider.notifier).state = RoutinePriorityFilter.high,
                     activeColor: AppColors.error,
                   ),
                   const SizedBox(width: 8),
                   _PriorityFilterTab(
-                    label: 'Medium',
+                    label: tr('Medium'),
                     isActive: priorityFilter == RoutinePriorityFilter.medium,
                     onTap: () => ref.read(routinePriorityFilterProvider.notifier).state = RoutinePriorityFilter.medium,
                     activeColor: AppColors.warning,
                   ),
                   const SizedBox(width: 8),
                   _PriorityFilterTab(
-                    label: 'Low',
+                    label: tr('Low'),
                     isActive: priorityFilter == RoutinePriorityFilter.low,
                     onTap: () => ref.read(routinePriorityFilterProvider.notifier).state = RoutinePriorityFilter.low,
                     activeColor: AppColors.info,
@@ -157,11 +158,11 @@ class RoutineScreen extends ConsumerWidget {
                   if (displayRoutines.isEmpty) {
                     final label = switch (priorityFilter) {
                       RoutinePriorityFilter.all => 'today',
-                      RoutinePriorityFilter.high => 'high priority',
-                      RoutinePriorityFilter.medium => 'medium priority',
-                      RoutinePriorityFilter.low => 'low priority',
+                      RoutinePriorityFilter.high => tr('high priority'),
+                      RoutinePriorityFilter.medium => tr('medium priority'),
+                      RoutinePriorityFilter.low => tr('low priority'),
                     };
-                    return _emptyState(context, ref, message: 'No $label routines scheduled');
+                    return _emptyState(context, ref, message: tr('No {0} routines scheduled', [label]));
                   }
                   return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
@@ -179,7 +180,7 @@ class RoutineScreen extends ConsumerWidget {
                       children: [
                         Icon(Icons.error_outline_rounded, size: 40, color: theme.colorScheme.error),
                         const SizedBox(height: 12),
-                        const Text('Could not load routines'),
+                        Text(tr('Could not load routines')),
                       ],
                     ),
                   ),
@@ -194,15 +195,15 @@ class RoutineScreen extends ConsumerWidget {
         onPressed: () => _showAddRoutine(context, ref),
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
-        label: const Text(
-          'New Routine',
+        label: Text(
+          tr('New Routine'),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
         ),
       ),
     );
   }
 
-  Widget _emptyState(BuildContext context, WidgetRef ref, {String message = 'No routines for today'}) {
+  Widget _emptyState(BuildContext context, WidgetRef ref, {String? message}) {
     final theme = Theme.of(context);
     return Center(
       child: Column(
@@ -217,10 +218,10 @@ class RoutineScreen extends ConsumerWidget {
             child: const Icon(Icons.bolt_rounded, size: 44, color: AppColors.purple),
           ),
           const SizedBox(height: 16),
-          Text(message, style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface)),
+          Text(message ?? tr('No routines for today'), style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface)),
           const SizedBox(height: 6),
           Text(
-            'Tap New Routine below to schedule daily habits',
+            tr('Tap New Routine below to schedule daily habits'),
             style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ],
@@ -258,9 +259,9 @@ class _RoutineSection extends ConsumerWidget {
     };
 
     final priorityLabel = switch (routine.priority) {
-      3 => 'High',
-      2 => 'Med',
-      1 => 'Low',
+      3 => tr('High'),
+      2 => tr('Med'),
+      1 => tr('Low'),
       _ => null,
     };
 
@@ -385,7 +386,7 @@ class _RoutineSection extends ConsumerWidget {
               // Consistency Heatmap Button
               IconButton(
                 icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                tooltip: 'Consistency Heatmap',
+                tooltip: tr('Consistency Heatmap'),
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
                   showFormSheet<void>(context, RoutineHeatmapSheet(routine: routine));
@@ -395,7 +396,7 @@ class _RoutineSection extends ConsumerWidget {
               // Add Task to Routine Button
               IconButton(
                 icon: const Icon(Icons.add_rounded, size: 20),
-                tooltip: 'Add Task to Routine',
+                tooltip: tr('Add Task to Routine'),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _addItem(context, ref),
               ),
@@ -409,7 +410,7 @@ class _RoutineSection extends ConsumerWidget {
                 return Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
-                    'No tasks added yet. Tap + to add.',
+                    tr('No tasks added yet. Tap + to add.'),
                     style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 );
@@ -433,7 +434,7 @@ class _RoutineSection extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            isAllDone ? 'All $total tasks done today' : '$completed of $total completed',
+                            isAllDone ? tr('All {0} tasks done today', [total]) : tr('{0} of {1} completed', [completed, total]),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -461,7 +462,7 @@ class _RoutineSection extends ConsumerWidget {
                                     const Icon(Icons.play_circle_fill_rounded, size: 15, color: AppColors.primary),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Start Flow',
+                                      tr('Start Flow'),
                                       style: TextStyle(
                                         color: AppColors.primary,
                                         fontSize: 12,
@@ -634,7 +635,7 @@ class _RoutineItemTile extends ConsumerWidget {
                                 const SizedBox(width: 3),
                                 Flexible(
                                   child: Text(
-                                    '$doneSubTasks/$totalSubTasks subtasks',
+                                    tr('{0}/{1} subtasks', [doneSubTasks, totalSubTasks]),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -658,7 +659,7 @@ class _RoutineItemTile extends ConsumerWidget {
                 // Timer Action
                 IconButton(
                   icon: const Icon(Icons.play_circle_outline_rounded, size: 20, color: AppColors.warning),
-                  tooltip: 'Start Focus',
+                  tooltip: tr('Start Focus'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => openFocusTimer(context, FocusTarget(title: item.title, routineItemId: item.id)),
                 ),
@@ -667,7 +668,7 @@ class _RoutineItemTile extends ConsumerWidget {
                 IconButton(
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   color: theme.colorScheme.primary,
-                  tooltip: 'Edit Task',
+                  tooltip: tr('Edit Task'),
                   visualDensity: VisualDensity.compact,
                   onPressed: () {
                     showFormSheet<void>(context, RoutineItemSheet(routine: routine, item: item));
@@ -764,7 +765,7 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Subtasks Checklist',
+                            tr('Subtasks Checklist'),
                             style: AppTypography.headingMedium.copyWith(
                               color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
@@ -785,7 +786,7 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
                       ),
                     ),
                     IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.pop(context),
                       visualDensity: VisualDensity.compact,
@@ -815,7 +816,7 @@ tooltip: 'Close',
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            isAllDone ? 'All $totalCount subtasks completed!' : '$completedCount of $totalCount completed',
+                            isAllDone ? tr('All {0} subtasks completed!', [totalCount]) : tr('{0} of {1} completed', [completedCount, totalCount]),
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
@@ -855,7 +856,7 @@ tooltip: 'Close',
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Center(
                       child: Text(
-                        'No subtasks yet. Add one below!',
+                        tr('No subtasks yet. Add one below!'),
                         style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ),
@@ -907,7 +908,7 @@ tooltip: 'Close',
                                 ),
                               ),
                               IconButton(
-tooltip: 'Delete',
+tooltip: tr('Delete'),
                                 icon: const Icon(Icons.close_rounded, size: 16),
                                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                                 visualDensity: VisualDensity.compact,
@@ -934,7 +935,7 @@ tooltip: 'Delete',
                         controller: _newSubTaskController,
                         style: AppTypography.bodyMedium.copyWith(fontSize: 13.5),
                         decoration: InputDecoration(
-                          hintText: 'Add a new subtask...',
+                          hintText: tr('Add a new subtask...'),
                           hintStyle: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
                             fontSize: 13,
@@ -961,7 +962,7 @@ tooltip: 'Delete',
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-tooltip: 'Add',
+tooltip: tr('Add'),
                       onPressed: () => _addNewSubTask(subTasks),
                       icon: const Icon(Icons.add_rounded, size: 20),
                       style: IconButton.styleFrom(
@@ -976,7 +977,7 @@ tooltip: 'Add',
             );
           },
           loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-          error: (_, __) => const Center(child: Text('Could not load subtasks')),
+          error: (_, __) => Center(child: Text(tr('Could not load subtasks'))),
         ),
       ),
     );
@@ -995,7 +996,7 @@ class _ManageRoutinesScreen extends ConsumerWidget {
     final routinesAsync = ref.watch(routinesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage Routines')),
+      appBar: AppBar(title: Text(tr('Manage Routines'))),
       body: routinesAsync.when(
         data: (allRoutines) {
           final routines = allRoutines;
@@ -1003,7 +1004,7 @@ class _ManageRoutinesScreen extends ConsumerWidget {
           if (routines.isEmpty) {
             return Center(
               child: Text(
-                'No routines created yet',
+                tr('No routines created yet'),
                 style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             );
@@ -1051,12 +1052,12 @@ class _ManageRoutinesScreen extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-tooltip: 'Edit',
+tooltip: tr('Edit'),
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => _showEditRoutineSheet(context, ref, r),
                     ),
                     IconButton(
-tooltip: 'Delete',
+tooltip: tr('Delete'),
                       icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                       onPressed: () => deleteWithUndo(
                         context,
@@ -1064,7 +1065,7 @@ tooltip: 'Delete',
                         type: 'routine',
                         id: r.id,
                         title: r.title,
-                        message: 'Routine "${r.title}" deleted',
+                        message: tr('Routine "{0}" deleted', [r.title]),
                         delete: (db) => db.deleteRoutine(r.id),
                       ),
                     ),
@@ -1075,7 +1076,7 @@ tooltip: 'Delete',
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => const Center(child: Text('Could not load data')),
+        error: (e, _) => Center(child: Text(tr('Could not load data'))),
       ),
     );
   }
@@ -1085,7 +1086,7 @@ tooltip: 'Delete',
   }
 
   String _formatDays(String days) {
-    const names = {1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun'};
+    final names = {1: tr('Mon'), 2: tr('Tue'), 3: tr('Wed'), 4: tr('Thu'), 5: tr('Fri'), 6: tr('Sat'), 7: tr('Sun')};
     return days.split(',').map((d) => names[int.tryParse(d)] ?? d).join(', ');
   }
 }

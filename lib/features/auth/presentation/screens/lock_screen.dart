@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../providers/auth_provider.dart';
 import '../widgets/pin_pad.dart';
+import '../../../../core/l10n/tr.dart';
 
 /// Asks for the PIN (or a fingerprint).
 ///
@@ -56,7 +57,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Future<void> _tryBiometrics() async {
     final auth = ref.read(authProvider);
     if (!widget.allowBiometric || !auth.biometricEnabled || !auth.biometricAvailable || auth.isLocked) return;
-    final ok = await ref.read(authProvider.notifier).unlockWithBiometrics(widget.reason ?? 'Unlock Me++');
+    final ok = await ref.read(authProvider.notifier).unlockWithBiometrics(widget.reason ?? tr('Unlock Me++'));
     if (ok) widget.onVerified?.call();
   }
 
@@ -79,12 +80,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('No recovery code'),
-          content: const Text(
-            'A recovery code was not created for this PIN, so it cannot be reset here.\n\n'
-            'If you cannot remember the PIN, clear the data of Me++ in your phone settings and restore a backup file.',
+          title: Text(tr('No recovery code')),
+          content: Text(
+            tr('A recovery code was not created for this PIN, so it cannot be reset here.\n\n') +
+            tr('If you cannot remember the PIN, clear the data of Me++ in your phone settings and restore a backup file.'),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('OK')))],
         ),
       );
       return;
@@ -114,17 +115,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
     final String message;
     if (locked) {
-      message = 'Too many attempts. Try again in ${_format(auth.lockRemaining)}';
+      message = tr('Too many attempts. Try again in {0}', [_format(auth.lockRemaining)]);
     } else if (_isError) {
       final left = auth.remainingAttempts;
-      message = 'Wrong PIN. $left ${left == 1 ? 'try' : 'tries'} left';
+      message = tr('Wrong PIN. {0} {1} left', [left, left == 1 ? 'try' : 'tries']);
     } else {
-      message = widget.reason ?? 'Enter your PIN to continue';
+      message = widget.reason ?? tr('Enter your PIN to continue');
     }
 
     return PinPadLayout(
       icon: Icons.lock_outline_rounded,
-      title: _isConfirmation ? 'Confirm it is you' : 'Me++',
+      title: _isConfirmation ? tr('Confirm it is you') : 'Me++',
       message: message,
       isError: _isError || locked,
       enabled: !locked,
@@ -133,7 +134,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       onBiometric: widget.allowBiometric && auth.biometricEnabled && auth.biometricAvailable && !locked
           ? _tryBiometrics
           : null,
-      footer: TextButton(onPressed: _forgotPin, child: const Text('Forgot PIN?')),
+      footer: TextButton(onPressed: _forgotPin, child: Text(tr('Forgot PIN?'))),
     );
   }
 }
@@ -182,18 +183,18 @@ class _RecoveryDialogState extends ConsumerState<_RecoveryDialog> {
       Navigator.pop(context, true);
     } else {
       setState(() => _error =
-          ref.read(authProvider).isLocked ? 'Too many attempts. Wait and try again.' : 'That code is not right.');
+          ref.read(authProvider).isLocked ? tr('Too many attempts. Wait and try again.') : tr('That code is not right.'));
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Enter recovery code'),
+        title: Text(tr('Enter recovery code')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('This removes the PIN. You can set a new one in Settings.'),
+            Text(tr('This removes the PIN. You can set a new one in Settings.')),
             const SizedBox(height: 16),
             TextField(
               controller: _controller,
@@ -207,8 +208,8 @@ class _RecoveryDialogState extends ConsumerState<_RecoveryDialog> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: _submit, child: const Text('Remove PIN')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: _submit, child: Text(tr('Remove PIN'))),
         ],
       );
 }

@@ -6,6 +6,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/l10n/tr.dart';
 
 enum WeatherProblem implements Exception { permission, locationOff, offline }
 
@@ -46,27 +47,27 @@ class WeatherInfo {
 
 ({String label, IconData icon, Color color}) describeWeather(int code, {required bool isDay}) => switch (code) {
   0 => (
-    label: isDay ? 'Sunny' : 'Clear',
+    label: isDay ? tr('Sunny') : tr('Clear sky'),
     icon: isDay ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined,
     color: isDay ? const Color(0xFFB45309) : const Color(0xFF6366F1),
   ),
-  1 || 2 => (label: 'Partly cloudy', icon: Icons.wb_cloudy_outlined, color: const Color(0xFF0284C7)),
-  3 => (label: 'Cloudy', icon: Icons.cloud_outlined, color: const Color(0xFF0284C7)),
-  45 || 48 => (label: 'Fog', icon: Icons.foggy, color: const Color(0xFF64748B)),
-  >= 51 && <= 57 => (label: 'Drizzle', icon: Icons.water_drop_outlined, color: const Color(0xFF0284C7)),
-  >= 61 && <= 67 || >= 80 && <= 82 => (label: 'Rain', icon: Icons.water_drop_outlined, color: const Color(0xFF0369A1)),
-  >= 71 && <= 77 || 85 || 86 => (label: 'Snow', icon: Icons.ac_unit_rounded, color: const Color(0xFF0EA5E9)),
-  >= 95 => (label: 'Thunderstorm', icon: Icons.thunderstorm_outlined, color: const Color(0xFF7C3AED)),
-  _ => (label: 'Cloudy', icon: Icons.cloud_outlined, color: const Color(0xFF0284C7)),
+  1 || 2 => (label: tr('Partly cloudy'), icon: Icons.wb_cloudy_outlined, color: const Color(0xFF0284C7)),
+  3 => (label: tr('Cloudy'), icon: Icons.cloud_outlined, color: const Color(0xFF0284C7)),
+  45 || 48 => (label: tr('Fog'), icon: Icons.foggy, color: const Color(0xFF64748B)),
+  >= 51 && <= 57 => (label: tr('Drizzle'), icon: Icons.water_drop_outlined, color: const Color(0xFF0284C7)),
+  >= 61 && <= 67 || >= 80 && <= 82 => (label: tr('Rain'), icon: Icons.water_drop_outlined, color: const Color(0xFF0369A1)),
+  >= 71 && <= 77 || 85 || 86 => (label: tr('Snow'), icon: Icons.ac_unit_rounded, color: const Color(0xFF0EA5E9)),
+  >= 95 => (label: tr('Thunderstorm'), icon: Icons.thunderstorm_outlined, color: const Color(0xFF7C3AED)),
+  _ => (label: tr('Cloudy'), icon: Icons.cloud_outlined, color: const Color(0xFF0284C7)),
 };
 
 String airQualityLabel(int aqi) => switch (aqi) {
-  <= 50 => 'Good',
-  <= 100 => 'Moderate',
-  <= 150 => 'Unhealthy for sensitive groups',
-  <= 200 => 'Unhealthy',
-  <= 300 => 'Very unhealthy',
-  _ => 'Hazardous',
+  <= 50 => tr('Good'),
+  <= 100 => tr('Moderate'),
+  <= 150 => tr('Unhealthy for sensitive groups'),
+  <= 200 => tr('Unhealthy'),
+  <= 300 => tr('Very unhealthy'),
+  _ => tr('Hazardous'),
 };
 
 /// Reads the answers of api.open-meteo.com. [air] may be missing.
@@ -202,7 +203,7 @@ Future<String> _placeName(Position position) async {
       place.country,
     ].whereType<String>().firstWhere((p) => p.isNotEmpty);
   } catch (_) {
-    return 'Your location';
+    return tr('Your location');
   }
 }
 

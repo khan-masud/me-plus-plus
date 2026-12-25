@@ -9,6 +9,7 @@ import '../../../../core/widgets/form_sheet.dart';
 import '../../../../core/widgets/notice.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../../providers/profile_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 /// Nothing changes until Save is tapped.
 class ProfileSheet extends ConsumerStatefulWidget {
@@ -42,7 +43,7 @@ class _ProfileSheetState extends ConsumerState<ProfileSheet> {
       });
     } catch (e) {
       debugPrint('Picking a photo failed: $e');
-      if (mounted) showNotice(context, 'Could not use that photo. Please try another one.');
+      if (mounted) showNotice(context, tr('Could not use that photo. Please try another one.'));
     }
   }
 
@@ -58,12 +59,12 @@ class _ProfileSheetState extends ConsumerState<ProfileSheet> {
       aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
       uiSettings: [
         AndroidUiSettings(
-          toolbarTitle: 'Crop photo',
+          toolbarTitle: tr('Crop photo'),
           hideBottomControls: true,
           lockAspectRatio: true,
           cropStyle: CropStyle.circle,
         ),
-        IOSUiSettings(title: 'Crop photo', aspectRatioLockEnabled: true, cropStyle: CropStyle.circle),
+        IOSUiSettings(title: tr('Crop photo'), aspectRatioLockEnabled: true, cropStyle: CropStyle.circle),
       ],
     );
     return cropped == null ? null : (file: XFile(cropped.path), bytes: await cropped.readAsBytes());
@@ -90,12 +91,12 @@ class _ProfileSheetState extends ConsumerState<ProfileSheet> {
     final name = _name.text.trim();
 
     return FormSheet(
-      title: 'Your profile',
+      title: tr('Your profile'),
       children: [
         Center(
           child: Semantics(
             button: true,
-            label: 'Change photo',
+            label: tr('Change photo'),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: _pick,
@@ -118,14 +119,14 @@ class _ProfileSheetState extends ConsumerState<ProfileSheet> {
           child: Wrap(
             alignment: WrapAlignment.center,
             children: [
-              TextButton(onPressed: _pick, child: Text(image == null ? 'Add photo' : 'Change photo')),
+              TextButton(onPressed: _pick, child: Text(image == null ? tr('Add photo') : tr('Change photo'))),
               if (image != null)
                 TextButton(
                   onPressed: () => setState(() {
                     _picked = null;
                     _removed = true;
                   }),
-                  child: Text('Remove photo', style: TextStyle(color: scheme.error)),
+                  child: Text(tr('Remove photo'), style: TextStyle(color: scheme.error)),
                 ),
             ],
           ),
@@ -136,12 +137,12 @@ class _ProfileSheetState extends ConsumerState<ProfileSheet> {
           maxLength: 40,
           textCapitalization: TextCapitalization.words,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Your name', counterText: ''),
+          decoration: InputDecoration(labelText: tr('Your name'), counterText: ''),
         ),
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
-          child: FilledButton(onPressed: _saving ? null : _save, child: const Text('Save')),
+          child: FilledButton(onPressed: _saving ? null : _save, child: Text(tr('Save'))),
         ),
       ],
     );

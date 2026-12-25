@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../l10n/tr.dart';
 
 class UpdateChecker {
   static const String githubRepo = 'khan-masud/me-plus-plus';
@@ -30,10 +31,10 @@ class UpdateChecker {
       final response = await http
           .get(Uri.https('api.github.com', '/repos/$githubRepo/releases/latest'))
           .timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) return 'Could not check for updates. Please try again later.';
+      if (response.statusCode != 200) return tr('Could not check for updates. Please try again later.');
       final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       final tag = data['tag_name'] as String? ?? '';
-      if (!isNewer(tag, than: current)) return 'You have the latest version.';
+      if (!isNewer(tag, than: current)) return tr('You have the latest version.');
       if (tag == skip || !context.mounted) return null;
       _showUpdateDialog(
         context,
@@ -43,7 +44,7 @@ class UpdateChecker {
       );
       return null;
     } catch (_) {
-      return 'Could not check for updates. Are you online?';
+      return tr('Could not check for updates. Are you online?');
     }
   }
 
@@ -76,7 +77,7 @@ class UpdateChecker {
             children: [
               Icon(Icons.system_update_rounded, color: AppColors.primary, size: 24),
               const SizedBox(width: 10),
-              const Text('Update Available!'),
+              Text(tr('Update Available!')),
             ],
           ),
           content: Column(
@@ -84,12 +85,12 @@ class UpdateChecker {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Me++ $version is available. Make a backup before you install it.',
+                tr('Me++ {0} is available. Make a backup before you install it.', [version]),
                 style: AppTypography.bodyMedium,
               ),
               const SizedBox(height: 14),
-              const Text(
-                'What is new',
+              Text(
+                tr('What is new'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               const SizedBox(height: 6),
@@ -116,7 +117,7 @@ class UpdateChecker {
                 Navigator.pop(ctx);
                 await (await SharedPreferences.getInstance()).setString(_skippedKey, version);
               },
-              child: const Text('Not now'),
+              child: Text(tr('Not now')),
             ),
             FilledButton(
               onPressed: () async {
@@ -126,7 +127,7 @@ class UpdateChecker {
                 } catch (_) {}
                 if (ctx.mounted) Navigator.pop(ctx);
               },
-              child: const Text('Download'),
+              child: Text(tr('Download')),
             ),
           ],
         );

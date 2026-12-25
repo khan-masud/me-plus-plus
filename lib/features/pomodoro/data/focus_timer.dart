@@ -9,14 +9,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/l10n/tr.dart';
 
 enum FocusPhase {
   focus('Focus Time'),
   shortBreak('Short Break'),
   longBreak('Long Break');
 
-  const FocusPhase(this.label);
-  final String label;
+  const FocusPhase(this._label);
+  final String _label;
+  String get label => tr(_label);
 }
 
 /// What the focus time is spent on, when started from a task or routine step.
@@ -240,8 +242,8 @@ class FocusTimer extends AsyncNotifier<FocusTimerState> {
     await NotificationService().scheduleTimerEnd(
       _notificationId,
       endsAt,
-      isFocus ? 'Focus session complete' : 'Break is over',
-      isFocus ? (s.target?.title ?? 'Time for a break') : 'Ready for the next session?',
+      isFocus ? tr('Focus session complete') : tr('Break is over'),
+      isFocus ? (s.target?.title ?? tr('Time for a break')) : tr('Ready for the next session?'),
     );
   }
 

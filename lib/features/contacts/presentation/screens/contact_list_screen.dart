@@ -12,6 +12,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../data/contact_sync_service.dart';
 import '../../data/contacts_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class ContactListScreen extends ConsumerStatefulWidget {
   const ContactListScreen({super.key});
@@ -48,13 +49,13 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Contact List'),
+        title: Text(tr('Contact List')),
         actions: [
           IconButton(
             icon: _isSyncing
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.sync_rounded),
-            tooltip: 'Sync now',
+            tooltip: tr('Sync now'),
             onPressed: _isSyncing ? null : _syncNow,
           ),
         ],
@@ -66,8 +67,8 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
             child: TextField(
               controller: _searchCtrl,
               onChanged: (v) => ref.read(contactSearchProvider.notifier).state = v,
-              decoration: const InputDecoration(
-                hintText: 'Search name or phone...',
+              decoration: InputDecoration(
+                hintText: tr('Search name or phone...'),
                 prefixIcon: Icon(Icons.search_rounded),
               ),
             ),
@@ -114,9 +115,9 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
                             child: const Icon(Icons.contact_phone_outlined, color: AppColors.info, size: 42),
                           ),
                           const SizedBox(height: 14),
-                          Text('No contacts yet', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
+                          Text(tr('No contacts yet'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
                           const SizedBox(height: 6),
-                          Text('Use + to add manually or tap the top-right sync icon to import phone contacts', style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
+                          Text(tr('Use + to add manually or tap the top-right sync icon to import phone contacts'), style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
                         ],
                       ),
                     ),
@@ -161,17 +162,17 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.copy_rounded),
-                              tooltip: 'Copy number',
+                              tooltip: tr('Copy number'),
                               onPressed: () => _copyPhone(context, c.phone),
                             ),
                             IconButton(
                               icon: const Icon(Icons.edit_outlined),
-                              tooltip: 'Edit',
+                              tooltip: tr('Edit'),
                               onPressed: () => _openContactSheet(context, existing: c),
                             ),
                             IconButton(
                               icon: const Icon(Icons.delete_outline_rounded),
-                              tooltip: 'Delete',
+                              tooltip: tr('Delete'),
                               onPressed: () => _confirmDeleteContact(context, c),
                             ),
                           ],
@@ -191,7 +192,7 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
                     Icon(Icons.error_outline_rounded, size: 48,
                         color: Theme.of(context).colorScheme.error),
                     const SizedBox(height: 12),
-                    const Text('Could not load contacts'),
+                    Text(tr('Could not load contacts')),
                   ],
                 ),
               )),
@@ -203,7 +204,7 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
         heroTag: 'contact_fab',
         onPressed: () => _openContactSheet(context),
         icon: const Icon(Icons.person_add_alt_rounded),
-        label: const Text('Add Contact'),
+        label: Text(tr('Add Contact')),
       ),
     );
   }
@@ -213,16 +214,16 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
     final raw = prefs.getString(ContactSyncService.lastSyncKey);
     if (!mounted) return;
     if (raw == null) {
-      setState(() => _lastSyncText = 'Last sync: never');
+      setState(() => _lastSyncText = tr('Last sync: never'));
       return;
     }
 
     final dt = DateTime.tryParse(raw);
     if (dt == null) {
-      setState(() => _lastSyncText = 'Last sync: unknown');
+      setState(() => _lastSyncText = tr('Last sync: unknown'));
       return;
     }
-    setState(() => _lastSyncText = 'Last sync: ${DateFormat('dd MMM yyyy, hh:mm a').format(dt)}');
+    setState(() => _lastSyncText = tr('Last sync: {0}', [DateFormat('dd MMM yyyy, hh:mm a').format(dt)]));
   }
 
   Future<void> _syncNow() async {
@@ -234,7 +235,7 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
       final service = ContactSyncService(db);
       final report = await service.syncNowWithReport();
       final summaryText =
-          'Total contacts scanned: ${report.totalContactsScanned}, phone entries: ${report.totalPhoneEntries}, new imported: ${report.newImported}, in app: ${report.totalInAppContacts}';
+          tr('Total contacts scanned: {0}, phone entries: {1}, new imported: {2}, in app: {3}', [report.totalContactsScanned, report.totalPhoneEntries, report.newImported, report.totalInAppContacts]);
       ref.invalidate(contactEntriesProvider);
       if (mounted) {
         setState(() => _lastSyncSummary = summaryText);
@@ -244,19 +245,19 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
 
       if (report.newImported > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${report.newImported} new contact(s) imported from phone\n$summaryText')),
+          SnackBar(content: Text(tr('{0} new contact(s) imported from phone\n{1}', [report.newImported, summaryText]))),
         );
       } else if (report.status == ContactSyncService.permissionDenied) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Contact permission is required to sync phone contacts\n$summaryText')),
+          SnackBar(content: Text(tr('Contact permission is required to sync phone contacts\n{0}', [summaryText]))),
         );
       } else if (report.status == ContactSyncService.noDeviceContacts) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No contacts found on this device\n$summaryText')),
+          SnackBar(content: Text(tr('No contacts found on this device\n{0}', [summaryText]))),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No new contacts found\n$summaryText')),
+          SnackBar(content: Text(tr('No new contacts found\n{0}', [summaryText]))),
         );
       }
     } finally {
@@ -290,18 +291,18 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(existing == null ? 'Add Contact' : 'Edit Contact', style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface)),
+                Text(existing == null ? tr('Add Contact') : tr('Edit Contact'), style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface)),
                 const SizedBox(height: 12),
                 TextField(
                   controller: nameCtrl,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(labelText: tr('Name')),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Phone Number'),
+                  decoration: InputDecoration(labelText: tr('Phone Number')),
                 ),
                 const SizedBox(height: 14),
                 SizedBox(
@@ -311,13 +312,13 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
                       final name = nameCtrl.text.trim();
                       final phone = phoneCtrl.text.trim();
                       if (name.isEmpty || phone.isEmpty) {
-                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Name and phone are required')));
+                        ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(tr('Name and phone are required'))));
                         return;
                       }
 
                       final normalized = ContactSyncService.normalizePhone(phone);
                       if (normalized.isEmpty) {
-                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Invalid phone number')));
+                        ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(tr('Invalid phone number'))));
                         return;
                       }
 
@@ -328,7 +329,7 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
                         final duplicate = await db.getContactByNormalizedPhone(normalized);
                         if (duplicate != null) {
                           if (!ctx.mounted) return;
-                          ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('This number already exists')));
+                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(tr('This number already exists'))));
                           return;
                         }
 
@@ -362,7 +363,7 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
                       if (!ctx.mounted) return;
                       Navigator.of(ctx).pop();
                     },
-                    child: Text(existing == null ? 'Add Contact' : 'Save Changes'),
+                    child: Text(existing == null ? tr('Add Contact') : tr('Save Changes')),
                   ),
                 ),
               ],
@@ -376,7 +377,7 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
   void _copyPhone(BuildContext context, String phone) {
     Clipboard.setData(ClipboardData(text: phone));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Number copied')),
+      SnackBar(content: Text(tr('Number copied'))),
     );
   }
 
@@ -384,16 +385,16 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Contact?'),
-        content: Text('Remove ${entry.displayName} from contact list?'),
+        title: Text(tr('Delete Contact?')),
+        content: Text(tr('Remove {0} from contact list?', [entry.displayName])),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+            child: Text(tr('Delete'), style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -407,7 +408,7 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
 
     if (!mounted) return;
     ScaffoldMessenger.of(this.context).showSnackBar(
-      const SnackBar(content: Text('Contact deleted')),
+      SnackBar(content: Text(tr('Contact deleted'))),
     );
   }
 
@@ -421,12 +422,12 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Phone: ${entry.phone}'),
+            Text(tr('Phone: {0}', [entry.phone])),
             const SizedBox(height: 8),
-            Text('Source: ${entry.source == 'phone' ? 'Phone Sync' : 'Manual'}'),
+            Text(tr('Source: {0}', [entry.source == 'phone' ? tr('Phone Sync') : tr('Manual')])),
             const SizedBox(height: 8),
             Text(
-              'Updated: ${DateFormat('dd MMM yyyy, hh:mm a').format(entry.updatedAt)}',
+              tr('Updated: {0}', [DateFormat('dd MMM yyyy, hh:mm a').format(entry.updatedAt)]),
               style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
@@ -436,13 +437,13 @@ class _ContactListScreenState extends ConsumerState<ContactListScreen> {
             onPressed: () {
               Clipboard.setData(ClipboardData(text: entry.phone));
               Navigator.of(ctx).pop();
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Number copied')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Number copied'))));
             },
-            child: const Text('Copy'),
+            child: Text(tr('Copy')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
+            child: Text(tr('Close')),
           ),
         ],
       ),

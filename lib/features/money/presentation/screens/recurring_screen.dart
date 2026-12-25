@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/money.dart';
 import '../../data/money_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 /// Everything that is added by itself: when it comes next, pause and delete.
 class RecurringScreen extends ConsumerWidget {
@@ -16,17 +17,17 @@ class RecurringScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rules = ref.watch(recurringRulesProvider).valueOrNull;
-    final wallets = {for (final w in ref.watch(walletsProvider).valueOrNull ?? const <Wallet>[]) w.id: w.name};
+    final wallets = {for (final w in ref.watch(walletsProvider).valueOrNull ?? const <Wallet>[]) w.id: tr(w.name)};
     return Scaffold(
-      appBar: AppBar(title: const Text('Recurring')),
+      appBar: AppBar(title: Text(tr('Recurring'))),
       body: rules == null
           ? const Center(child: CircularProgressIndicator())
           : rules.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
                     child: Text(
-                      'Nothing repeats yet.\nTurn on "Recurring" when you add a salary, rent or subscription.',
+                      tr('Nothing repeats yet.\nTurn on "Recurring" when you add a salary, rent or subscription.'),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -57,7 +58,7 @@ class RecurringScreen extends ConsumerWidget {
                                       style: AppTypography.bodySmall,
                                     ),
                                     Text(
-                                      rule.isActive ? 'Next: ${DateFormat('d MMM yyyy').format(rule.nextDate)}' : 'Paused',
+                                      rule.isActive ? tr('Next: {0}', [DateFormat('d MMM yyyy').format(rule.nextDate)]) : tr('Paused'),
                                       style: AppTypography.bodySmall
                                           .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
                                     ),
@@ -65,7 +66,7 @@ class RecurringScreen extends ConsumerWidget {
                                 ),
                               ),
                               Semantics(
-                                label: '${rule.title} active',
+                                label: tr('{0} active', [rule.title]),
                                 child: Switch(
                                   value: rule.isActive,
                                   onChanged: (on) => ref.read(databaseProvider).setRecurringRuleActive(rule.id, on),
@@ -73,7 +74,7 @@ class RecurringScreen extends ConsumerWidget {
                               ),
                               IconButton(
                                 icon: const Icon(Icons.delete_outline_rounded),
-                                tooltip: 'Stop and delete',
+                                tooltip: tr('Stop and delete'),
                                 onPressed: () => _delete(context, ref, rule),
                               ),
                             ],
@@ -86,10 +87,10 @@ class RecurringScreen extends ConsumerWidget {
   }
 
   static String _every(String pattern) => switch (pattern) {
-        'daily' => 'every day',
-        'weekly' => 'every week',
-        'monthly' => 'every month',
-        'yearly' => 'every year',
+        'daily' => tr('every day'),
+        'weekly' => tr('every week'),
+        'monthly' => tr('every month'),
+        'yearly' => tr('every year'),
         _ => pattern,
       };
 
@@ -97,11 +98,11 @@ class RecurringScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Stop "${rule.title}"?'),
-        content: const Text('No new entries will be added. The ones you already have stay.'),
+        title: Text(tr('Stop "{0}"?', [rule.title])),
+        content: Text(tr('No new entries will be added. The ones you already have stay.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Stop')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Stop'))),
         ],
       ),
     );

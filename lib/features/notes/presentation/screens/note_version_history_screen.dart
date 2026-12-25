@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/notes_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class NoteVersionHistoryScreen extends ConsumerWidget {
   final Note note;
@@ -23,9 +24,9 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Version History'),
+            Text(tr('Version History')),
             Text(
-              note.title.trim().isEmpty ? 'Untitled note' : note.title.trim(),
+              note.title.trim().isEmpty ? tr('Untitled note') : note.title.trim(),
               style: AppTypography.labelSmall.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontSize: 12,
@@ -67,7 +68,7 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'CURRENT ACTIVE',
+                                tr('CURRENT ACTIVE'),
                                 style: AppTypography.labelSmall.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
@@ -86,7 +87,7 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          note.title.trim().isEmpty ? 'Untitled note' : note.title.trim(),
+                          note.title.trim().isEmpty ? tr('Untitled note') : note.title.trim(),
                           style: AppTypography.noteTitle.copyWith(
                             color: theme.colorScheme.onSurface,
                             fontSize: 17,
@@ -109,7 +110,7 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
                         ],
                         const SizedBox(height: 10),
                         Text(
-                          '${note.content.length} characters · ${note.content.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).length} words',
+                          tr('{0} characters · {1} words', [note.content.length, note.content.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).length]),
                           style: AppTypography.labelSmall.copyWith(
                             color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
                             fontSize: 12,
@@ -130,7 +131,7 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
                       Icon(Icons.history_rounded, size: 18, color: theme.colorScheme.primary),
                       const SizedBox(width: 8),
                       Text(
-                        'Previous Versions (${versions.length}/10)',
+                        tr('Previous Versions ({0}/10)', [versions.length]),
                         style: AppTypography.labelLarge.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.w700,
@@ -158,14 +159,14 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'No previous versions yet',
+                            tr('No previous versions yet'),
                             style: AppTypography.headingSmall.copyWith(
                               color: theme.colorScheme.onSurface,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Whenever you edit this note, earlier versions are automatically saved here (up to the latest 10 versions) so you can preview or restore them anytime.',
+                            tr('Whenever you edit this note, earlier versions are automatically saved here (up to the latest 10 versions) so you can preview or restore them anytime.'),
                             style: AppTypography.bodySmall.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -200,7 +201,7 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('Failed to load version history: $e'),
+            child: Text(tr('Failed to load version history: {0}', [e])),
           ),
         ),
       ),
@@ -225,8 +226,8 @@ class _VersionCard extends ConsumerWidget {
     final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(version.createdAt);
     final charDiff = version.content.length - note.content.length;
     final diffText = charDiff == 0
-        ? 'Same length'
-        : (charDiff > 0 ? '+$charDiff chars' : '$charDiff chars');
+        ? tr('Same length')
+        : (charDiff > 0 ? tr('+{0} chars', [charDiff]) : tr('{0} chars', [charDiff]));
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -295,7 +296,7 @@ class _VersionCard extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                version.title.trim().isEmpty ? 'Untitled note' : version.title.trim(),
+                version.title.trim().isEmpty ? tr('Untitled note') : version.title.trim(),
                 style: AppTypography.noteTitle.copyWith(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -322,7 +323,7 @@ class _VersionCard extends ConsumerWidget {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
-                    tooltip: 'Delete this version',
+                    tooltip: tr('Delete this version'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => _confirmDeleteVersion(context, ref),
                   ),
@@ -334,7 +335,7 @@ class _VersionCard extends ConsumerWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: const Icon(Icons.visibility_outlined, size: 16),
-                    label: const Text('Preview'),
+                    label: Text(tr('Preview')),
                     onPressed: () => _previewVersion(context, ref),
                   ),
                   const SizedBox(width: 8),
@@ -345,7 +346,7 @@ class _VersionCard extends ConsumerWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                     icon: const Icon(Icons.restore_rounded, size: 16),
-                    label: const Text('Restore'),
+                    label: Text(tr('Restore')),
                     onPressed: () => _confirmRestore(context, ref),
                   ),
                 ],
@@ -375,18 +376,18 @@ class _VersionCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Restore Version?'),
+        title: Text(tr('Restore Version?')),
         content: Text(
-          'Do you want to restore the version from $dateStr?\n\nA backup of your current active note will be saved in version history automatically.',
+          tr('Do you want to restore the version from {0}?\n\nA backup of your current active note will be saved in version history automatically.', [dateStr]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Restore'),
+            child: Text(tr('Restore')),
           ),
         ],
       ),
@@ -400,12 +401,12 @@ class _VersionCard extends ConsumerWidget {
     if (!context.mounted) return;
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Note restored to version $versionNumber!')),
+        SnackBar(content: Text(tr('Note restored to version {0}!', [versionNumber]))),
       );
       Navigator.pop(context); // Pop history screen to see updated note
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to restore version')),
+        SnackBar(content: Text(tr('Failed to restore version'))),
       );
     }
   }
@@ -414,17 +415,17 @@ class _VersionCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Version?'),
-        content: const Text('Are you sure you want to delete this historical revision?'),
+        title: Text(tr('Delete Version?')),
+        content: Text(tr('Are you sure you want to delete this historical revision?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -434,7 +435,7 @@ class _VersionCard extends ConsumerWidget {
       await ref.read(databaseProvider).deleteNoteVersion(version.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Version deleted')),
+          SnackBar(content: Text(tr('Version deleted'))),
         );
       }
     }
@@ -494,7 +495,7 @@ class _VersionPreviewSheet extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'v$versionNumber Preview',
+                        tr('v{0} Preview', [versionNumber]),
                         style: AppTypography.labelMedium.copyWith(
                           color: theme.colorScheme.onPrimaryContainer,
                           fontWeight: FontWeight.w700,
@@ -513,7 +514,7 @@ class _VersionPreviewSheet extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -531,7 +532,7 @@ tooltip: 'Close',
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        version.title.trim().isEmpty ? 'Untitled note' : version.title.trim(),
+                        version.title.trim().isEmpty ? tr('Untitled note') : version.title.trim(),
                         style: AppTypography.noteTitle.copyWith(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -540,7 +541,7 @@ tooltip: 'Close',
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        version.content.isEmpty ? 'Empty note content' : version.content,
+                        version.content.isEmpty ? tr('Empty note content') : version.content,
                         style: AppTypography.noteContent.copyWith(
                           fontSize: 15,
                           height: 1.6,
@@ -568,7 +569,7 @@ tooltip: 'Close',
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Close'),
+                          child: Text(tr('Close')),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -576,7 +577,7 @@ tooltip: 'Close',
                         flex: 2,
                         child: FilledButton.icon(
                           icon: const Icon(Icons.restore_rounded),
-                          label: const Text('Restore This Version'),
+                          label: Text(tr('Restore This Version')),
                           onPressed: () async {
                             Navigator.pop(ctx); // Close sheet
                             final db = ref.read(databaseProvider);
@@ -584,7 +585,7 @@ tooltip: 'Close',
                             if (!context.mounted) return;
                             if (success) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Note restored to version $versionNumber!')),
+                                SnackBar(content: Text(tr('Note restored to version {0}!', [versionNumber]))),
                               );
                               Navigator.pop(context); // Pop history screen
                             }

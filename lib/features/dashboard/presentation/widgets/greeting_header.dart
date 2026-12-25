@@ -6,6 +6,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../providers/profile_provider.dart';
 import '../../../todo/data/todo_provider.dart';
 import '../../../routine/data/routine_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class GreetingHeader extends ConsumerWidget {
   const GreetingHeader({super.key});
@@ -106,7 +107,7 @@ class GreetingHeader extends ConsumerWidget {
 
                       // Formatted Date
                       Text(
-                        DateFormat('EEEE, MMMM d, yyyy').format(now),
+                        DateFormat.yMMMMEEEEd().format(now),
                         style: AppTypography.bodySmall.copyWith(
                           color: Colors.white.withValues(alpha: 0.75),
                           fontSize: 12,
@@ -117,7 +118,7 @@ class GreetingHeader extends ConsumerWidget {
                 ),
 
                 IconButton(
-                  tooltip: 'Search everything',
+                  tooltip: tr('Search everything'),
                   icon: const Icon(Icons.search_rounded, color: Colors.white),
                   onPressed: () => Navigator.of(context).pushNamed('/search'),
                 ),
@@ -166,12 +167,12 @@ class GreetingHeader extends ConsumerWidget {
                       const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFFBBF24)), // Amber bolt
                       const SizedBox(width: 6),
                       Text(
-                        "Today's Progress",
+                        tr('Today\'s Progress'),
                         style: AppTypography.labelMedium.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                       ),
                       const Spacer(),
                       Text(
-                        totalItems > 0 ? '$completedItems of $totalItems' : 'Nothing planned',
+                        totalItems > 0 ? tr('{0} of {1}', [completedItems, totalItems]) : tr('Nothing planned'),
                         style: AppTypography.labelSmall.copyWith(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontWeight: FontWeight.w600,

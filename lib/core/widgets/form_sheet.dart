@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_typography.dart';
+import '../l10n/tr.dart';
 
 Future<T?> showFormSheet<T>(BuildContext context, Widget sheet) => showModalBottomSheet<T>(
       context: context,
@@ -53,7 +54,7 @@ class FormSheet extends StatelessWidget {
                   ...actions,
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Close',
+                    tooltip: tr('Close'),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],

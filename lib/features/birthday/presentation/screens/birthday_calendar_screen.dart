@@ -11,6 +11,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../providers/notification_preferences_provider.dart';
 import '../../data/birthday_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class BirthdayCalendarScreen extends ConsumerWidget {
   const BirthdayCalendarScreen({super.key});
@@ -21,7 +22,7 @@ class BirthdayCalendarScreen extends ConsumerWidget {
     final birthdaysAsync = ref.watch(birthdaysProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Birthday Calendar')),
+      appBar: AppBar(title: Text(tr('Birthday Calendar'))),
       body: birthdaysAsync.when(
         data: (birthdays) {
           if (birthdays.isEmpty) {
@@ -40,9 +41,9 @@ class BirthdayCalendarScreen extends ConsumerWidget {
                       child: const Icon(Icons.cake_outlined, size: 42, color: AppColors.pink),
                     ),
                     const SizedBox(height: 16),
-                    Text('No birthdays yet', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
+                    Text(tr('No birthdays yet'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
                     const SizedBox(height: 6),
-                    Text('Tap + to add birthdays and get reminders', style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    Text(tr('Tap + to add birthdays and get reminders'), style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                   ],
                 ),
               ),
@@ -62,10 +63,10 @@ class BirthdayCalendarScreen extends ConsumerWidget {
               final nextDate = _nextBirthday(localDob);
               final left = nextDate.difference(_today()).inDays;
               final subtitle = left == 0
-                  ? 'Today'
+                  ? tr('Today')
                   : left == 1
-                      ? 'Tomorrow'
-                      : '$left days left';
+                      ? tr('Tomorrow')
+                      : tr('{0} days left', [left]);
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -100,12 +101,12 @@ class BirthdayCalendarScreen extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
-tooltip: 'Edit',
+tooltip: tr('Edit'),
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: () => _openBirthdaySheet(context, ref, existing: b),
                       ),
                       IconButton(
-tooltip: 'Delete',
+tooltip: tr('Delete'),
                         icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                         onPressed: () => _deleteBirthday(context, ref, b),
                       ),
@@ -126,7 +127,7 @@ tooltip: 'Delete',
               Icon(Icons.error_outline_rounded, size: 48,
                   color: Theme.of(context).colorScheme.error),
               const SizedBox(height: 12),
-              const Text('Could not load birthdays'),
+              Text(tr('Could not load birthdays')),
             ],
           ),
         )),
@@ -135,7 +136,7 @@ tooltip: 'Delete',
         heroTag: 'birthday_fab',
         onPressed: () => _openBirthdaySheet(context, ref),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add Birthday'),
+        label: Text(tr('Add Birthday')),
       ),
     );
   }
@@ -164,10 +165,7 @@ tooltip: 'Delete',
     bool remindOnDay = existing?.remindOnDay ?? true;
 
     final notifPrefs = ref.read(notificationPreferencesProvider);
-    final birthdayTimeText = MaterialLocalizations.of(context).formatTimeOfDay(
-      notifPrefs.birthdayReminderTime,
-      alwaysUse24HourFormat: MediaQuery.of(context).alwaysUse24HourFormat,
-    );
+    final birthdayTimeText = formatClock(context, notifPrefs.birthdayReminderTime);
 
     await showModalBottomSheet(
       context: context,
@@ -193,26 +191,26 @@ tooltip: 'Delete',
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        existing == null ? 'Add Birthday' : 'Edit Birthday',
+                        existing == null ? tr('Add Birthday') : tr('Edit Birthday'),
                         style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface),
                       ),
                       const SizedBox(height: 14),
                       TextField(
                         controller: nameCtrl,
                         textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(labelText: 'Name'),
+                        decoration: InputDecoration(labelText: tr('Name')),
                       ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: phoneCtrl,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'Phone (optional)'),
+                        decoration: InputDecoration(labelText: tr('Phone (optional)')),
                       ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: noteCtrl,
                         maxLines: 2,
-                        decoration: const InputDecoration(labelText: 'Note (optional)'),
+                        decoration: InputDecoration(labelText: tr('Note (optional)')),
                       ),
                       const SizedBox(height: 12),
                       InkWell(
@@ -236,7 +234,7 @@ tooltip: 'Delete',
                             border: Border.all(color: theme.colorScheme.outline),
                           ),
                           child: Text(
-                            'Birthday: ${DateFormat('dd MMM yyyy').format(selectedDate)}',
+                            tr('Birthday: {0}', [DateFormat('dd MMM yyyy').format(selectedDate)]),
                             style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurface),
                           ),
                         ),
@@ -246,7 +244,7 @@ tooltip: 'Delete',
                         child: SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
                           value: remindDayBefore,
-                          title: const Text('Notify 1 day before'),
+                          title: Text(tr('Notify 1 day before')),
                           onChanged: (v) => setSheetState(() => remindDayBefore = v),
                         ),
                       ),
@@ -255,7 +253,7 @@ tooltip: 'Delete',
                         child: SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
                           value: remindOnDay,
-                          title: Text('Notify on birthday at $birthdayTimeText'),
+                          title: Text(tr('Notify on birthday at {0}', [birthdayTimeText])),
                           onChanged: (v) => setSheetState(() => remindOnDay = v),
                         ),
                       ),
@@ -267,7 +265,7 @@ tooltip: 'Delete',
                             final name = nameCtrl.text.trim();
                             if (name.isEmpty) {
                               ScaffoldMessenger.of(ctx).showSnackBar(
-                                const SnackBar(content: Text('Name is required')),
+                                SnackBar(content: Text(tr('Name is required'))),
                               );
                               return;
                             }
@@ -308,10 +306,10 @@ tooltip: 'Delete',
                             if (!ctx.mounted) return;
                             Navigator.of(ctx).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(existing == null ? 'Birthday added' : 'Birthday updated')),
+                              SnackBar(content: Text(existing == null ? tr('Birthday added') : tr('Birthday updated'))),
                             );
                           },
-                          child: Text(existing == null ? 'Add Birthday' : 'Save Changes'),
+                          child: Text(existing == null ? tr('Add Birthday') : tr('Save Changes')),
                         ),
                       ),
                     ],
@@ -329,13 +327,13 @@ tooltip: 'Delete',
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete birthday?'),
-        content: Text('Delete ${birthday.personName}\'s birthday reminder?'),
+        title: Text(tr('Delete birthday?')),
+        content: Text(tr('Delete {0}\'s birthday reminder?', [birthday.personName])),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Cancel'))),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+            child: Text(tr('Delete'), style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -347,7 +345,7 @@ tooltip: 'Delete',
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Birthday deleted')),
+      SnackBar(content: Text(tr('Birthday deleted'))),
     );
   }
 }

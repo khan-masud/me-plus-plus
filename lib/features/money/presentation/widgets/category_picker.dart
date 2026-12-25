@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/widgets/notice.dart';
 import '../../data/money_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class CategoryPicker extends ConsumerWidget {
   const CategoryPicker({super.key, required this.type, required this.selected, required this.onChanged});
@@ -33,7 +34,7 @@ class CategoryPicker extends ConsumerWidget {
             (match) => _confirmDelete(context, ref, match.id, name),
             ChoiceChip(
               avatar: Icon(categoryIcon(name), size: 16),
-              label: Text(name),
+              label: Text(tr(name)),
               selected: selected == name,
               showCheckmark: false,
               onSelected: (_) => onChanged(name),
@@ -41,8 +42,8 @@ class CategoryPicker extends ConsumerWidget {
           ),
         ActionChip(
           avatar: const Icon(Icons.add_rounded, size: 16),
-          label: const Text('New'),
-          tooltip: 'Add your own category. Long press one of yours to delete it.',
+          label: Text(tr('New')),
+          tooltip: tr('Add your own category. Long press one of yours to delete it.'),
           onPressed: () => _add(context, ref, names),
         ),
       ],
@@ -58,18 +59,18 @@ class CategoryPicker extends ConsumerWidget {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('New category'),
+        title: Text(tr('New category')),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLength: 30,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Rent, Pets, Tuition…'),
+          decoration: InputDecoration(hintText: tr('Rent, Pets, Tuition…')),
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Add')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: Text(tr('Add'))),
         ],
       ),
     );
@@ -84,16 +85,16 @@ class CategoryPicker extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete "$name"?'),
-        content: const Text('Entries that already use it keep their category.'),
+        title: Text(tr('Delete "{0}"?', [name])),
+        content: Text(tr('Entries that already use it keep their category.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Delete'))),
         ],
       ),
     );
     if (ok != true) return;
     await ref.read(databaseProvider).deleteCustomCategory(id);
-    if (context.mounted) showNotice(context, 'Category deleted', error: false);
+    if (context.mounted) showNotice(context, tr('Category deleted'), error: false);
   }
 }

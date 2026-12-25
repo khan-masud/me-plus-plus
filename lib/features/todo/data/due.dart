@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/recurrence.dart';
+import '../../../core/l10n/tr.dart';
 
 /// A due date at midnight stands for the whole day.
 bool isAllDay(DateTime due) => due.hour == 0 && due.minute == 0;
@@ -20,12 +21,12 @@ String dueLabel(DateTime due, DateTime now) {
   final today = startOfDay(now);
   final day = startOfDay(due);
   final name = day == today
-      ? 'Today'
+      ? tr('Today')
       : day == addDays(today, 1)
-          ? 'Tomorrow'
+          ? tr('Tomorrow')
           : day == addDays(today, -1)
-              ? 'Yesterday'
-              : DateFormat(due.year == now.year ? 'MMM d' : 'MMM d, yyyy').format(due);
+              ? tr('Yesterday')
+              : (due.year == now.year ? DateFormat.MMMd() : DateFormat.yMMMd()).format(due);
   return isAllDay(due) ? name : '$name, ${DateFormat.jm().format(due)}';
 }
 

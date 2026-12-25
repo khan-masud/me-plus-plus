@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/money_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class MoneyChart extends ConsumerWidget {
   const MoneyChart({super.key});
@@ -42,7 +43,7 @@ class MoneyChart extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Spending by Category',
+                      tr('Spending by Category'),
                       style: AppTypography.headingSmall.copyWith(
                         color: theme.colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
@@ -97,7 +98,7 @@ class MoneyChart extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          e.value.category,
+                          tr(e.value.category),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,

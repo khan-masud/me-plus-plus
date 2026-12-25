@@ -3,12 +3,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/l10n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 
 class ToolItem {
   final String id;
-  final String label;
-  final String description;
+  final String _label;
+  final String _description;
   final IconData icon;
   final Color color;
   final String route;
@@ -16,13 +17,21 @@ class ToolItem {
 
   const ToolItem({
     required this.id,
-    required this.label,
-    required this.description,
+    required String label,
+    required String description,
     required this.icon,
     required this.color,
     required this.route,
     required this.searchKeywords,
-  });
+  })  : _label = label,
+        _description = description;
+
+  String get label => tr(_label);
+  String get description => tr(_description);
+
+  /// Finds the tool by its English name as well.
+  bool matches(String query) => [label, description, _label, _description, ...searchKeywords]
+      .any((text) => text.toLowerCase().contains(query));
 }
 
 const allAppTools = <ToolItem>[
@@ -262,9 +271,7 @@ final sortedAndFilteredToolsProvider = Provider<List<ToolItem>>((ref) {
   // 1. Search Filter
   var items = allAppTools.where((tool) {
     if (query.isEmpty) return true;
-    if (tool.label.toLowerCase().contains(query)) return true;
-    if (tool.description.toLowerCase().contains(query)) return true;
-    return tool.searchKeywords.any((kw) => kw.toLowerCase().contains(query));
+    return tool.matches(query);
   }).toList();
 
   // 2. Personalization Sorting: Pinned first, then by highest usage count, then by last used timestamp

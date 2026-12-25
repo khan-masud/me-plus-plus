@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/phone.dart';
 import '../../data/money_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 enum ReminderTemplate {
   urgent,
@@ -105,10 +106,10 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
     try {
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!launched) {
-        await Share.share(text, subject: 'Payment Reminder — ${widget.debt.personName}');
+        await Share.share(text, subject: tr('Payment Reminder — {0}', [widget.debt.personName]));
       }
     } catch (_) {
-      await Share.share(text, subject: 'Payment Reminder — ${widget.debt.personName}');
+      await Share.share(text, subject: tr('Payment Reminder — {0}', [widget.debt.personName]));
     }
   }
 
@@ -126,17 +127,17 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
     try {
       final launched = await launchUrl(uri);
       if (!launched) {
-        await Share.share(text, subject: 'Payment Reminder — ${widget.debt.personName}');
+        await Share.share(text, subject: tr('Payment Reminder — {0}', [widget.debt.personName]));
       }
     } catch (_) {
-      await Share.share(text, subject: 'Payment Reminder — ${widget.debt.personName}');
+      await Share.share(text, subject: tr('Payment Reminder — {0}', [widget.debt.personName]));
     }
   }
 
   Future<void> _shareAny() async {
     final text = _messageCtrl.text.trim();
     if (text.isEmpty) return;
-    await Share.share(text, subject: 'Payment Reminder — ${widget.debt.personName}');
+    await Share.share(text, subject: tr('Payment Reminder — {0}', [widget.debt.personName]));
   }
 
   void _copyToClipboard() {
@@ -144,8 +145,8 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
     if (text.isEmpty) return;
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Message copied to clipboard'),
+      SnackBar(
+        content: Text(tr('Message copied to clipboard')),
         duration: Duration(seconds: 2),
       ),
     );
@@ -159,7 +160,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
 
     if (contacts.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No saved contacts found')),
+        SnackBar(content: Text(tr('No saved contacts found'))),
       );
       return;
     }
@@ -174,7 +175,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-              child: Text('Select Contact', style: AppTypography.headingSmall),
+              child: Text(tr('Select Contact'), style: AppTypography.headingSmall),
             ),
             const Divider(height: 1),
             Expanded(
@@ -252,7 +253,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isGiven ? 'Payment Reminder' : 'Payment Acknowledgement',
+                          isGiven ? tr('Payment Reminder') : tr('Payment Acknowledgement'),
                           style: AppTypography.headingSmall.copyWith(
                             color: theme.colorScheme.onSurface,
                             fontWeight: FontWeight.w700,
@@ -260,7 +261,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${widget.debt.personName} • Due: ${formatMoney(remaining)}',
+                          tr('{0} • Due: {1}', [widget.debt.personName, formatMoney(remaining)]),
                           style: AppTypography.bodySmall.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
@@ -271,7 +272,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Close',
+                    tooltip: tr('Close'),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -284,7 +285,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                   Icon(Icons.auto_awesome_rounded, size: 14, color: theme.colorScheme.primary),
                   const SizedBox(width: 6),
                   Text(
-                    'Select Template',
+                    tr('Select Template'),
                     style: AppTypography.labelMedium.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
@@ -299,11 +300,11 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   children: [
-                    _templateChip('Urgent', ReminderTemplate.urgent),
-                    _templateChip('Friendly', ReminderTemplate.friendly),
-                    _templateChip('Statement', ReminderTemplate.formal),
-                    _templateChip('Quick', ReminderTemplate.short),
-                    _templateChip('Custom', ReminderTemplate.custom),
+                    _templateChip(tr('Urgent'), ReminderTemplate.urgent),
+                    _templateChip(tr('Friendly'), ReminderTemplate.friendly),
+                    _templateChip(tr('Statement'), ReminderTemplate.formal),
+                    _templateChip(tr('Quick'), ReminderTemplate.short),
+                    _templateChip(tr('Custom'), ReminderTemplate.custom),
                   ],
                 ),
               ),
@@ -318,7 +319,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                       Icon(Icons.edit_note_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
                       const SizedBox(width: 6),
                       Text(
-                        'Message Preview & Edit',
+                        tr('Message Preview & Edit'),
                         style: AppTypography.labelMedium.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
@@ -340,7 +341,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                           Icon(Icons.copy_rounded, size: 13, color: theme.colorScheme.primary),
                           const SizedBox(width: 4),
                           Text(
-                            'Copy',
+                            tr('Copy'),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -362,7 +363,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                   height: 1.4,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Type reminder message...',
+                  hintText: tr('Type reminder message...'),
                   alignLabelWithHint: true,
                   filled: true,
                   fillColor: isDark
@@ -395,12 +396,12 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                 controller: _phoneCtrl,
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
-                  labelText: 'Recipient Phone (Optional for Direct Apps)',
+                  labelText: tr('Recipient Phone (Optional for Direct Apps)'),
                   hintText: 'e.g. +8801700000000',
                   prefixIcon: const Icon(Icons.phone_outlined),
                   suffixIcon: IconButton(
                     icon: const Icon(Icons.contacts_rounded),
-                    tooltip: 'Pick from Contacts',
+                    tooltip: tr('Pick from Contacts'),
                     onPressed: _pickContact,
                   ),
                   border: OutlineInputBorder(
@@ -446,7 +447,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                   IconButton.filledTonal(
                     onPressed: _shareAny,
                     icon: const Icon(Icons.share_outlined, size: 18),
-                    tooltip: 'Share via Other Apps',
+                    tooltip: tr('Share via Other Apps'),
                     style: IconButton.styleFrom(
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       padding: const EdgeInsets.all(12),

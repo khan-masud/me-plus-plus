@@ -1,3 +1,4 @@
+import '../../../../core/l10n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,7 +27,7 @@ class WalletPicker extends ConsumerWidget {
           if (w.id != exclude)
             ChoiceChip(
               avatar: Icon(getWalletIcon(w.icon), size: 16, color: getWalletColor(w.color)),
-              label: Text('${w.name} · ${formatMoney(balances[w.id] ?? w.initialBalance)}'),
+              label: Text('${tr(w.name)} · ${formatMoney(balances[w.id] ?? w.initialBalance)}'),
               selected: selected == w.id,
               showCheckmark: false,
               onSelected: (on) {

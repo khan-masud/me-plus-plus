@@ -20,6 +20,7 @@ import '../widgets/category_budget_sheet.dart';
 import '../widgets/cashflow_trend_chart.dart';
 import '../widgets/manage_wallets_sheet.dart';
 import '../../data/money_export_service.dart';
+import '../../../../core/l10n/tr.dart';
 
 class MoneyScreen extends ConsumerStatefulWidget {
   const MoneyScreen({super.key});
@@ -66,7 +67,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                               controller: _searchCtrl,
                               autofocus: true,
                               decoration: InputDecoration(
-                                hintText: 'Search transactions...',
+                                hintText: tr('Search transactions...'),
                                 hintStyle: TextStyle(
                                   fontSize: 13.5,
                                   color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
@@ -96,7 +97,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Money',
+                                  tr('Money'),
                                   style: AppTypography.headingLarge.copyWith(
                                     color: theme.colorScheme.onSurface,
                                     fontWeight: FontWeight.bold,
@@ -104,7 +105,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Track income, expense & budgets',
+                                  tr('Track income, expense & budgets'),
                                   style: AppTypography.bodySmall.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                     fontSize: 12,
@@ -114,7 +115,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                             ),
                   ),
                   IconButton(
-tooltip: _isSearching ? 'Close search' : 'Search',
+tooltip: _isSearching ? tr('Close search') : tr('Search'),
                     icon: Icon(_isSearching ? Icons.close_rounded : Icons.search_rounded, size: 20),
                     onPressed: () {
                       setState(() {
@@ -135,7 +136,7 @@ tooltip: _isSearching ? 'Close search' : 'Search',
                         if (txList.isEmpty) {
                           ScaffoldMessenger.of(
                             context,
-                          ).showSnackBar(const SnackBar(content: Text('No transactions to export for this month')));
+                          ).showSnackBar(SnackBar(content: Text(tr('No transactions to export for this month'))));
                           return;
                         }
                         await MoneyExportService.exportAndShareCsv(
@@ -144,12 +145,12 @@ tooltip: _isSearching ? 'Close search' : 'Search',
                           wallets: wallets,
                         );
                       },
-                      tooltip: 'Export CSV Statement',
+                      tooltip: tr('Export CSV Statement'),
                     ),
                     IconButton(
                       icon: const Icon(Icons.savings_outlined, size: 20),
                       onPressed: () => _showBudgetDialog(context, ref),
-                      tooltip: 'Set Monthly Budget',
+                      tooltip: tr('Set Monthly Budget'),
                     ),
                   ],
                 ],
@@ -163,7 +164,7 @@ tooltip: _isSearching ? 'Close search' : 'Search',
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
-tooltip: 'Previous month',
+tooltip: tr('Previous month'),
                     icon: const Icon(Icons.chevron_left_rounded),
                     onPressed:
                         () =>
@@ -203,7 +204,7 @@ tooltip: 'Previous month',
                     ),
                   ),
                   IconButton(
-tooltip: 'Next month',
+tooltip: tr('Next month'),
                     icon: const Icon(Icons.chevron_right_rounded),
                     onPressed:
                         () =>
@@ -259,7 +260,7 @@ tooltip: 'Next month',
                                 ),
                               ),
                               child: Text(
-                                'All Wallets',
+                                tr('All Wallets'),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: selectedWalletId == null ? Colors.white : theme.colorScheme.onSurfaceVariant,
@@ -300,7 +301,7 @@ tooltip: 'Next month',
                                     Icon(wIcon, size: 12, color: isSelected ? Colors.white : wColor),
                                     const SizedBox(width: 4),
                                     Text(
-                                      w.name,
+                                      tr(w.name),
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: isSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
@@ -339,7 +340,7 @@ tooltip: 'Next month',
                                   Icon(Icons.add_rounded, size: 13, color: theme.colorScheme.primary),
                                   const SizedBox(width: 3),
                                   Text(
-                                    'Wallets',
+                                    tr('Wallets'),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: theme.colorScheme.primary,
@@ -444,7 +445,7 @@ tooltip: 'Next month',
                         Row(
                           children: [
                             Text(
-                              'Transactions',
+                              tr('Transactions'),
                               style: AppTypography.headingSmall.copyWith(
                                 color: theme.colorScheme.onSurface,
                                 fontWeight: FontWeight.bold,
@@ -455,10 +456,10 @@ tooltip: 'Next month',
                               final isActive = filter == f;
                               final label =
                                   f == TransactionTypeFilter.all
-                                      ? 'All'
+                                      ? tr('All')
                                       : f == TransactionTypeFilter.income
-                                      ? 'In'
-                                      : 'Out';
+                                      ? tr('In')
+                                      : tr('Out');
                               return Padding(
                                 padding: const EdgeInsets.only(left: 6),
                                 child: GestureDetector(
@@ -513,7 +514,7 @@ tooltip: 'Next month',
                       // Group by date
                       final grouped = <String, List<Transaction>>{};
                       for (final tx in txList) {
-                        final key = DateFormat('MMM d, yyyy').format(tx.date);
+                        final key = DateFormat.yMMMd().format(tx.date);
                         grouped.putIfAbsent(key, () => []).add(tx);
                       }
 
@@ -552,7 +553,7 @@ tooltip: 'Next month',
                                           type: 'transaction',
                                           id: tx.id,
                                           title: tx.title,
-                                          message: 'Transaction deleted',
+                                          message: tr('Transaction deleted'),
                                           delete: (db) => db.deleteTransaction(tx.id),
                                         ),
                                     onEdit: () => _showAddEditSheet(context, ref, transaction: tx),
@@ -576,7 +577,7 @@ tooltip: 'Next month',
                                 children: [
                                   Icon(Icons.error_outline_rounded, size: 40, color: theme.colorScheme.error),
                                   const SizedBox(height: 12),
-                                  const Text('Could not load transactions'),
+                                  Text(tr('Could not load transactions')),
                                 ],
                               ),
                             ),
@@ -596,8 +597,8 @@ tooltip: 'Next month',
         onPressed: () => _showAddEditSheet(context, ref),
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
-        label: const Text(
-          'New Transaction',
+        label: Text(
+          tr('New Transaction'),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
         ),
       ),
@@ -619,12 +620,12 @@ tooltip: 'Next month',
             ),
             const SizedBox(height: 16),
             Text(
-              'No transactions yet',
+              tr('No transactions yet'),
               style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface),
             ),
             const SizedBox(height: 6),
             Text(
-              'Tap New Transaction below to record income or expense',
+              tr('Tap New Transaction below to record income or expense'),
               style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
@@ -646,10 +647,10 @@ tooltip: 'Next month',
   void _explainDebtEntry(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('This entry belongs to a debt. Change it there.'),
+        content: Text(tr('This entry belongs to a debt. Change it there.')),
         persist: false,
         action: SnackBarAction(
-          label: 'OPEN DEBTS',
+          label: tr('OPEN DEBTS'),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DebtsScreen())),
         ),
       ),
@@ -668,7 +669,7 @@ tooltip: 'Next month',
       context: context,
       builder:
           (ctx) => AlertDialog(
-            title: Text('Monthly Budget — ${DateFormat('MMMM yyyy').format(selectedMonth)}'),
+            title: Text(tr('Monthly Budget — {0}', [DateFormat('MMMM yyyy').format(selectedMonth)])),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -676,7 +677,7 @@ tooltip: 'Next month',
                   controller: controller,
                   autofocus: true,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(hintText: 'Enter budget amount', prefixText: '$currencySymbol '),
+                  decoration: InputDecoration(hintText: tr('Enter budget amount'), prefixText: '$currencySymbol '),
                 ),
                 if (currentBudget != null) ...[
                   const SizedBox(height: 12),
@@ -684,7 +685,7 @@ tooltip: 'Next month',
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.error),
-                      label: const Text('Remove budget', style: TextStyle(color: AppColors.error)),
+                      label: Text(tr('Remove budget'), style: TextStyle(color: AppColors.error)),
                       onPressed: () {
                         ref.read(databaseProvider).deleteBudget(monthStr);
                         Navigator.pop(ctx);
@@ -695,16 +696,16 @@ tooltip: 'Next month',
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
                 onPressed: () {
                   final amount = parseAmount(controller.text);
-                  if (amount == null || amount <= 0) return showNotice(ctx, 'Enter an amount');
+                  if (amount == null || amount <= 0) return showNotice(ctx, tr('Enter an amount'));
                   ref.read(databaseProvider).setBudget(monthStr, amount);
                   Navigator.pop(ctx);
                 },
-                child: const Text('Save'),
+                child: Text(tr('Save')),
               ),
             ],
           ),
@@ -755,7 +756,7 @@ class _QuickActionsSection extends StatelessWidget {
               Icon(Icons.bolt_rounded, size: 16, color: theme.colorScheme.primary),
               const SizedBox(width: 6),
               Text(
-                'Financial Tools',
+                tr('Financial Tools'),
                 style: AppTypography.labelLarge.copyWith(
                   color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
@@ -769,12 +770,12 @@ class _QuickActionsSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (label, icon, color, onTap) in [
-                ('Wallets', Icons.account_balance_wallet_outlined, AppColors.primary, onWalletsTap),
-                ('Transfer', Icons.swap_horiz_rounded, AppColors.success, onTransferTap),
-                ('Debts', Icons.handshake_outlined, AppColors.warning, onDebtToolsTap),
-                ('Budgets', Icons.pie_chart_outline_rounded, AppColors.teal, onCategoryBudgetsTap),
-                ('Recurring', Icons.repeat_rounded, AppColors.error, onRecurringTap),
-                ('Calculator', Icons.calculate_outlined, AppColors.purple, onCalculatorTap),
+                (tr('Wallets'), Icons.account_balance_wallet_outlined, AppColors.primary, onWalletsTap),
+                (tr('Transfer'), Icons.swap_horiz_rounded, AppColors.success, onTransferTap),
+                (tr('Debts'), Icons.handshake_outlined, AppColors.warning, onDebtToolsTap),
+                (tr('Budgets'), Icons.pie_chart_outline_rounded, AppColors.teal, onCategoryBudgetsTap),
+                (tr('Recurring'), Icons.repeat_rounded, AppColors.error, onRecurringTap),
+                (tr('Calculator'), Icons.calculate_outlined, AppColors.purple, onCalculatorTap),
               ])
                 Expanded(child: _QuickActionTile(label: label, icon: icon, iconColor: color, onTap: onTap)),
             ],
@@ -872,7 +873,7 @@ class _BalanceSection extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                'Net Monthly Balance',
+                tr('Net Monthly Balance'),
                 style: AppTypography.labelMedium.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
@@ -925,7 +926,7 @@ class _BalanceSection extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Income',
+                            tr('Income'),
                             style: TextStyle(
                               fontSize: 12,
                               color: theme.colorScheme.onSurfaceVariant,
@@ -979,7 +980,7 @@ class _BalanceSection extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Expense',
+                            tr('Expense'),
                             style: TextStyle(
                               fontSize: 12,
                               color: theme.colorScheme.onSurfaceVariant,
@@ -1019,7 +1020,7 @@ class _BalanceSkeleton extends StatelessWidget {
       decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20)),
       child: Column(
         children: [
-          Text('Balance', style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(tr('Balance'), style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           const SizedBox(height: 4),
           Text('...', style: AppTypography.displayLarge.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
@@ -1075,7 +1076,7 @@ class _BudgetProgressCard extends StatelessWidget {
                   Icon(Icons.savings_outlined, size: 18, color: barColor),
                   const SizedBox(width: 8),
                   Text(
-                    'Monthly Budget',
+                    tr('Monthly Budget'),
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
                   ),
                   const Spacer(),
@@ -1108,11 +1109,11 @@ class _BudgetProgressCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '${(progress * 100).toStringAsFixed(0)}% used',
+                    tr('{0}% used', [(progress * 100).toStringAsFixed(0)]),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: barColor),
                   ),
                   Text(
-                    isOverBudget ? 'Over by ${formatMoney(-remaining)}' : '${formatMoney(remaining)} remaining',
+                    isOverBudget ? tr('Over by {0}', [formatMoney(-remaining)]) : tr('{0} remaining', [formatMoney(remaining)]),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -1201,7 +1202,7 @@ class _TransactionTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          transaction.title,
+                          tr(transaction.title),
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -1214,7 +1215,7 @@ class _TransactionTile extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              transaction.category,
+                              tr(transaction.category),
                               style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                             ),
                             if (transaction.note != null && transaction.note!.isNotEmpty) ...[

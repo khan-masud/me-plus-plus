@@ -5,6 +5,7 @@ import '../../providers/notification_preferences_provider.dart';
 import '../database/app_database.dart';
 import '../../features/todo/data/due.dart';
 import '../utils/recurrence.dart';
+import '../l10n/tr.dart';
 
 enum ReminderKind { todo, routine, habit, digest, birthday, debt, snooze, timer }
 
@@ -127,7 +128,7 @@ Iterable<PlannedReminder> _todos(ReminderInput input) sync* {
       slot: 0,
       at: at,
       title: todo.title,
-      body: due == null ? 'Task reminder' : 'Due ${dueLabel(due, at)}',
+      body: due == null ? tr('Task reminder') : tr('Due {0}', [dueLabel(due, at)]),
     );
   }
 }
@@ -151,7 +152,7 @@ Iterable<PlannedReminder> _routines(ReminderInput input) sync* {
           slot: timeIndex * 7 + weekday - 1,
           at: _at(day, time),
           title: routine.title,
-          body: items.isEmpty ? 'Time for your routine' : items.map((i) => i.title).join(', '),
+          body: items.isEmpty ? tr('Time for your routine') : items.map((i) => i.title).join(', '),
           repeat: ReminderRepeat.weekly,
         );
       }
@@ -170,7 +171,7 @@ Iterable<PlannedReminder> _habits(ReminderInput input) sync* {
         slot: slot,
         at: at,
         title: '${habit.emoji} ${habit.title}',
-        body: 'Time for your habit',
+        body: tr('Time for your habit'),
         repeat: ReminderRepeat.daily,
       );
     }
@@ -229,18 +230,18 @@ bool _belongsInDigest(Todo todo, DateTime day) {
 String _digestBody(List<String> open) {
   const visible = 6;
   final lines = [
-    '${open.length} ${open.length == 1 ? 'thing' : 'things'} to do today',
+    tr('{0} {1} to do today', [open.length, open.length == 1 ? 'thing' : 'things']),
     for (final title in open.take(visible)) '• $title',
-    if (open.length > visible) '+ ${open.length - visible} more',
+    if (open.length > visible) tr('+ {0} more', [open.length - visible]),
   ];
   return lines.join('\n');
 }
 
 String greetingFor(int hour) => switch (hour) {
-      >= 5 && < 12 => 'Good morning',
-      >= 12 && < 17 => 'Good afternoon',
-      >= 17 && < 21 => 'Good evening',
-      _ => 'Good night',
+      >= 5 && < 12 => tr('Good morning'),
+      >= 12 && < 17 => tr('Good afternoon'),
+      >= 17 && < 21 => tr('Good evening'),
+      _ => tr('Good night'),
     };
 
 String _greeting(String name, int hour) => name.isEmpty ? greetingFor(hour) : '${greetingFor(hour)}, $name';
@@ -259,8 +260,8 @@ Iterable<PlannedReminder> _birthdays(ReminderInput input) sync* {
           entityId: b.id,
           slot: year * 2,
           at: dayBefore,
-          title: '🎂 Birthday tomorrow',
-          body: "${b.personName}'s birthday is tomorrow",
+          title: tr('🎂 Birthday tomorrow'),
+          body: tr('{0}\'s birthday is tomorrow', [b.personName]),
         );
       }
       if (b.remindOnDay && onDay.isAfter(input.now)) {
@@ -269,8 +270,8 @@ Iterable<PlannedReminder> _birthdays(ReminderInput input) sync* {
           entityId: b.id,
           slot: year * 2 + 1,
           at: onDay,
-          title: '🎂 Birthday today',
-          body: "Today is ${b.personName}'s birthday",
+          title: tr('🎂 Birthday today'),
+          body: tr('Today is {0}\'s birthday', [b.personName]),
         );
       }
     }
@@ -286,11 +287,11 @@ Iterable<PlannedReminder> _debts(ReminderInput input) sync* {
     final remaining = debt.amount - debt.paidAmount;
     if (debt.isSettled || due == null || remaining <= 0) continue;
     final amount = '${input.currencySymbol}${money.format(remaining)}';
-    final what = debt.type == 'given' ? 'Collect $amount from ${debt.personName}' : 'Pay $amount to ${debt.personName}';
+    final what = debt.type == 'given' ? tr('Collect {0} from {1}', [amount, debt.personName]) : tr('Pay {0} to {1}', [amount, debt.personName]);
     for (final (slot, days, title) in [
-      if (prefs.debtRemindDayBefore) (0, -1, 'Due tomorrow'),
-      (1, 0, 'Due today'),
-      (2, 3, 'Overdue by 3 days'),
+      if (prefs.debtRemindDayBefore) (0, -1, tr('Due tomorrow')),
+      (1, 0, tr('Due today')),
+      (2, 3, tr('Overdue by 3 days')),
     ]) {
       final at = _at(addDays(due, days), prefs.debtReminderTime);
       if (!at.isAfter(input.now)) continue;

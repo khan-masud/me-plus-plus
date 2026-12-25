@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/tr.dart';
 
 const _activityLogKey = 'recent_activity_log';
 const _maxLogEntries = 50;
@@ -86,10 +87,10 @@ class ActivityLogEntry {
 
   String get displayTitle {
     final actionLabel = switch (type) {
-      'add' => 'Added',
-      'update' => 'Updated',
-      'delete' => 'Deleted',
-      _ => 'Added',
+      'add' => tr('Added'),
+      'update' => tr('Updated'),
+      'delete' => tr('Deleted'),
+      _ => tr('Added'),
     };
     return '$actionLabel: $title';
   }

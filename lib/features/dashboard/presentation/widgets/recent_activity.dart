@@ -5,6 +5,7 @@ import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/providers/activity_log_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 // Provider that merges DB-based activity with the activity log
 final recentActivityProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -28,7 +29,7 @@ class RecentActivity extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Recent Activity', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
+            Text(tr('Recent Activity'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
           ],
         ),
         const SizedBox(height: AppDimensions.md),
@@ -81,7 +82,7 @@ class RecentActivity extends ConsumerWidget {
             Icon(Icons.history_rounded, size: 48, color: theme.colorScheme.outline),
             const SizedBox(height: AppDimensions.sm),
             Text(
-              'No recent activity yet',
+              tr('No recent activity yet'),
               style: AppTypography.bodyLarge.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
@@ -143,17 +144,17 @@ class RecentActivity extends ConsumerWidget {
   String _getSubtitle(String type) {
     switch (type) {
       case 'task':
-        return 'Task';
+        return tr('Task');
       case 'note':
-        return 'Note';
+        return tr('Note');
       case 'transaction':
-        return 'Transaction';
+        return tr('Transaction');
       case 'routine':
-        return 'Routine';
+        return tr('Routine');
       case 'habit':
-        return 'Habit';
+        return tr('Habit');
       case 'link':
-        return 'Link';
+        return tr('Link');
       default:
         return '';
     }
@@ -161,10 +162,10 @@ class RecentActivity extends ConsumerWidget {
 
   String _formatTime(DateTime time) {
     final diff = DateTime.now().difference(time);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
-    if (diff.inDays < 1) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return tr('Just now');
+    if (diff.inHours < 1) return tr('{0}m ago', [diff.inMinutes]);
+    if (diff.inDays < 1) return tr('{0}h ago', [diff.inHours]);
+    if (diff.inDays < 7) return tr('{0}d ago', [diff.inDays]);
     return '${time.month}/${time.day}';
   }
 }

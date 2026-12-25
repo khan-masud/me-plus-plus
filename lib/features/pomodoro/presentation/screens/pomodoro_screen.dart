@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/focus_timer.dart';
+import '../../../../core/l10n/tr.dart';
 
 extension on FocusPhase {
   Color get color => switch (this) {
@@ -56,11 +57,11 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
       final replace = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('A timer is running'),
-          content: Text('Stop it and focus on "${target.title}" instead? The time so far is saved.'),
+          title: Text(tr('A timer is running')),
+          content: Text(tr('Stop it and focus on "{0}" instead? The time so far is saved.', [target.title])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it running')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Switch')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Keep it running'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Switch'))),
           ],
         ),
       );
@@ -91,20 +92,20 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(next.icon, color: next.color),
-        title: Text(finished == FocusPhase.focus ? 'Session complete' : 'Break is over'),
+        title: Text(finished == FocusPhase.focus ? tr('Session complete') : tr('Break is over')),
         content: Text(switch (next) {
-          FocusPhase.focus => 'Ready to focus again?',
-          FocusPhase.shortBreak => 'Take a short break.',
-          FocusPhase.longBreak => 'Great work! You have earned a long break.',
+          FocusPhase.focus => tr('Ready to focus again?'),
+          FocusPhase.shortBreak => tr('Take a short break.'),
+          FocusPhase.longBreak => tr('Great work! You have earned a long break.'),
         }),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Later')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Later'))),
           FilledButton(
             onPressed: () {
               Navigator.pop(ctx);
               _timer.start();
             },
-            child: Text('Start ${next.label}'),
+            child: Text(tr('Start {0}', [next.label])),
           ),
         ],
       ),
@@ -134,12 +135,12 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pomodoro'),
+        title: Text(tr('Pomodoro')),
         centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.tune_rounded),
-            tooltip: 'Timer settings',
+            tooltip: tr('Timer settings'),
             onPressed: () => _showSettings(timer.minutes),
           ),
         ],
@@ -171,7 +172,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               child: InputChip(
                 label: Text(timer.target!.title, overflow: TextOverflow.ellipsis),
                 onDeleted: () => _timer.setTarget(null),
-                deleteButtonTooltipMessage: 'Stop focusing on this',
+                deleteButtonTooltipMessage: tr('Stop focusing on this'),
               ),
             ),
           ],
@@ -208,7 +209,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Session ${timer.sessions + 1}',
+                      tr('Session {0}', [timer.sessions + 1]),
                       style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ],
@@ -226,7 +227,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               // Reset
               _PomodoroButton(
                 icon: Icons.refresh_rounded,
-                label: 'Reset',
+                label: tr('Reset'),
                 color: theme.colorScheme.onSurfaceVariant,
                 bgColor: theme.colorScheme.surface,
                 borderColor: theme.colorScheme.outline,
@@ -236,7 +237,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               // Play/Pause
               _PomodoroButton(
                 icon: timer.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                label: timer.isRunning ? 'Pause' : 'Start',
+                label: timer.isRunning ? tr('Pause') : tr('Start'),
                 color: Colors.white,
                 bgColor: phaseColor,
                 onTap: timer.isRunning ? _timer.pause : _timer.start,
@@ -246,7 +247,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               // Skip
               _PomodoroButton(
                 icon: Icons.skip_next_rounded,
-                label: 'Skip',
+                label: tr('Skip'),
                 color: theme.colorScheme.onSurfaceVariant,
                 bgColor: theme.colorScheme.surface,
                 borderColor: theme.colorScheme.outline,
@@ -263,7 +264,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
             child: Column(
               children: [
                 Text(
-                  '${timer.sessions} sessions completed',
+                  tr('{0} sessions completed', [timer.sessions]),
                   style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 12),
@@ -318,10 +319,10 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
               children: [
                 Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: theme.colorScheme.outline, borderRadius: BorderRadius.circular(2)))),
                 const SizedBox(height: 20),
-                Text('Timer Settings', style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface)),
+                Text(tr('Timer Settings'), style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface)),
                 const SizedBox(height: 20),
                 _DurationSlider(
-                  label: 'Focus Duration',
+                  label: tr('Focus Duration'),
                   value: tempFocus,
                   min: 5,
                   max: 60,
@@ -329,7 +330,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                   onChanged: (v) => setSheetState(() => tempFocus = v),
                 ),
                 _DurationSlider(
-                  label: 'Short Break',
+                  label: tr('Short Break'),
                   value: tempShort,
                   min: 1,
                   max: 15,
@@ -337,7 +338,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                   onChanged: (v) => setSheetState(() => tempShort = v),
                 ),
                 _DurationSlider(
-                  label: 'Long Break',
+                  label: tr('Long Break'),
                   value: tempLong,
                   min: 5,
                   max: 30,
@@ -356,7 +357,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
                       });
                       Navigator.pop(ctx);
                     },
-                    child: Text('Save', style: AppTypography.labelLarge.copyWith(color: Colors.white)),
+                    child: Text(tr('Save'), style: AppTypography.labelLarge.copyWith(color: Colors.white)),
                   ),
                 ),
                 const SizedBox(height: 8),

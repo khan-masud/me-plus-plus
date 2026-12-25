@@ -18,6 +18,7 @@ import '../../../../core/widgets/form_sheet.dart';
 import '../../../../core/widgets/notice.dart';
 import '../widgets/amount_field.dart';
 import '../widgets/wallet_picker.dart';
+import '../../../../core/l10n/tr.dart';
 
 // ============================================================================
 // DEBTS SCREEN - Modern Professional Ledger
@@ -35,7 +36,7 @@ class DebtsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Debt Manager'),
+        title: Text(tr('Debt Manager')),
         centerTitle: false,
         actions: [
           IconButton(
@@ -43,7 +44,7 @@ class DebtsScreen extends ConsumerWidget {
               filter == DebtFilter.settled ? Icons.account_balance_wallet_rounded : Icons.history_rounded,
               color: filter == DebtFilter.settled ? AppColors.success : null,
             ),
-            tooltip: filter == DebtFilter.settled ? 'Show Active Debts' : 'Settled History',
+            tooltip: filter == DebtFilter.settled ? tr('Show Active Debts') : tr('Settled History'),
             onPressed: () {
               ref.read(debtFilterProvider.notifier).state =
                   filter == DebtFilter.settled ? DebtFilter.all : DebtFilter.settled;
@@ -84,7 +85,7 @@ class DebtsScreen extends ConsumerWidget {
                     physics: const BouncingScrollPhysics(),
                     children: [
                       _FilterTabPill(
-                        label: 'Active',
+                        label: tr('Active'),
                         icon: Icons.all_inbox_rounded,
                         count: activeCount,
                         isActive: filter == DebtFilter.all,
@@ -92,7 +93,7 @@ class DebtsScreen extends ConsumerWidget {
                         onTap: () => ref.read(debtFilterProvider.notifier).state = DebtFilter.all,
                       ),
                       _FilterTabPill(
-                        label: 'Lent',
+                        label: tr('Lent'),
                         icon: Icons.arrow_outward_rounded,
                         count: lentCount,
                         isActive: filter == DebtFilter.given,
@@ -100,7 +101,7 @@ class DebtsScreen extends ConsumerWidget {
                         onTap: () => ref.read(debtFilterProvider.notifier).state = DebtFilter.given,
                       ),
                       _FilterTabPill(
-                        label: 'Borrowed',
+                        label: tr('Borrowed'),
                         icon: Icons.south_west_rounded,
                         count: borrowedCount,
                         isActive: filter == DebtFilter.taken,
@@ -108,7 +109,7 @@ class DebtsScreen extends ConsumerWidget {
                         onTap: () => ref.read(debtFilterProvider.notifier).state = DebtFilter.taken,
                       ),
                       _FilterTabPill(
-                        label: 'Overdue',
+                        label: tr('Overdue'),
                         icon: Icons.warning_amber_rounded,
                         count: overdueCount,
                         isAlert: overdueCount > 0,
@@ -117,7 +118,7 @@ class DebtsScreen extends ConsumerWidget {
                         onTap: () => ref.read(debtFilterProvider.notifier).state = DebtFilter.overdue,
                       ),
                       _FilterTabPill(
-                        label: 'Settled',
+                        label: tr('Settled'),
                         icon: Icons.check_circle_outline_rounded,
                         count: settledCount,
                         isActive: filter == DebtFilter.settled,
@@ -159,7 +160,7 @@ class DebtsScreen extends ConsumerWidget {
                     children: [
                       Icon(Icons.error_outline_rounded, size: 48, color: theme.colorScheme.error),
                       const SizedBox(height: 12),
-                      const Text('Could not load debts'),
+                      Text(tr('Could not load debts')),
                     ],
                   ),
                 ),
@@ -174,7 +175,7 @@ class DebtsScreen extends ConsumerWidget {
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: Text(
-          'New Debt',
+          tr('New Debt'),
           style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
         ),
       ),
@@ -188,29 +189,29 @@ class DebtsScreen extends ConsumerWidget {
     final isBorrowed = filter == DebtFilter.taken;
     final isOverdue = filter == DebtFilter.overdue;
 
-    String title = 'No active debts';
-    String subtitle = 'Tap + New Debt to record money lent or borrowed';
+    String title = tr('No active debts');
+    String subtitle = tr('Tap + New Debt to record money lent or borrowed');
     IconData icon = Icons.account_balance_wallet_outlined;
     Color color = AppColors.primary;
 
     if (isSettled) {
-      title = 'No settled debts';
-      subtitle = 'Settled and repaid debts will appear in this archive';
+      title = tr('No settled debts');
+      subtitle = tr('Settled and repaid debts will appear in this archive');
       icon = Icons.check_circle_outline_rounded;
       color = AppColors.success;
     } else if (isOverdue) {
-      title = 'No overdue debts';
-      subtitle = 'All your debts and receivables are within their due dates!';
+      title = tr('No overdue debts');
+      subtitle = tr('All your debts and receivables are within their due dates!');
       icon = Icons.verified_rounded;
       color = AppColors.success;
     } else if (isLent) {
-      title = 'No money lent';
-      subtitle = 'Record money you have lent to others';
+      title = tr('No money lent');
+      subtitle = tr('Record money you have lent to others');
       icon = Icons.arrow_upward_rounded;
       color = AppColors.error;
     } else if (isBorrowed) {
-      title = 'No borrowed debts';
-      subtitle = 'Record loans or money you have borrowed from others';
+      title = tr('No borrowed debts');
+      subtitle = tr('Record loans or money you have borrowed from others');
       icon = Icons.arrow_downward_rounded;
       color = AppColors.warning;
     }
@@ -279,8 +280,8 @@ class _SummarySection extends StatelessWidget {
               // Lent / Receivable
               Expanded(
                 child: _SummaryCard(
-                  title: 'To Receive',
-                  subtitle: 'You Lent',
+                  title: tr('To Receive'),
+                  subtitle: tr('You Lent'),
                   amount: givenRemaining,
                   totalAmount: summary.totalGiven,
                   icon: Icons.north_east_rounded,
@@ -292,8 +293,8 @@ class _SummarySection extends StatelessWidget {
               // Borrowed / Payable
               Expanded(
                 child: _SummaryCard(
-                  title: 'To Pay',
-                  subtitle: 'You Borrowed',
+                  title: tr('To Pay'),
+                  subtitle: tr('You Borrowed'),
                   amount: takenRemaining,
                   totalAmount: summary.totalTaken,
                   icon: Icons.south_west_rounded,
@@ -324,7 +325,7 @@ class _SummarySection extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Net Balance:',
+                        tr('Net Balance:'),
                         style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],
@@ -354,7 +355,7 @@ class _SummarySection extends StatelessWidget {
                   const Icon(Icons.warning_amber_rounded, size: 15, color: AppColors.error),
                   const SizedBox(width: 6),
                   Text(
-                    '${summary.overdueCount} Overdue debt${summary.overdueCount > 1 ? 's' : ''} (${formatMoney(summary.overdueAmount)})',
+                    tr('{0} Overdue debt{1} ({2})', [summary.overdueCount, summary.overdueCount > 1 ? 's' : '', formatMoney(summary.overdueAmount)]),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -428,7 +429,7 @@ class _SummaryCard extends StatelessWidget {
           )),
           const SizedBox(height: 4),
           Text(
-            totalAmount > 0 ? 'Total ${formatMoney(totalAmount)}' : subtitle,
+            totalAmount > 0 ? tr('Total {0}', [formatMoney(totalAmount)]) : subtitle,
             style: AppTypography.labelSmall.copyWith(
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
             ),
@@ -576,12 +577,12 @@ class _DebtTile extends ConsumerWidget {
             color: AppColors.error,
             borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
           ),
-          child: const Row(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Icon(Icons.delete_outline_rounded, color: Colors.white, size: 22),
               SizedBox(width: 6),
-              Text('Delete', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              Text(tr('Delete'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ],
           ),
         ),
@@ -589,13 +590,13 @@ class _DebtTile extends ConsumerWidget {
           return await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Text('Delete Debt?'),
-              content: Text('Delete debt record for "${debt.personName}"? All payment records will also be removed.'),
+              title: Text(tr('Delete Debt?')),
+              content: Text(tr('Delete debt record for "{0}"? All payment records will also be removed.', [debt.personName])),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Delete', style: TextStyle(color: AppColors.error)),
+                  child: Text(tr('Delete'), style: TextStyle(color: AppColors.error)),
                 ),
               ],
             ),
@@ -698,7 +699,7 @@ class _DebtTile extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(5),
                               ),
                               child: Text(
-                                debt.isSettled ? 'Settled' : (isGiven ? 'Lent' : 'Borrowed'),
+                                debt.isSettled ? tr('Settled') : (isGiven ? tr('Lent') : tr('Borrowed')),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -724,7 +725,7 @@ class _DebtTile extends ConsumerWidget {
                                     const SizedBox(width: 3),
                                     Flexible(child: Text(
                                       isOverdue
-                                          ? 'Overdue (${DateFormat('d MMM').format(debt.dueDate!)})'
+                                          ? tr('Overdue ({0})', [DateFormat('d MMM').format(debt.dueDate!)])
                                           : DateFormat('d MMM').format(debt.dueDate!),
                                       style: TextStyle(
                                         fontSize: 12,
@@ -756,7 +757,7 @@ class _DebtTile extends ConsumerWidget {
                       ),
                       if (!debt.isSettled && debt.paidAmount > 0)
                         Text(
-                          'Due: ${formatMoney(remaining)}',
+                          tr('Due: {0}', [formatMoney(remaining)]),
                           style: AppTypography.labelSmall.copyWith(
                             color: accentColor,
                             fontWeight: FontWeight.w600,
@@ -785,7 +786,7 @@ class _DebtTile extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '${(progress * 100).toStringAsFixed(0)}% paid',
+                      tr('{0}% paid', [(progress * 100).toStringAsFixed(0)]),
                       style: AppTypography.labelSmall.copyWith(
                         color: AppColors.success,
                         fontWeight: FontWeight.w600,
@@ -826,7 +827,7 @@ class _DebtTile extends ConsumerWidget {
                             Icon(Icons.share_outlined, size: 13, color: theme.colorScheme.primary),
                             const SizedBox(width: 5),
                             Text(
-                              'Share Reminder',
+                              tr('Share Reminder'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -853,8 +854,8 @@ class _DebtTile extends ConsumerWidget {
                           children: [
                             const Icon(Icons.check_rounded, size: 13, color: AppColors.success),
                             const SizedBox(width: 4),
-                            const Text(
-                              'Settle',
+                            Text(
+                              tr('Settle'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -889,17 +890,17 @@ class _DebtTile extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Settle Debt?'),
-        content: Text('Mark entire debt for "${debt.personName}" as fully settled (Remaining ${formatMoney(remaining)})?'),
+        title: Text(tr('Settle Debt?')),
+        content: Text(tr('Mark entire debt for "{0}" as fully settled (Remaining {1})?', [debt.personName, formatMoney(remaining)])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () async {
               final db = ref.read(databaseProvider);
               await db.settleDebt(debt.id);
               if (ctx.mounted) Navigator.pop(ctx);
             },
-            child: const Text('Confirm Settle'),
+            child: Text(tr('Confirm Settle')),
           ),
         ],
       ),
@@ -931,8 +932,8 @@ class _DebtDetailScreen extends ConsumerWidget {
         final debt = debts.where((d) => d.id == debtId).firstOrNull;
         if (debt == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Details')),
-            body: const Center(child: Text('Debt record not found')),
+            appBar: AppBar(title: Text(tr('Details'))),
+            body: Center(child: Text(tr('Debt record not found'))),
           );
         }
 
@@ -952,7 +953,7 @@ class _DebtDetailScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 icon: const Icon(Icons.share_outlined),
-                tooltip: 'Share Reminder',
+                tooltip: tr('Share Reminder'),
                 onPressed: () {
                   showModalBottomSheet(
                     context: context,
@@ -964,19 +965,19 @@ class _DebtDetailScreen extends ConsumerWidget {
               ),
               IconButton(
                 icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Edit Debt',
+                tooltip: tr('Edit Debt'),
                 onPressed: () => _showEditSheet(context, debt),
               ),
               if (!debt.isSettled)
                 IconButton(
                   icon: const Icon(Icons.check_circle_outline_rounded),
-                  tooltip: 'Mark as Fully Settled',
+                  tooltip: tr('Mark as Fully Settled'),
                   onPressed: () async {
                     final db = ref.read(databaseProvider);
                     await db.settleDebt(debtId);
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Debt marked as settled')),
+                        SnackBar(content: Text(tr('Debt marked as settled'))),
                       );
                     }
                   },
@@ -984,7 +985,7 @@ class _DebtDetailScreen extends ConsumerWidget {
               if (debt.isSettled)
                 IconButton(
                   icon: const Icon(Icons.undo_rounded),
-                  tooltip: 'Reopen Debt',
+                  tooltip: tr('Reopen Debt'),
                   onPressed: () async {
                     final db = ref.read(databaseProvider);
                     await db.unsettleDebt(debtId);
@@ -1046,8 +1047,8 @@ class _DebtDetailScreen extends ConsumerWidget {
                                       ),
                                       child: Text(
                                         debt.isSettled
-                                            ? 'Fully Settled'
-                                            : (isGiven ? 'Lent (Receivable)' : 'Borrowed (Payable)'),
+                                            ? tr('Fully Settled')
+                                            : (isGiven ? tr('Lent (Receivable)') : tr('Borrowed (Payable)')),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,
@@ -1076,8 +1077,8 @@ class _DebtDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         debt.isSettled
-                            ? 'All accounts cleared'
-                            : (remaining > 0 ? 'Remaining Balance: ${formatMoney(remaining)}' : 'Fully Paid'),
+                            ? tr('All accounts cleared')
+                            : (remaining > 0 ? tr('Remaining Balance: {0}', [formatMoney(remaining)]) : tr('Fully Paid')),
                         style: AppTypography.bodyMedium.copyWith(
                           color: debt.isSettled ? AppColors.success : theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
@@ -1095,19 +1096,19 @@ class _DebtDetailScreen extends ConsumerWidget {
                         child: Row(
                           children: [
                             _DetailMetricColumn(
-                              label: 'Total',
+                              label: tr('Total'),
                               value: formatMoney(debt.amount),
                               color: theme.colorScheme.onSurface,
                             ),
                             _metricDivider(theme),
                             _DetailMetricColumn(
-                              label: 'Paid',
+                              label: tr('Paid'),
                               value: formatMoney(debt.paidAmount),
                               color: AppColors.success,
                             ),
                             _metricDivider(theme),
                             _DetailMetricColumn(
-                              label: 'Remaining',
+                              label: tr('Remaining'),
                               value: formatMoney(remaining),
                               color: accentColor,
                             ),
@@ -1131,7 +1132,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                         Align(
                           alignment: Alignment.centerRight,
                           child: Text(
-                            '${(progress * 100).toStringAsFixed(0)}% Repaid',
+                            tr('{0}% Repaid', [(progress * 100).toStringAsFixed(0)]),
                             style: AppTypography.labelSmall.copyWith(
                               color: AppColors.success,
                               fontWeight: FontWeight.w600,
@@ -1153,7 +1154,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                         child: _MetaInfoCard(
                           icon: Icons.calendar_today_rounded,
                           iconColor: theme.colorScheme.primary,
-                          title: 'Due Date',
+                          title: tr('Due Date'),
                           value: DateFormat('d MMM, yyyy').format(debt.dueDate!),
                         ),
                       ),
@@ -1163,7 +1164,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                         child: _MetaInfoCard(
                           icon: Icons.phone_outlined,
                           iconColor: AppColors.teal,
-                          title: 'Phone Number',
+                          title: tr('Phone Number'),
                           value: debt.phone!.trim(),
                         ),
                       ),
@@ -1190,9 +1191,9 @@ class _DebtDetailScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Linked to Wallet', style: AppTypography.labelMedium.copyWith(fontWeight: FontWeight.w600)),
+                              Text(tr('Linked to Wallet'), style: AppTypography.labelMedium.copyWith(fontWeight: FontWeight.w600)),
                               Text(
-                                'Initial debt and repayments synchronize with your wallet transactions',
+                                tr('Initial debt and repayments synchronize with your wallet transactions'),
                                 style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                               ),
                             ],
@@ -1229,7 +1230,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                 Row(
                   children: [
                     Text(
-                      'Payment History',
+                      tr('Payment History'),
                       style: AppTypography.headingSmall.copyWith(
                         color: theme.colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
@@ -1240,7 +1241,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                       TextButton.icon(
                         onPressed: () => _showAddPaymentSheet(context, ref, debt),
                         icon: const Icon(Icons.add_rounded, size: 16),
-                        label: const Text('Add Payment'),
+                        label: Text(tr('Add Payment')),
                       ),
                   ],
                 ),
@@ -1257,7 +1258,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                               Icon(Icons.receipt_long_outlined, size: 36, color: theme.colorScheme.outline),
                               const SizedBox(height: 8),
                               Text(
-                                'No payment records yet',
+                                tr('No payment records yet'),
                                 style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                               ),
                             ],
@@ -1346,7 +1347,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                   backgroundColor: AppColors.success,
                   icon: const Icon(Icons.payments_outlined, color: Colors.white),
                   label: Text(
-                    'Record Payment',
+                    tr('Record Payment'),
                     style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
                   ),
                 )
@@ -1354,11 +1355,11 @@ class _DebtDetailScreen extends ConsumerWidget {
         );
       },
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('Details')),
+        appBar: AppBar(title: Text(tr('Details'))),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (e, _) => Scaffold(
-        appBar: AppBar(title: const Text('Details')),
+        appBar: AppBar(title: Text(tr('Details'))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -1367,7 +1368,7 @@ class _DebtDetailScreen extends ConsumerWidget {
               children: [
                 Icon(Icons.error_outline_rounded, size: 48, color: Theme.of(context).colorScheme.error),
                 const SizedBox(height: 12),
-                const Text('Could not load debt details'),
+                Text(tr('Could not load debt details')),
               ],
             ),
           ),
@@ -1401,11 +1402,11 @@ class _DebtDetailScreen extends ConsumerWidget {
       await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Delete payment?'),
-          content: Text('${formatMoney(payment.amount)} will be owed again.'),
+          title: Text(tr('Delete payment?')),
+          content: Text(tr('{0} will be owed again.', [formatMoney(payment.amount)])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Delete'))),
           ],
         ),
       ) ??
@@ -1438,9 +1439,9 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
 
   Future<void> _save() async {
     final amount = parseAmount(_amount.text);
-    if (amount == null || amount <= 0) return showNotice(context, 'Enter an amount');
+    if (amount == null || amount <= 0) return showNotice(context, tr('Enter an amount'));
     if (amount > _remaining + 0.005) {
-      return showNotice(context, 'Only ${formatMoney(_remaining)} is left to pay');
+      return showNotice(context, tr('Only {0} is left to pay', [formatMoney(_remaining)]));
     }
     await ref.read(databaseProvider).addDebtPayment(DebtPaymentsCompanion.insert(
           debtId: widget.debt.id,
@@ -1454,20 +1455,20 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
 
   @override
   Widget build(BuildContext context) => FormSheet(
-        title: 'Record payment',
-        subtitle: '${formatMoney(_remaining)} left',
+        title: tr('Record payment'),
+        subtitle: tr('{0} left', [formatMoney(_remaining)]),
         children: [
           AmountField(controller: _amount, autofocus: true),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             children: [
-              ActionChip(label: const Text('All of it'), onPressed: () => _amount.text = editableAmount(_remaining)),
-              ActionChip(label: const Text('Half'), onPressed: () => _amount.text = editableAmount(_remaining / 2)),
+              ActionChip(label: Text(tr('All of it')), onPressed: () => _amount.text = editableAmount(_remaining)),
+              ActionChip(label: Text(tr('Half')), onPressed: () => _amount.text = editableAmount(_remaining / 2)),
             ],
           ),
           if (widget.debt.linkedToWallet) ...[
-            const SheetLabel('Wallet'),
+            SheetLabel(tr('Wallet')),
             WalletPicker(selected: _walletId, allowNone: false, onChanged: (id) => setState(() => _walletId = id)),
           ],
           ListTile(
@@ -1484,14 +1485,14 @@ class _PaymentSheetState extends ConsumerState<_PaymentSheet> {
               if (day != null) setState(() => _date = day);
             },
           ),
-          TextField(controller: _note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+          TextField(controller: _note, decoration: InputDecoration(labelText: tr('Note (optional)'))),
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.success),
               onPressed: _save,
-              child: const Text('Save payment'),
+              child: Text(tr('Save payment')),
             ),
           ),
         ],
@@ -1646,12 +1647,12 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
     final amount = parseAmount(_amountCtrl.text);
-    if (name.isEmpty) return showNotice(context, 'Enter a name');
-    if (amount == null || amount <= 0) return showNotice(context, 'Enter an amount');
-    if (_linkToWallet && _walletId == null) return showNotice(context, 'Choose a wallet');
+    if (name.isEmpty) return showNotice(context, tr('Enter a name'));
+    if (amount == null || amount <= 0) return showNotice(context, tr('Enter an amount'));
+    if (_linkToWallet && _walletId == null) return showNotice(context, tr('Choose a wallet'));
     final paid = widget.debt?.paidAmount ?? 0;
     if (amount < paid - 0.005) {
-      return showNotice(context, '${formatMoney(paid)} is already paid back, so the amount cannot be lower');
+      return showNotice(context, tr('{0} is already paid back, so the amount cannot be lower', [formatMoney(paid)]));
     }
 
     String? textOf(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
@@ -1686,7 +1687,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
     if (!context.mounted) return;
 
     if (contacts.isEmpty) {
-      showNotice(context, 'No saved contacts yet. Add them in Birthdays.');
+      showNotice(context, tr('No saved contacts yet. Add them in Birthdays.'));
       return;
     }
 
@@ -1700,7 +1701,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-              child: Text('Select Contact', style: AppTypography.headingSmall),
+              child: Text(tr('Select Contact'), style: AppTypography.headingSmall),
             ),
             const Divider(height: 1),
             Expanded(
@@ -1757,7 +1758,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
               ),
               const SizedBox(height: 18),
               Text(
-                isEditing ? 'Edit Debt Record' : 'New Debt Record',
+                isEditing ? tr('Edit Debt Record') : tr('New Debt Record'),
                 style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
@@ -1788,14 +1789,14 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Lent',
+                                  tr('Lent'),
                                   style: AppTypography.labelMedium.copyWith(
                                     color: isGiven ? AppColors.error : theme.colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
-                                  'You will receive',
+                                  tr('You will receive'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: isGiven ? AppColors.error : theme.colorScheme.onSurfaceVariant,
@@ -1832,14 +1833,14 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Borrowed',
+                                  tr('Borrowed'),
                                   style: AppTypography.labelMedium.copyWith(
                                     color: !isGiven ? AppColors.warning : theme.colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 Text(
-                                  'You need to pay',
+                                  tr('You need to pay'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: !isGiven ? AppColors.warning : theme.colorScheme.onSurfaceVariant,
@@ -1861,12 +1862,12 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                 controller: _nameCtrl,
                 autofocus: !isEditing,
                 decoration: InputDecoration(
-                  labelText: 'Person Name',
-                  hintText: 'e.g. John Doe',
+                  labelText: tr('Person Name'),
+                  hintText: tr('e.g. John Doe'),
                   prefixIcon: const Icon(Icons.person_outline_rounded),
                   suffixIcon: IconButton(
                     icon: const Icon(Icons.contacts_rounded),
-                    tooltip: 'Pick from Contacts',
+                    tooltip: tr('Pick from Contacts'),
                     onPressed: () => _pickContact(context),
                   ),
                 ),
@@ -1880,7 +1881,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,০-৯]'))],
                 style: AppTypography.headingLarge.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
-                  labelText: 'Amount',
+                  labelText: tr('Amount'),
                   hintText: '0',
                   prefixText: '$currencySymbol ',
                   prefixStyle: AppTypography.headingLarge.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -1913,7 +1914,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Link to Wallet',
+                            tr('Link to Wallet'),
                             style: AppTypography.labelLarge.copyWith(
                               color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.w600,
@@ -1921,8 +1922,8 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                           ),
                           Text(
                             isGiven
-                                ? 'Amount will be deducted from your wallet balance'
-                                : 'Amount will be credited to your wallet balance',
+                                ? tr('Amount will be deducted from your wallet balance')
+                                : tr('Amount will be credited to your wallet balance'),
                             style: AppTypography.labelSmall.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -1969,14 +1970,14 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                       Text(
                         _dueDate != null
                             ? DateFormat('EEE, d MMM yyyy').format(_dueDate!)
-                            : 'Set Due Date (Optional)',
+                            : tr('Set Due Date (Optional)'),
                         style: AppTypography.bodyMedium.copyWith(
                           color: _dueDate != null ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const Spacer(),
                       if (_dueDate != null)
-                        Semantics(button: true, label: 'Clear due date', child: GestureDetector(
+                        Semantics(button: true, label: tr('Clear due date'), child: GestureDetector(
                           onTap: () => setState(() => _dueDate = null),
                           child: Icon(Icons.close_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
                         )),
@@ -1990,8 +1991,8 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
               TextField(
                 controller: _phoneCtrl,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone Number (Optional)',
+                decoration: InputDecoration(
+                  labelText: tr('Phone Number (Optional)'),
                   hintText: 'e.g. 01712345678',
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
@@ -2001,9 +2002,9 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
               // Note
               TextField(
                 controller: _noteCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Note (Optional)',
-                  hintText: 'Additional details...',
+                decoration: InputDecoration(
+                  labelText: tr('Note (Optional)'),
+                  hintText: tr('Additional details...'),
                   prefixIcon: Icon(Icons.notes_rounded),
                 ),
                 maxLines: 2,
@@ -2020,7 +2021,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                     backgroundColor: isGiven ? AppColors.error : AppColors.warning,
                   ),
                   child: Text(
-                    isEditing ? 'Save Changes' : (isGiven ? 'Save Lent Debt' : 'Save Borrowed Debt'),
+                    isEditing ? tr('Save Changes') : (isGiven ? tr('Save Lent Debt') : tr('Save Borrowed Debt')),
                     style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                   ),
                 ),

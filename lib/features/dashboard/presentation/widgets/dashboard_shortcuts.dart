@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/l10n/tr.dart';
 
 class DashboardShortcuts extends StatelessWidget {
   const DashboardShortcuts({super.key});
@@ -13,7 +14,7 @@ class DashboardShortcuts extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Explore App', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
+        Text(tr('Explore App'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
         const SizedBox(height: AppDimensions.md),
         GridView.count(
           shrinkWrap: true,
@@ -25,37 +26,37 @@ class DashboardShortcuts extends StatelessWidget {
           children: [
             _ShortcutItem(
               icon: Icons.calendar_month_outlined,
-              label: 'Calendar',
+              label: tr('Calendar'),
               color: AppColors.primary,
               onTap: () => Navigator.of(context).pushNamed('/calendar'),
             ),
             _ShortcutItem(
               icon: Icons.track_changes_outlined,
-              label: 'Habits',
+              label: tr('Habits'),
               color: AppColors.purple,
               onTap: () => Navigator.of(context).pushNamed('/habits'),
             ),
             _ShortcutItem(
               icon: Icons.self_improvement_outlined,
-              label: 'Pomodoro',
+              label: tr('Pomodoro'),
               color: AppColors.error,
               onTap: () => Navigator.of(context).pushNamed('/pomodoro'),
             ),
             _ShortcutItem(
               icon: Icons.manage_accounts_outlined,
-              label: 'Profile',
+              label: tr('Profile'),
               color: AppColors.info,
               onTap: () => Navigator.of(context).pushNamed('/settings'),
             ),
             _ShortcutItem(
               icon: Icons.cake_outlined,
-              label: 'Birthdays',
+              label: tr('Birthdays'),
               color: AppColors.pink,
               onTap: () => Navigator.of(context).pushNamed('/birthdays'),
             ),
             _ShortcutItem(
               icon: Icons.contact_phone_outlined,
-              label: 'Contacts',
+              label: tr('Contacts'),
               color: AppColors.teal,
               onTap: () => Navigator.of(context).pushNamed('/contacts'),
             ),

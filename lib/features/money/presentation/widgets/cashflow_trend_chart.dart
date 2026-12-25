@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../data/money_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class CashflowTrendChart extends ConsumerWidget {
   const CashflowTrendChart({super.key});
@@ -31,7 +32,7 @@ class CashflowTrendChart extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        '6-Month Cashflow',
+                        tr('6-Month Cashflow'),
                         style: AppTypography.headingSmall.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
@@ -50,7 +51,7 @@ class CashflowTrendChart extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'Burn: ${formatMoney(burnRate)}/day',
+                        tr('Burn: {0}/day', [formatMoney(burnRate)]),
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.warning),
                       ),
                     ),
@@ -63,9 +64,9 @@ class CashflowTrendChart extends ConsumerWidget {
           // Legend
           Row(
             children: [
-              _LegendItem(color: AppColors.success, label: 'Income'),
+              _LegendItem(color: AppColors.success, label: tr('Income')),
               const SizedBox(width: 14),
-              _LegendItem(color: AppColors.error, label: 'Expense'),
+              _LegendItem(color: AppColors.error, label: tr('Expense')),
             ],
           ),
 
@@ -75,7 +76,7 @@ class CashflowTrendChart extends ConsumerWidget {
           cashflowAsync.when(
             data: (data) {
               if (data.isEmpty) {
-                return const SizedBox(height: 150, child: Center(child: Text('No historical data')));
+                return SizedBox(height: 150, child: Center(child: Text(tr('No historical data'))));
               }
 
               double maxY = 0;
@@ -96,7 +97,7 @@ class CashflowTrendChart extends ConsumerWidget {
                       touchTooltipData: BarTouchTooltipData(
                         getTooltipItem: (group, groupIndex, rod, rodIndex) {
                           final isIncome = rodIndex == 0;
-                          final label = isIncome ? 'Income' : 'Expense';
+                          final label = isIncome ? tr('Income') : tr('Expense');
                           return BarTooltipItem(
                             '$label\n${formatMoney(rod.toY)}',
                             const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
@@ -166,7 +167,7 @@ class CashflowTrendChart extends ConsumerWidget {
               );
             },
             loading: () => const SizedBox(height: 150, child: Center(child: CircularProgressIndicator())),
-            error: (e, _) => SizedBox(height: 100, child: Center(child: Text('Could not load cashflow: $e'))),
+            error: (e, _) => SizedBox(height: 100, child: Center(child: Text(tr('Could not load cashflow: {0}', [e])))),
           ),
         ],
       ),

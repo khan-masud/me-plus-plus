@@ -24,6 +24,7 @@ import 'amount_field.dart';
 import 'category_picker.dart';
 import 'manage_wallets_sheet.dart';
 import 'wallet_picker.dart';
+import '../../../../core/l10n/tr.dart';
 
 const _lastWalletKey = 'last_wallet_id';
 
@@ -84,7 +85,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   Future<void> _save() async {
     if (_saving) return;
     final amount = parseAmount(_amount.text);
-    if (amount == null || amount <= 0) return showNotice(context, 'Enter an amount');
+    if (amount == null || amount <= 0) return showNotice(context, tr('Enter an amount'));
     setState(() => _saving = true);
     final title = _title.text.trim().isEmpty ? _category : _title.text.trim();
     final note = _note.text.trim();
@@ -113,7 +114,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showNotice(context, 'Could not save: $e');
+      showNotice(context, tr('Could not save: {0}', [e]));
     }
   }
 
@@ -126,7 +127,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       type: 'transaction',
       id: tx.id,
       title: tx.title,
-      message: 'Transaction deleted',
+      message: tr('Transaction deleted'),
       delete: (db) => db.deleteTransaction(tx.id),
     );
     navigator.pop();
@@ -141,12 +142,12 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take a photo'),
+              title: Text(tr('Take a photo')),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from gallery'),
+              title: Text(tr('Choose from gallery')),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
           ],
@@ -166,7 +167,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
       await file.writeAsBytes(await photo.readAsBytes());
       if (mounted) setState(() => _receipt = relative);
     } catch (_) {
-      if (mounted) showNotice(context, 'Could not add the photo');
+      if (mounted) showNotice(context, tr('Could not add the photo'));
     }
   }
 
@@ -174,12 +175,12 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
   Widget build(BuildContext context) {
     final accent = _type == 'income' ? AppColors.success : AppColors.error;
     return FormSheet(
-      title: _old == null ? 'New transaction' : 'Edit transaction',
+      title: _old == null ? tr('New transaction') : tr('Edit transaction'),
       actions: [
         if (_old != null)
           IconButton(
             icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-            tooltip: 'Delete',
+            tooltip: tr('Delete'),
             onPressed: _delete,
           ),
       ],
@@ -189,9 +190,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           child: SegmentedButton<String>(
             showSelectedIcon: false,
             style: SegmentedButton.styleFrom(selectedBackgroundColor: accent, selectedForegroundColor: Colors.white),
-            segments: const [
-              ButtonSegment(value: 'expense', label: Text('Expense'), icon: Icon(Icons.arrow_upward_rounded)),
-              ButtonSegment(value: 'income', label: Text('Income'), icon: Icon(Icons.arrow_downward_rounded)),
+            segments: [
+              ButtonSegment(value: 'expense', label: Text(tr('Expense')), icon: Icon(Icons.arrow_upward_rounded)),
+              ButtonSegment(value: 'income', label: Text(tr('Income')), icon: Icon(Icons.arrow_downward_rounded)),
             ],
             selected: {_type},
             onSelectionChanged: (s) => setState(() {
@@ -209,21 +210,21 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           controller: _title,
           maxLength: 200,
           textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(labelText: 'Title', hintText: _category, counterText: ''),
+          decoration: InputDecoration(labelText: tr('Title'), hintText: tr(_category), counterText: ''),
         ),
-        const SheetLabel('Category'),
+        SheetLabel(tr('Category')),
         CategoryPicker(type: _type, selected: _category, onChanged: (c) => setState(() => _category = c)),
         SheetLabel(
-          'Wallet',
+          tr('Wallet'),
           trailing: TextButton.icon(
             icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Add wallet'),
+            label: Text(tr('Add wallet')),
             onPressed: () => showFormSheet<void>(context, const AddEditWalletSheet()),
           ),
         ),
         WalletPicker(selected: _walletId, onChanged: (id) => setState(() => _walletId = id)),
         if (_walletId == null)
-          Text('No wallet chosen: no balance will change.', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.error)),
+          Text(tr('No wallet chosen: no balance will change.'), style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.error)),
         const SizedBox(height: 8),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -245,8 +246,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           secondary: const Icon(Icons.repeat_rounded),
-          title: const Text('Recurring'),
-          subtitle: const Text('Added by itself from now on'),
+          title: Text(tr('Recurring')),
+          subtitle: Text(tr('Added by itself from now on')),
           value: _recurring,
           onChanged: (v) => setState(() => _recurring = v),
         ),
@@ -254,11 +255,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           Wrap(
             spacing: 8,
             children: [
-              for (final (value, label) in const [
-                ('daily', 'Daily'),
-                ('weekly', 'Weekly'),
-                ('monthly', 'Monthly'),
-                ('yearly', 'Yearly'),
+              for (final (value, label) in [
+                ('daily', tr('Daily')),
+                ('weekly', tr('Weekly')),
+                ('monthly', tr('Monthly')),
+                ('yearly', tr('Yearly')),
               ])
                 ChoiceChip(
                   label: Text(label),
@@ -273,14 +274,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           minLines: 1,
           maxLines: 4,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Note (optional)'),
+          decoration: InputDecoration(labelText: tr('Note (optional)')),
         ),
         const SizedBox(height: 12),
         if (!kIsWeb)
           _receipt == null
               ? OutlinedButton.icon(
                   icon: const Icon(Icons.receipt_long_outlined),
-                  label: const Text('Add receipt photo'),
+                  label: Text(tr('Add receipt photo')),
                   onPressed: _addReceipt,
                 )
               : _ReceiptPreview(path: _receipt!, onRemove: () => setState(() => _receipt = null)),
@@ -291,7 +292,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet> {
           child: FilledButton(
             style: FilledButton.styleFrom(backgroundColor: accent),
             onPressed: _saving ? null : _save,
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ),
       ],
@@ -324,15 +325,15 @@ class _ReceiptPreview extends StatelessWidget {
                 errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
               ),
             ),
-            title: const Text('Receipt'),
-            subtitle: const Text('Tap to view'),
+            title: Text(tr('Receipt')),
+            subtitle: Text(tr('Tap to view')),
             onTap: () => showDialog<void>(
               context: context,
               builder: (_) => Dialog(child: InteractiveViewer(child: Image.file(file))),
             ),
             trailing: IconButton(
               icon: const Icon(Icons.close_rounded),
-              tooltip: 'Remove receipt',
+              tooltip: tr('Remove receipt'),
               onPressed: onRemove,
             ),
           );

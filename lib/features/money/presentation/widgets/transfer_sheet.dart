@@ -11,6 +11,7 @@ import '../../../../core/widgets/notice.dart';
 import '../../data/money_provider.dart';
 import 'amount_field.dart';
 import 'wallet_picker.dart';
+import '../../../../core/l10n/tr.dart';
 
 /// Moves money between two wallets, and lists earlier transfers.
 class TransferSheet extends ConsumerStatefulWidget {
@@ -35,8 +36,8 @@ class _TransferSheetState extends ConsumerState<TransferSheet> {
 
   Future<void> _save() async {
     final amount = parseAmount(_amount.text);
-    if (amount == null || amount <= 0) return showNotice(context, 'Enter an amount');
-    if (_from == null || _to == null) return showNotice(context, 'Choose both wallets');
+    if (amount == null || amount <= 0) return showNotice(context, tr('Enter an amount'));
+    if (_from == null || _to == null) return showNotice(context, tr('Choose both wallets'));
     final now = DateTime.now();
     await ref.read(databaseProvider).addWalletTransfer(WalletTransfersCompanion.insert(
           fromWalletId: Value(_from),
@@ -47,20 +48,20 @@ class _TransferSheetState extends ConsumerState<TransferSheet> {
           createdAt: now,
         ));
     if (!mounted) return;
-    showNotice(context, 'Transferred ${formatMoney(amount)}', error: false);
+    showNotice(context, tr('Transferred {0}', [formatMoney(amount)]), error: false);
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final wallets = {for (final w in ref.watch(walletsProvider).valueOrNull ?? const <Wallet>[]) w.id: w.name};
+    final wallets = {for (final w in ref.watch(walletsProvider).valueOrNull ?? const <Wallet>[]) w.id: tr(w.name)};
     final transfers = ref.watch(walletTransfersProvider).valueOrNull ?? const [];
     return FormSheet(
-      title: 'Transfer',
-      subtitle: 'Not counted as income or expense',
+      title: tr('Transfer'),
+      subtitle: tr('Not counted as income or expense'),
       children: [
         AmountField(controller: _amount, autofocus: true),
-        const SheetLabel('From'),
+        SheetLabel(tr('From')),
         WalletPicker(
           selected: _from,
           onChanged: (id) => setState(() {
@@ -68,18 +69,18 @@ class _TransferSheetState extends ConsumerState<TransferSheet> {
             if (_to == id) _to = null;
           }),
         ),
-        const SheetLabel('To'),
+        SheetLabel(tr('To')),
         WalletPicker(selected: _to, exclude: _from, onChanged: (id) => setState(() => _to = id)),
         const SizedBox(height: 16),
-        TextField(controller: _note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+        TextField(controller: _note, decoration: InputDecoration(labelText: tr('Note (optional)'))),
         const SizedBox(height: 16),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: _save, child: const Text('Transfer'))),
-        if (transfers.isNotEmpty) const SheetLabel('Recent transfers'),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: _save, child: Text(tr('Transfer')))),
+        if (transfers.isNotEmpty) SheetLabel(tr('Recent transfers')),
         for (final t in transfers.take(20))
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.swap_horiz_rounded),
-            title: Text('${wallets[t.fromWalletId] ?? 'Deleted wallet'} → ${wallets[t.toWalletId] ?? 'Deleted wallet'}'),
+            title: Text('${wallets[t.fromWalletId] ?? tr('Deleted wallet')} → ${wallets[t.toWalletId] ?? tr('Deleted wallet')}'),
             subtitle: Text([DateFormat('d MMM yyyy').format(t.date), if (t.note != null) t.note!].join(' · ')),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -87,7 +88,7 @@ class _TransferSheetState extends ConsumerState<TransferSheet> {
                 Text(formatMoney(t.amount)),
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                  tooltip: 'Delete transfer',
+                  tooltip: tr('Delete transfer'),
                   onPressed: () => _delete(t),
                 ),
               ],
@@ -101,11 +102,11 @@ class _TransferSheetState extends ConsumerState<TransferSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete transfer?'),
-        content: Text('${formatMoney(transfer.amount)} goes back to the first wallet.'),
+        title: Text(tr('Delete transfer?')),
+        content: Text(tr('{0} goes back to the first wallet.', [formatMoney(transfer.amount)])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Delete'))),
         ],
       ),
     );

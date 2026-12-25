@@ -7,6 +7,7 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/widgets/notice.dart';
 import '../../data/money_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class CategoryBudgetSheet extends ConsumerWidget {
   const CategoryBudgetSheet({super.key});
@@ -43,7 +44,7 @@ class CategoryBudgetSheet extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Category Budgets',
+                        tr('Category Budgets'),
                         style: AppTypography.headingMedium.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
@@ -59,7 +60,7 @@ class CategoryBudgetSheet extends ConsumerWidget {
                     ],
                   ),
                   IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context),
                     visualDensity: VisualDensity.compact,
@@ -88,12 +89,12 @@ tooltip: 'Close',
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'No Category Budgets Set',
+                              tr('No Category Budgets Set'),
                               style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Set monthly spending limits for Food, Transport, Bills, etc.',
+                              tr('Set monthly spending limits for Food, Transport, Bills, etc.'),
                               style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],
@@ -143,7 +144,7 @@ tooltip: 'Close',
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    item.category,
+                                    tr(item.category),
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.bold,
@@ -161,7 +162,7 @@ tooltip: 'Close',
                                 ),
                                 const SizedBox(width: 4),
                                 IconButton(
-tooltip: 'Edit',
+tooltip: tr('Edit'),
                                   icon: const Icon(Icons.edit_outlined, size: 16),
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () => _showEditCategoryBudgetDialog(
@@ -186,7 +187,7 @@ tooltip: 'Edit',
                                   const Icon(Icons.warning_amber_rounded, size: 13, color: AppColors.error),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Over budget by ${formatMoney((item.spentAmount - item.budgetAmount))}',
+                                    tr('Over budget by {0}', [formatMoney((item.spentAmount - item.budgetAmount))]),
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
@@ -203,7 +204,7 @@ tooltip: 'Edit',
                   );
                 },
                 loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
-                error: (e, _) => Center(child: Text('Error loading budgets: $e')),
+                error: (e, _) => Center(child: Text(tr('Error loading budgets: {0}', [e]))),
               ),
 
               const SizedBox(height: 14),
@@ -215,7 +216,7 @@ tooltip: 'Edit',
                 child: OutlinedButton.icon(
                   onPressed: () => _showAddCategoryBudgetDialog(context, ref, monthStr),
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add Category Budget Limit', style: TextStyle(fontSize: 13)),
+                  label: Text(tr('Add Category Budget Limit'), style: TextStyle(fontSize: 13)),
                   style: OutlinedButton.styleFrom(
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -241,7 +242,7 @@ tooltip: 'Edit',
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: const Text('Set Category Budget'),
+          title: Text(tr('Set Category Budget')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -256,7 +257,7 @@ tooltip: 'Edit',
                       children: [
                         Icon(icon, size: 16),
                         const SizedBox(width: 8),
-                        Text(c),
+                        Text(tr(c)),
                       ],
                     ),
                   );
@@ -264,7 +265,7 @@ tooltip: 'Edit',
                 onChanged: (v) {
                   if (v != null) setState(() => selectedCat = v);
                 },
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: tr('Category')),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -272,22 +273,22 @@ tooltip: 'Edit',
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: 'Monthly Limit',
+                  labelText: tr('Monthly Limit'),
                   prefixText: '$currencySymbol ',
                 ),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
             FilledButton(
               onPressed: () {
                 final amount = parseAmount(amountCtrl.text);
-                if (amount == null || amount <= 0) return showNotice(ctx, 'Enter an amount');
+                if (amount == null || amount <= 0) return showNotice(ctx, tr('Enter an amount'));
                 ref.read(databaseProvider).setCategoryBudget(monthStr, selectedCat, amount);
                 Navigator.pop(ctx);
               },
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ],
         ),
@@ -307,7 +308,7 @@ tooltip: 'Edit',
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Edit $category Budget'),
+        title: Text(tr('Edit {0} Budget', [tr(category)])),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -316,7 +317,7 @@ tooltip: 'Edit',
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               autofocus: true,
               decoration: InputDecoration(
-                labelText: 'Monthly Limit',
+                labelText: tr('Monthly Limit'),
                 prefixText: '$currencySymbol ',
               ),
             ),
@@ -325,7 +326,7 @@ tooltip: 'Edit',
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.error),
-                label: const Text('Remove limit', style: TextStyle(color: AppColors.error)),
+                label: Text(tr('Remove limit'), style: TextStyle(color: AppColors.error)),
                 onPressed: () {
                   ref.read(databaseProvider).deleteCategoryBudget(monthStr, category);
                   Navigator.pop(ctx);
@@ -335,15 +336,15 @@ tooltip: 'Edit',
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             onPressed: () {
               final amount = parseAmount(amountCtrl.text);
-              if (amount == null || amount <= 0) return showNotice(ctx, 'Enter an amount');
+              if (amount == null || amount <= 0) return showNotice(ctx, tr('Enter an amount'));
               ref.read(databaseProvider).setCategoryBudget(monthStr, category, amount);
               Navigator.pop(ctx);
             },
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),

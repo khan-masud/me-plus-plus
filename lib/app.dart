@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/main_shell.dart';
@@ -18,6 +19,8 @@ import 'features/money/presentation/screens/debts_screen.dart';
 import 'features/birthday/presentation/screens/birthday_calendar_screen.dart';
 import 'features/contacts/presentation/screens/contact_list_screen.dart';
 import 'features/diary/presentation/screens/diary_screen.dart';
+import 'core/l10n/tr.dart';
+import 'providers/language_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/auth_provider.dart';
 
@@ -156,6 +159,9 @@ class _TODAppState extends ConsumerState<TODApp> with WidgetsBindingObserver {
       navigatorKey: globalNavigatorKey,
       title: 'Me++',
       debugShowCheckedModeBanner: false,
+      locale: Locale(ref.watch(languageProvider).code),
+      supportedLocales: [for (final l in AppLanguage.values) Locale(l.code)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,

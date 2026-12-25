@@ -14,6 +14,7 @@ import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/link_metadata_service.dart';
 import '../../data/links_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class LinksScreen extends ConsumerStatefulWidget {
   const LinksScreen({super.key});
@@ -53,7 +54,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                 autofocus: true,
                 style: AppTypography.bodyMedium,
                 decoration: InputDecoration(
-                  hintText: 'Search links, tags, domains...',
+                  hintText: tr('Search links, tags, domains...'),
                   hintStyle: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   border: InputBorder.none,
                   filled: false,
@@ -62,7 +63,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
               )
             : Row(
                 children: [
-                  const Text('Links'),
+                  Text(tr('Links')),
                   if (totalCount > 0) ...[
                     const SizedBox(width: 8),
                     Container(
@@ -83,7 +84,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
           // Search toggle
           IconButton(
             icon: Icon(_isSearching ? Icons.close_rounded : Icons.search_rounded),
-            tooltip: _isSearching ? 'Close Search' : 'Search Links',
+            tooltip: _isSearching ? tr('Close Search') : tr('Search Links'),
             onPressed: () {
               setState(() {
                 _isSearching = !_isSearching;
@@ -103,37 +104,37 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                       ? Icons.view_list_rounded
                       : Icons.grid_view_rounded,
             ),
-            tooltip: 'View Layout',
+            tooltip: tr('View Layout'),
             initialValue: viewMode,
             onSelected: (mode) => ref.read(linkViewModeProvider.notifier).state = mode,
             itemBuilder: (ctx) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: LinkViewMode.rich,
                 child: Row(
                   children: [
                     Icon(Icons.view_agenda_outlined, size: 18),
                     SizedBox(width: 10),
-                    Text('Visual Cards'),
+                    Text(tr('Visual Cards')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: LinkViewMode.compact,
                 child: Row(
                   children: [
                     Icon(Icons.view_list_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('Compact List'),
+                    Text(tr('Compact List')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: LinkViewMode.grid,
                 child: Row(
                   children: [
                     Icon(Icons.grid_view_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('Grid'),
+                    Text(tr('Grid')),
                   ],
                 ),
               ),
@@ -142,47 +143,47 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
           // Sort Options
           PopupMenuButton<LinkSortOption>(
             icon: const Icon(Icons.sort_rounded),
-            tooltip: 'Sort Links',
+            tooltip: tr('Sort Links'),
             initialValue: sortOption,
             onSelected: (sort) => ref.read(linkSortProvider.notifier).state = sort,
             itemBuilder: (ctx) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: LinkSortOption.newest,
                 child: Row(
                   children: [
                     Icon(Icons.arrow_downward_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('Newest First'),
+                    Text(tr('Newest First')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: LinkSortOption.oldest,
                 child: Row(
                   children: [
                     Icon(Icons.arrow_upward_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('Oldest First'),
+                    Text(tr('Oldest First')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: LinkSortOption.titleAZ,
                 child: Row(
                   children: [
                     Icon(Icons.sort_by_alpha_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('Title (A-Z)'),
+                    Text(tr('Title (A-Z)')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: LinkSortOption.domain,
                 child: Row(
                   children: [
                     Icon(Icons.language_rounded, size: 18),
                     SizedBox(width: 10),
-                    Text('Domain'),
+                    Text(tr('Domain')),
                   ],
                 ),
               ),
@@ -190,7 +191,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.create_new_folder_outlined),
-            tooltip: 'New Folder',
+            tooltip: tr('New Folder'),
             onPressed: () => _showAddFolderSheet(context, ref),
           ),
         ],
@@ -207,27 +208,27 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                 physics: const BouncingScrollPhysics(),
                 children: [
                   _StatusTabPill(
-                    label: 'All',
+                    label: tr('All'),
                     icon: Icons.all_inbox_rounded,
                     isActive: filterTab == LinkFilterTab.all,
                     onTap: () => ref.read(linkFilterTabProvider.notifier).state = LinkFilterTab.all,
                   ),
                   _StatusTabPill(
-                    label: 'Favorites',
+                    label: tr('Favorites'),
                     icon: Icons.star_rounded,
                     activeColor: AppColors.warning,
                     isActive: filterTab == LinkFilterTab.favorites,
                     onTap: () => ref.read(linkFilterTabProvider.notifier).state = LinkFilterTab.favorites,
                   ),
                   _StatusTabPill(
-                    label: 'Unread (Reading List)',
+                    label: tr('Unread (Reading List)'),
                     icon: Icons.auto_stories_rounded,
                     activeColor: AppColors.primary,
                     isActive: filterTab == LinkFilterTab.unread,
                     onTap: () => ref.read(linkFilterTabProvider.notifier).state = LinkFilterTab.unread,
                   ),
                   _StatusTabPill(
-                    label: 'Archived / Read',
+                    label: tr('Archived / Read'),
                     icon: Icons.check_circle_outline_rounded,
                     activeColor: AppColors.success,
                     isActive: filterTab == LinkFilterTab.read,
@@ -250,7 +251,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                   physics: const BouncingScrollPhysics(),
                   children: [
                     _FolderPill(
-                      label: 'All Folders',
+                      label: tr('All Folders'),
                       emoji: '📁',
                       isActive: activeFolder == null,
                       onTap: () => ref.read(linkFolderFilterProvider.notifier).state = null,
@@ -276,10 +277,10 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Row(
                 children: [
-                  Text('${activeFolder.emoji} ${activeFolder.name}', style: AppTypography.headingSmall),
+                  Text('${activeFolder.emoji} ${tr(activeFolder.name)}', style: AppTypography.headingSmall),
                   const Spacer(),
                   IconButton(
-                    tooltip: 'Copy all links in folder',
+                    tooltip: tr('Copy all links in folder'),
                     icon: Icon(Icons.copy_all_outlined, size: 20, color: theme.colorScheme.onSurfaceVariant),
                     onPressed: () {
                       final links = linksAsync.valueOrNull ?? [];
@@ -289,16 +290,16 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                         sb.writeln('${i + 1}. ${links[i].title} - ${links[i].url}');
                       }
                       Clipboard.setData(ClipboardData(text: sb.toString()));
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${links.length} links copied!')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('{0} links copied!', [links.length]))));
                     },
                   ),
                   IconButton(
-                    tooltip: 'Edit Folder',
+                    tooltip: tr('Edit Folder'),
                     icon: Icon(Icons.edit_outlined, size: 20, color: theme.colorScheme.onSurfaceVariant),
                     onPressed: () => _showEditFolderSheet(context, ref, activeFolder),
                   ),
                   IconButton(
-                    tooltip: 'Delete Folder',
+                    tooltip: tr('Delete Folder'),
                     icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.error),
                     onPressed: () => _showDeleteFolderDialog(context, ref, activeFolder),
                   )
@@ -391,7 +392,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                     children: [
                       Icon(Icons.error_outline_rounded, size: 48, color: Theme.of(context).colorScheme.error),
                       const SizedBox(height: 12),
-                      const Text('Could not load links'),
+                      Text(tr('Could not load links')),
                     ],
                   ),
                 ),
@@ -404,7 +405,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
         heroTag: 'links_fab',
         onPressed: () => _showAddLinkSheet(context, ref),
         icon: const Icon(Icons.add_link_rounded),
-        label: const Text('Add Link', style: TextStyle(fontWeight: FontWeight.bold)),
+        label: Text(tr('Add Link'), style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     );
   }
@@ -415,7 +416,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
         type: 'link',
         id: link.id,
         title: link.title,
-        message: 'Link deleted',
+        message: tr('Link deleted'),
         delete: (db) => db.deleteLink(link.id),
       );
 
@@ -459,14 +460,14 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              isSearching ? 'No matching links found' : 'No links saved yet',
+              isSearching ? tr('No matching links found') : tr('No links saved yet'),
               style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
               isSearching
-                  ? 'Try searching by a different title, tag, or website domain.'
-                  : 'Save your favorite articles, tools, videos, and websites with 1 tap.',
+                  ? tr('Try searching by a different title, tag, or website domain.')
+                  : tr('Save your favorite articles, tools, videos, and websites with 1 tap.'),
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
@@ -485,13 +486,13 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
         children: [
           ListTile(
             leading: Text(folder.emoji, style: const TextStyle(fontSize: 22)),
-            title: Text(folder.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: const Text('Folder Options'),
+            title: Text(tr(folder.name), style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(tr('Folder Options')),
           ),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
-            title: const Text('Edit Folder'),
+            title: Text(tr('Edit Folder')),
             onTap: () {
               Navigator.pop(ctx);
               _showEditFolderSheet(context, ref, folder);
@@ -499,7 +500,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.delete_outline, color: AppColors.error),
-            title: const Text('Delete Folder & Links', style: TextStyle(color: AppColors.error)),
+            title: Text(tr('Delete Folder & Links'), style: TextStyle(color: AppColors.error)),
             onTap: () {
               Navigator.pop(ctx);
               _showDeleteFolderDialog(context, ref, folder);
@@ -548,7 +549,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(folder == null ? 'Create Folder' : 'Edit Folder', style: AppTypography.headingMedium),
+              Text(folder == null ? tr('Create Folder') : tr('Edit Folder'), style: AppTypography.headingMedium),
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -558,14 +559,14 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                       controller: emojiCtrl,
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 24),
-                      decoration: const InputDecoration(labelText: 'Emoji'),
+                      decoration: InputDecoration(labelText: tr('Emoji')),
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: TextField(
                       controller: nameCtrl,
-                      decoration: const InputDecoration(labelText: 'Folder Name', hintText: 'e.g. Work, Tech, Design'),
+                      decoration: InputDecoration(labelText: tr('Folder Name'), hintText: tr('e.g. Work, Tech, Design')),
                       autofocus: folder == null,
                     ),
                   ),
@@ -596,7 +597,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                     }
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
-                  child: const Text('Save Folder', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: Text(tr('Save Folder'), style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -610,10 +611,10 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Folder?'),
-        content: Text('Delete "${folder.name}" and all links inside this folder?'),
+        title: Text(tr('Delete Folder?')),
+        content: Text(tr('Delete "{0}" and all links inside this folder?', [tr(folder.name)])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () {
@@ -621,7 +622,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
               ref.read(databaseProvider).deleteLinkFolder(folder.id);
               Navigator.pop(ctx);
             },
-            child: const Text('Delete'),
+            child: Text(tr('Delete')),
           ),
         ],
       ),
@@ -926,7 +927,7 @@ class _RichLinkCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              link.isRead ? 'Read' : 'Unread',
+                              link.isRead ? tr('Read') : tr('Unread'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -947,7 +948,7 @@ class _RichLinkCard extends StatelessWidget {
                         size: 22,
                       ),
                       visualDensity: VisualDensity.compact,
-                      tooltip: link.isFavorite ? 'Remove Favorite' : 'Add to Favorites',
+                      tooltip: link.isFavorite ? tr('Remove Favorite') : tr('Add to Favorites'),
                       onPressed: onToggleFavorite,
                     ),
                   ],
@@ -1156,14 +1157,14 @@ class _RichLinkCard extends StatelessWidget {
                       ),
                       onPressed: onTap,
                       icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                      label: const Text('Open', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: Text(tr('Open'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(width: 8),
 
                     // Copy Link Button
                     IconButton.filledTonal(
                       icon: const Icon(Icons.copy_rounded, size: 16),
-                      tooltip: 'Copy Link',
+                      tooltip: tr('Copy Link'),
                       visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         padding: const EdgeInsets.all(8),
@@ -1172,7 +1173,7 @@ class _RichLinkCard extends StatelessWidget {
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: link.url));
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Link copied to clipboard! 📋')),
+                          SnackBar(content: Text(tr('Link copied to clipboard! 📋'))),
                         );
                       },
                     ),
@@ -1185,7 +1186,7 @@ class _RichLinkCard extends StatelessWidget {
                         size: 18,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      tooltip: 'Edit Bookmark',
+                      tooltip: tr('Edit Bookmark'),
                       visualDensity: VisualDensity.compact,
                       onPressed: onEdit,
                     ),
@@ -1197,7 +1198,7 @@ class _RichLinkCard extends StatelessWidget {
                         color: AppColors.error,
                         size: 18,
                       ),
-                      tooltip: 'Delete Bookmark',
+                      tooltip: tr('Delete Bookmark'),
                       visualDensity: VisualDensity.compact,
                       onPressed: onDelete,
                     ),
@@ -1322,8 +1323,8 @@ class _CompactLinkCard extends StatelessWidget {
                                 color: AppColors.success.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text(
-                                'Read',
+                              child: Text(
+                                tr('Read'),
                                 style: TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.bold),
                               ),
                             ),
@@ -1336,7 +1337,7 @@ class _CompactLinkCard extends StatelessWidget {
 
                 // Quick Favorite
                 IconButton(
-tooltip: link.isFavorite ? 'Remove from favorites' : 'Add to favorites',
+tooltip: link.isFavorite ? tr('Remove from favorites') : tr('Add to favorites'),
                   icon: Icon(
                     link.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
                     color: link.isFavorite ? AppColors.warning : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
@@ -1354,7 +1355,7 @@ tooltip: link.isFavorite ? 'Remove from favorites' : 'Add to favorites',
                     if (val == 'edit') onEdit();
                     if (val == 'copy') {
                       Clipboard.setData(ClipboardData(text: link.url));
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Link copied!')));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Link copied!'))));
                     }
                     if (val == 'delete') onDelete();
                   },
@@ -1365,37 +1366,37 @@ tooltip: link.isFavorite ? 'Remove from favorites' : 'Add to favorites',
                         children: [
                           Icon(link.isRead ? Icons.mark_email_unread_outlined : Icons.check_circle_outline_rounded, size: 18),
                           const SizedBox(width: 10),
-                          Text(link.isRead ? 'Mark as Unread' : 'Mark as Read'),
+                          Text(link.isRead ? tr('Mark as Unread') : tr('Mark as Read')),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'copy',
                       child: Row(
                         children: [
                           Icon(Icons.copy_rounded, size: 18),
                           SizedBox(width: 10),
-                          Text('Copy Link'),
+                          Text(tr('Copy Link')),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'edit',
                       child: Row(
                         children: [
                           Icon(Icons.edit_outlined, size: 18),
                           SizedBox(width: 10),
-                          Text('Edit'),
+                          Text(tr('Edit')),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'delete',
                       child: Row(
                         children: [
                           Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 18),
                           SizedBox(width: 10),
-                          Text('Delete', style: TextStyle(color: AppColors.error)),
+                          Text(tr('Delete'), style: TextStyle(color: AppColors.error)),
                         ],
                       ),
                     ),
@@ -1502,7 +1503,7 @@ class _GridLinkCard extends StatelessWidget {
                       Positioned(
                         top: 6,
                         right: 6,
-                        child: Semantics(button: true, label: link.isFavorite ? 'Remove from favorites' : 'Add to favorites', child: GestureDetector(
+                        child: Semantics(button: true, label: link.isFavorite ? tr('Remove from favorites') : tr('Add to favorites'), child: GestureDetector(
                           onTap: onToggleFavorite,
                           child: Container(
                             padding: const EdgeInsets.all(4),
@@ -1682,7 +1683,7 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
     final image = _imageCtrl.text.trim();
 
     if (url.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a URL')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Please enter a URL'))));
       return;
     }
 
@@ -1761,7 +1762,7 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(widget.link == null ? 'Add Link' : 'Edit Link', style: AppTypography.headingMedium),
+                Text(widget.link == null ? tr('Add Link') : tr('Edit Link'), style: AppTypography.headingMedium),
                 if (_isFetching)
                   const SizedBox(
                     width: 18,
@@ -1788,7 +1789,7 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'This URL is already saved as "${_duplicateLink!.title}".',
+                        tr('This URL is already saved as "{0}".', [_duplicateLink!.title]),
                         style: const TextStyle(fontSize: 12, color: AppColors.warning, fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -1800,12 +1801,12 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
             TextField(
               controller: _urlCtrl,
               decoration: InputDecoration(
-                labelText: 'URL *',
+                labelText: tr('URL *'),
                 hintText: 'https://example.com/article',
                 prefixIcon: const Icon(Icons.link_rounded),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.auto_awesome_rounded),
-                  tooltip: 'Fetch Page Info',
+                  tooltip: tr('Fetch Page Info'),
                   onPressed: _fetchMetadata,
                 ),
               ),
@@ -1816,9 +1817,9 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
             // Title
             TextField(
               controller: _titleCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Title',
-                hintText: 'Page or article title',
+              decoration: InputDecoration(
+                labelText: tr('Title'),
+                hintText: tr('Page or article title'),
                 prefixIcon: Icon(Icons.title_rounded),
               ),
             ),
@@ -1828,9 +1829,9 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
             TextField(
               controller: _descCtrl,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Description (Optional)',
-                hintText: 'Short summary or excerpt',
+              decoration: InputDecoration(
+                labelText: tr('Description (Optional)'),
+                hintText: tr('Short summary or excerpt'),
                 prefixIcon: Icon(Icons.description_outlined),
               ),
             ),
@@ -1841,15 +1842,15 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
               data: (folders) {
                 return DropdownButtonFormField<String>(
                   initialValue: _selectedFolder,
-                  decoration: const InputDecoration(
-                    labelText: 'Folder',
+                  decoration: InputDecoration(
+                    labelText: tr('Folder'),
                     prefixIcon: Icon(Icons.folder_outlined),
                   ),
                   items: [
-                    const DropdownMenuItem(value: null, child: Text('No Folder (General)')),
+                    DropdownMenuItem(value: null, child: Text(tr('No Folder (General)'))),
                     ...folders.map((f) => DropdownMenuItem(
                           value: f.name,
-                          child: Text('${f.emoji} ${f.name}'),
+                          child: Text('${f.emoji} ${tr(f.name)}'),
                         )),
                   ],
                   onChanged: (val) {
@@ -1868,9 +1869,9 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
             // Tags
             TextField(
               controller: _tagsCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Tags (comma separated)',
-                hintText: 'e.g. flutter, design, tools',
+              decoration: InputDecoration(
+                labelText: tr('Tags (comma separated)'),
+                hintText: tr('e.g. flutter, design, tools'),
                 prefixIcon: Icon(Icons.tag_rounded),
               ),
             ),
@@ -1880,9 +1881,9 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
             TextField(
               controller: _noteCtrl,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Personal Notes (Optional)',
-                hintText: 'Add thoughts or key takeaways...',
+              decoration: InputDecoration(
+                labelText: tr('Personal Notes (Optional)'),
+                hintText: tr('Add thoughts or key takeaways...'),
                 prefixIcon: Icon(Icons.note_alt_outlined),
               ),
             ),
@@ -1894,7 +1895,7 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
               child: FilledButton.icon(
                 onPressed: _save,
                 icon: const Icon(Icons.check_rounded),
-                label: Text(widget.link == null ? 'Save Bookmark' : 'Update Bookmark',
+                label: Text(widget.link == null ? tr('Save Bookmark') : tr('Update Bookmark'),
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),

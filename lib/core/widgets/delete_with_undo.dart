@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../providers/activity_log_provider.dart';
+import '../l10n/tr.dart';
 
 /// Deletes right away and offers Undo.
 ///
@@ -30,6 +31,6 @@ Future<void> deleteWithUndo(
       content: Text(message),
       duration: const Duration(seconds: 5),
       persist: false,
-      action: SnackBarAction(label: 'UNDO', onPressed: () => db.undoDelete(type, id)),
+      action: SnackBarAction(label: tr('UNDO'), onPressed: () => db.undoDelete(type, id)),
     ));
 }

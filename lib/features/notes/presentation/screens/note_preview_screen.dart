@@ -26,6 +26,7 @@ import '../../data/notes_provider.dart';
 import '../../services/note_pdf_service.dart';
 import 'note_editor_screen.dart';
 import 'note_version_history_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 const _noteColors = [
   Colors.transparent,
@@ -200,7 +201,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     if (currentNote == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Note not found')),
+        body: Center(child: Text(tr('Note not found'))),
       );
     }
 
@@ -212,7 +213,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.history_rounded),
-            tooltip: 'Version history',
+            tooltip: tr('Version history'),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -223,11 +224,11 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.content_copy_rounded),
-            tooltip: 'Copy plain text',
+            tooltip: tr('Copy plain text'),
             onPressed: () => _copyPlainText(context, currentNote),
           ),
           PopupMenuButton<_PreviewMenuAction>(
-            tooltip: 'More options',
+            tooltip: tr('More options'),
             onSelected: (action) {
               switch (action) {
                 case _PreviewMenuAction.exportPdf:
@@ -242,14 +243,14 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
                   break;
               }
             },
-            itemBuilder: (ctx) => const [
+            itemBuilder: (ctx) => [
               PopupMenuItem(
                 value: _PreviewMenuAction.exportPdf,
                 child: Row(
                   children: [
                     Icon(Icons.picture_as_pdf_outlined),
                     SizedBox(width: 10),
-                    Text('Export as PDF'),
+                    Text(tr('Export as PDF')),
                   ],
                 ),
               ),
@@ -259,7 +260,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
                   children: [
                     Icon(Icons.history_rounded),
                     SizedBox(width: 10),
-                    Text('Version History'),
+                    Text(tr('Version History')),
                   ],
                 ),
               ),
@@ -267,12 +268,12 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-            tooltip: 'Delete note',
+            tooltip: tr('Delete note'),
             onPressed: () => _deleteWithUndo(context, ref, currentNote),
           ),
           IconButton(
             icon: Icon(Icons.edit_rounded, color: theme.colorScheme.primary),
-            tooltip: 'Edit note',
+            tooltip: tr('Edit note'),
             onPressed: () => _openEditor(context, currentNote),
           ),
         ],
@@ -336,7 +337,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Table of Contents',
+                              tr('Table of Contents'),
                               style: AppTypography.labelLarge.copyWith(color: textColor),
                             ),
                           ),
@@ -355,7 +356,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'No headings in this note',
+                            tr('No headings in this note'),
                             style: AppTypography.bodySmall.copyWith(color: subtextColor),
                           ),
                         ),
@@ -429,7 +430,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 60),
                   child: Text(
-                    'Empty note',
+                    tr('Empty note'),
                     style: AppTypography.bodyMedium.copyWith(color: subtextColor),
                   ),
                 ),
@@ -441,7 +442,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         heroTag: 'note_edit_fab',
         onPressed: () => _openEditor(context, currentNote),
         icon: const Icon(Icons.edit_rounded),
-        label: const Text('Edit'),
+        label: Text(tr('Edit')),
       ),
     );
   }
@@ -504,7 +505,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
       final toggleStart = RegExp(r'^\s*:::\s*toggle(?:\s+(.*))?\s*$', caseSensitive: false).firstMatch(line);
       if (toggleStart != null) {
         flushMarkdownBuffer();
-        final title = (toggleStart.group(1) ?? 'Toggle').trim();
+        final title = (toggleStart.group(1) ?? tr('Toggle')).trim();
         i++;
 
         final bodyLines = <String>[];
@@ -519,7 +520,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         widgets.add(
           _buildToggleBlock(
             context: context,
-            title: title.isEmpty ? 'Toggle' : title,
+            title: title.isEmpty ? tr('Toggle') : title,
             body: bodyLines.join('\n').trim(),
             theme: theme,
             textColor: textColor,
@@ -595,7 +596,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     required ThemeData theme,
     required Color textColor,
   }) {
-    final display = title.isEmpty ? 'Heading' : title;
+    final display = title.isEmpty ? tr('Heading') : title;
     TextStyle style;
     Color bg;
     Color border;
@@ -744,7 +745,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     required ThemeData theme,
     required Color textColor,
   }) {
-    final safeText = text.isEmpty ? 'Quote' : text;
+    final safeText = text.isEmpty ? tr('Quote') : text;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -799,7 +800,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
             child: Padding(
               padding: const EdgeInsets.only(top: 12, right: 4, bottom: 10),
               child: Text(
-                text.trim().isEmpty ? 'Task' : text,
+                text.trim().isEmpty ? tr('Task') : text,
                 style: AppTypography.noteContent.copyWith(
                   color: checked ? subtextColor : textColor,
                   fontSize: 16,
@@ -850,7 +851,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'No content',
+                tr('No content'),
                 style: AppTypography.bodySmall.copyWith(color: subtextColor),
               ),
             ),
@@ -887,7 +888,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not update checklist item')),
+        SnackBar(content: Text(tr('Could not update checklist item'))),
       );
     }
   }
@@ -962,7 +963,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     if (uri == null) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid URL')),
+        SnackBar(content: Text(tr('Invalid URL'))),
       );
       return;
     }
@@ -970,7 +971,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open URL')),
+        SnackBar(content: Text(tr('Could not open URL'))),
       );
     }
   }
@@ -1078,7 +1079,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
     final plain = _plainTextFromMarkdown(note.content);
     Clipboard.setData(ClipboardData(text: plain));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Plain text copied')),
+      SnackBar(content: Text(tr('Plain text copied'))),
     );
   }
 
@@ -1091,18 +1092,18 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
       if (!context.mounted) return;
       if (savedPath == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('PDF export cancelled')),
+          SnackBar(content: Text(tr('PDF export cancelled'))),
         );
         return;
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF exported: $savedPath')),
+        SnackBar(content: Text(tr('PDF exported: {0}', [savedPath]))),
       );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('PDF export failed: $e')),
+        SnackBar(content: Text(tr('PDF export failed: {0}', [e]))),
       );
     }
   }
@@ -1164,7 +1165,7 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
         type: 'note',
         id: note.id,
         title: note.title,
-        message: 'Note deleted',
+        message: tr('Note deleted'),
         delete: (db) => db.deleteNote(note.id),
       );
     Navigator.of(context).pop();
@@ -1173,11 +1174,11 @@ class _NotePreviewScreenState extends ConsumerState<NotePreviewScreen> {
   String _formatDate(DateTime dt) {
     final now = DateTime.now();
     final diff = now.difference(dt);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
-    if (diff.inDays < 1) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return DateFormat('MMM d, yyyy').format(dt);
+    if (diff.inMinutes < 1) return tr('Just now');
+    if (diff.inHours < 1) return tr('{0}m ago', [diff.inMinutes]);
+    if (diff.inDays < 1) return tr('{0}h ago', [diff.inHours]);
+    if (diff.inDays < 7) return tr('{0}d ago', [diff.inDays]);
+    return DateFormat.yMMMd().format(dt);
   }
 }
 
@@ -1205,12 +1206,12 @@ class _ImagePreviewScreen extends StatelessWidget {
           if (!kIsWeb) ...[
             IconButton(
               icon: const Icon(Icons.download_rounded),
-              tooltip: 'Save to Device',
+              tooltip: tr('Save to Device'),
               onPressed: () => _downloadImage(context),
             ),
             IconButton(
               icon: const Icon(Icons.share_rounded),
-              tooltip: 'Share',
+              tooltip: tr('Share'),
               onPressed: () => _shareImage(context),
             ),
           ],
@@ -1239,9 +1240,9 @@ class _ImagePreviewScreen extends StatelessWidget {
   String _fileName(Uri uri) {
     if (uri.scheme == 'file') {
       final segments = uri.pathSegments;
-      return segments.isNotEmpty ? segments.last : 'Image';
+      return segments.isNotEmpty ? segments.last : tr('Image');
     }
-    return uri.pathSegments.isNotEmpty ? uri.pathSegments.last : 'Image';
+    return uri.pathSegments.isNotEmpty ? uri.pathSegments.last : tr('Image');
   }
 
   Future<void> _downloadImage(BuildContext context) async {
@@ -1267,7 +1268,7 @@ class _ImagePreviewScreen extends StatelessWidget {
       }
 
       final savedPath = await FilePicker.platform.saveFile(
-        dialogTitle: 'Select where to save image',
+        dialogTitle: tr('Select where to save image'),
         fileName: fileName,
         type: FileType.image,
         bytes: bytes,
@@ -1275,13 +1276,13 @@ class _ImagePreviewScreen extends StatelessWidget {
 
       if (savedPath != null && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Image saved successfully to: $savedPath')),
+          SnackBar(content: Text(tr('Image saved successfully to: {0}', [savedPath]))),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save image: $e')),
+          SnackBar(content: Text(tr('Could not save image: {0}', [e]))),
         );
       }
     }
@@ -1308,11 +1309,11 @@ class _ImagePreviewScreen extends StatelessWidget {
         throw Exception('File not found');
       }
 
-      await Share.shareXFiles([XFile(filePath)], text: 'Image from note');
+      await Share.shareXFiles([XFile(filePath)], text: tr('Image from note'));
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share image: $e')),
+          SnackBar(content: Text(tr('Could not share image: {0}', [e]))),
         );
       }
     }
@@ -1326,8 +1327,8 @@ class _ImagePreviewScreen extends StatelessWidget {
         children: [
           const Icon(Icons.broken_image_outlined, size: 64, color: Colors.white54),
           const SizedBox(height: 16),
-          const Text(
-            'Image not found',
+          Text(
+            tr('Image not found'),
             style: TextStyle(color: Colors.white54, fontSize: 16),
           ),
         ],

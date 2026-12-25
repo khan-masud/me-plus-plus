@@ -9,6 +9,7 @@ import '../../features/todo/data/todo_provider.dart';
 import '../../features/routine/data/routine_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../l10n/tr.dart';
 
 /// The visible tab: home, tasks, routine, money, more.
 final shellTabProvider = StateProvider<int>((ref) => 0);
@@ -74,13 +75,13 @@ class _MainShellState extends ConsumerState<MainShell> {
                   children: [
                     _NavItem(
                       icon: Icons.home_rounded,
-                      label: 'Home',
+                      label: tr('Home'),
                       isActive: currentIndex == 0,
                       onTap: () => _switchTab(0),
                     ),
                     _NavItem(
                       icon: Icons.check_circle_outline_rounded,
-                      label: 'Tasks',
+                      label: tr('Tasks'),
                       isActive: currentIndex == 1,
                       badgeCount: pendingCount > 99 ? 99 : pendingCount,
                       onTap: () => _switchTab(1),
@@ -88,20 +89,20 @@ class _MainShellState extends ConsumerState<MainShell> {
 
                     _NavItem(
                       icon: Icons.loop_rounded,
-                      label: 'Routine',
+                      label: tr('Routine'),
                       isActive: currentIndex == 2,
                       badgeCount: routinePendingCount > 99 ? 99 : routinePendingCount,
                       onTap: () => _switchTab(2),
                     ),
                     _NavItem(
                       icon: Icons.account_balance_wallet_outlined,
-                      label: 'Money',
+                      label: tr('Money'),
                       isActive: currentIndex == 3,
                       onTap: () => _switchTab(3),
                     ),
                     _NavItem(
                       icon: Icons.grid_view_rounded,
-                      label: 'More',
+                      label: tr('More'),
                       isActive: currentIndex == 4,
                       onTap: () => _switchTab(4),
                     ),
@@ -139,7 +140,7 @@ class _NavItem extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: isActive,
-        label: (badgeCount ?? 0) > 0 ? '$label, $badgeCount open' : label,
+        label: (badgeCount ?? 0) > 0 ? tr('{0}, {1} open', [label, badgeCount]) : label,
         excludeSemantics: true,
         onTap: onTap,
         child: GestureDetector(

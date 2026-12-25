@@ -6,6 +6,7 @@ import '../../../todo/presentation/screens/todo_screen.dart' show AddEditTodoShe
 import '../../../money/presentation/widgets/add_transaction_sheet.dart';
 import '../../../notes/presentation/screens/note_editor_screen.dart';
 import '../../../diary/presentation/screens/diary_editor_screen.dart';
+import '../../../../core/l10n/tr.dart';
 
 class QuickActions extends StatelessWidget {
   const QuickActions({super.key});
@@ -18,7 +19,7 @@ class QuickActions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Quick Actions',
+          tr('Quick Actions'),
           style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
@@ -30,7 +31,7 @@ class QuickActions extends StatelessWidget {
               // + Task
               _ActionTile(
                 icon: Icons.add_task_rounded,
-                label: 'Add Task',
+                label: tr('Add Task'),
                 color: AppColors.primary,
                 onTap: () {
                   showModalBottomSheet(
@@ -46,7 +47,7 @@ class QuickActions extends StatelessWidget {
               // + Expense
               _ActionTile(
                 icon: Icons.receipt_long_outlined,
-                label: 'Add Expense',
+                label: tr('Add Expense'),
                 color: AppColors.warning,
                 onTap: () {
                   showModalBottomSheet(
@@ -62,7 +63,7 @@ class QuickActions extends StatelessWidget {
               // + Diary
               _ActionTile(
                 icon: Icons.menu_book_rounded,
-                label: 'Write Diary',
+                label: tr('Write Diary'),
                 color: AppColors.purple,
                 onTap: () {
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DiaryEditorScreen()));
@@ -73,7 +74,7 @@ class QuickActions extends StatelessWidget {
               // + Note
               _ActionTile(
                 icon: Icons.note_add_outlined,
-                label: 'New Note',
+                label: tr('New Note'),
                 color: AppColors.teal,
                 onTap: () {
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NoteEditorScreen()));
@@ -84,7 +85,7 @@ class QuickActions extends StatelessWidget {
               // ⏱ Focus Timer
               _ActionTile(
                 icon: Icons.hourglass_bottom_rounded,
-                label: 'Focus Timer',
+                label: tr('Focus Timer'),
                 color: AppColors.error,
                 onTap: () {
                   Navigator.of(context).pushNamed('/pomodoro');

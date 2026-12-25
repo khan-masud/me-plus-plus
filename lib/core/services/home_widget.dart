@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../features/todo/data/due.dart';
 import '../database/app_database.dart';
 import '../utils/recurrence.dart';
+import '../l10n/tr.dart';
 
 const _channel = MethodChannel('com.tod.app/home_widget');
 
@@ -17,9 +18,9 @@ Map<String, Object> homeWidgetData(List<Todo> todos, {required DateTime now, req
   final open = todos.where((t) => !t.isCompleted && t.dueDate != null).toList()
     ..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
   return {
-    'title': 'Today',
-    'empty': 'Nothing left for today',
-    'hidden': 'Tasks for today: {n}',
+    'title': tr('Today'),
+    'empty': tr('Nothing left for today'),
+    'hidden': tr('Tasks for today: {n}'),
     'private': private,
     'tasks': [
       for (final t in open.where((t) => t.dueDate!.isBefore(addDays(startOfDay(now), 14))).take(60))

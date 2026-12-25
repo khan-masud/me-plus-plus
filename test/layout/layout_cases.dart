@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:tod/core/l10n/tr.dart';
 import 'package:tod/core/database/app_database.dart';
 import 'package:tod/core/database/database_provider.dart';
 import 'package:tod/core/theme/app_theme.dart';
@@ -143,13 +145,14 @@ void layoutTests(int shard) {
   });
 
   const sizes = [
-    ('360 wide', Size(360, 740), 1.0, ThemeMode.light),
-    ('dark, large text', Size(360, 740), 1.3, ThemeMode.dark),
-    ('320 wide', Size(320, 640), 1.0, ThemeMode.light),
+    ('360 wide', Size(360, 740), 1.0, ThemeMode.light, AppLanguage.english),
+    ('dark, large text', Size(360, 740), 1.3, ThemeMode.dark, AppLanguage.english),
+    ('320 wide', Size(320, 640), 1.0, ThemeMode.light, AppLanguage.english),
+    ('bangla', Size(360, 740), 1.15, ThemeMode.light, AppLanguage.bangla),
   ];
   for (final (i, screen) in _screens.entries.indexed) {
     if (only.isEmpty ? i % _shards != shard : only != screen.key) continue;
-    for (final (label, size, scale, mode) in sizes) {
+    for (final (label, size, scale, mode, language) in sizes) {
       testWidgets('${screen.key}, $label', (tester) async {
         final problems = <String>{};
         final report = FlutterError.onError;
@@ -161,10 +164,15 @@ void layoutTests(int shard) {
         tester.view.devicePixelRatio = 2;
         addTearDown(tester.view.reset);
         final db = await _seed();
+        await useLanguage(language);
+        addTearDown(() => useLanguage(AppLanguage.english));
         await tester.pumpWidget(ProviderScope(
           overrides: [databaseProvider.overrideWithValue(db)],
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
+            locale: Locale(language.code),
+            supportedLocales: [for (final l in AppLanguage.values) Locale(l.code)],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
             themeMode: mode,

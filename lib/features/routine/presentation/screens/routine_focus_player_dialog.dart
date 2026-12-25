@@ -12,6 +12,7 @@ import '../../../../core/services/reminder_planner.dart';
 import '../../../../core/widgets/task_checkbox.dart';
 import '../../data/routine_provider.dart';
 import '../widgets/routine_sheets.dart';
+import '../../../../core/l10n/tr.dart';
 
 class RoutineFocusPlayerDialog extends ConsumerStatefulWidget {
   final Routine routine;
@@ -90,7 +91,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
       NotificationService().scheduleTimerEnd(
         _notificationId,
         DateTime.now().add(left),
-        'Time is up',
+        tr('Time is up'),
         widget.items[_currentIndex].title,
       );
     }
@@ -162,7 +163,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
     if (widget.items.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.routine.title)),
-        body: const Center(child: Text('No items in this routine')),
+        body: Center(child: Text(tr('No items in this routine'))),
       );
     }
 
@@ -185,7 +186,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.pop(context),
         ),
@@ -197,7 +198,7 @@ tooltip: 'Close',
               style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
             ),
             Text(
-              'Step ${_currentIndex + 1} of ${widget.items.length}',
+              tr('Step {0} of {1}', [_currentIndex + 1, widget.items.length]),
               style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
@@ -207,7 +208,7 @@ tooltip: 'Close',
             icon: Icon(_isRunning ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded),
             iconSize: 28,
             onPressed: () => setState(_isRunning ? _pause : _resume),
-            tooltip: _isRunning ? 'Pause Timer' : 'Resume Timer',
+            tooltip: _isRunning ? tr('Pause Timer') : tr('Resume Timer'),
           ),
           const SizedBox(width: 8),
         ],
@@ -259,7 +260,7 @@ tooltip: 'Close',
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              _isRunning ? 'FOCUSING' : 'PAUSED',
+                              _isRunning ? tr('FOCUSING') : tr('PAUSED'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
@@ -305,7 +306,7 @@ tooltip: 'Close',
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  'CURRENT TASK',
+                                  tr('CURRENT TASK'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
@@ -385,7 +386,7 @@ tooltip: 'Close',
                             Icon(Icons.skip_next_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
                             const SizedBox(width: 8),
                             Text(
-                              'Next: ',
+                              tr('Next: '),
                               style: AppTypography.labelSmall.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.bold,
@@ -431,7 +432,7 @@ tooltip: 'Close',
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('Skip'),
+                    child: Text(tr('Skip')),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -444,7 +445,7 @@ tooltip: 'Close',
                       ),
                       icon: const Icon(Icons.check_circle_rounded, color: Colors.white),
                       label: Text(
-                        _currentIndex + 1 < widget.items.length ? 'Complete & Next' : 'Finish Routine',
+                        _currentIndex + 1 < widget.items.length ? tr('Complete & Next') : tr('Finish Routine'),
                         style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -482,7 +483,7 @@ tooltip: 'Close',
               ).animate().scale(duration: 500.ms, curve: Curves.elasticOut),
               const SizedBox(height: 24),
               Text(
-                _done == widget.items.length ? 'Routine Completed!' : 'Session Finished',
+                _done == widget.items.length ? tr('Routine Completed!') : tr('Session Finished'),
                 style: AppTypography.headingLarge.copyWith(
                   color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
@@ -511,7 +512,7 @@ tooltip: 'Close',
                   children: [
                     Column(
                       children: [
-                        Text('Steps Done', style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        Text(tr('Steps Done'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 4),
                         Text('$_done/${widget.items.length}', style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
                       ],
@@ -519,7 +520,7 @@ tooltip: 'Close',
                     Container(width: 1, height: 32, color: theme.colorScheme.outline.withValues(alpha: 0.2)),
                     Column(
                       children: [
-                        Text('Total Time', style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        Text(tr('Total Time'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 4),
                         Text(_formatTime(_spent.inSeconds), style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
                       ],
@@ -537,7 +538,7 @@ tooltip: 'Close',
                     backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text('Done', style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: Text(tr('Done'), style: AppTypography.labelLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],

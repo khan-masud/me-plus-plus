@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../todo/data/todo_provider.dart';
 import '../../../routine/data/routine_provider.dart';
 import '../../../habits/data/habits_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class DashboardTimeGraph extends ConsumerWidget {
   const DashboardTimeGraph({super.key});
@@ -63,7 +64,7 @@ class DashboardTimeGraph extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Time & Consistency',
+                    tr('Time & Consistency'),
                     style: AppTypography.headingSmall.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
@@ -71,7 +72,7 @@ class DashboardTimeGraph extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Weekly momentum & pillar execution',
+                    tr('Weekly momentum & pillar execution'),
                     style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12),
                   ),
                 ],
@@ -107,7 +108,7 @@ class DashboardTimeGraph extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '$consistencyScore% Score',
+                    tr('{0}% Score', [consistencyScore]),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -144,7 +145,7 @@ class DashboardTimeGraph extends ConsumerWidget {
             children: [
               // ── Weekly 7-Day Matrix Strip ──
               Text(
-                'Weekly Rhythm (Mon — Sun)',
+                tr('Weekly Rhythm (Mon — Sun)'),
                 style: AppTypography.labelSmall.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.bold,
@@ -219,8 +220,8 @@ class DashboardTimeGraph extends ConsumerWidget {
               _PillarRow(
                 icon: Icons.check_circle_outline_rounded,
                 color: AppColors.primary,
-                label: 'Tasks Follow-up',
-                countText: taskTotal > 0 ? '$taskDone of $taskTotal' : 'No tasks',
+                label: tr('Tasks Follow-up'),
+                countText: taskTotal > 0 ? tr('{0} of {1}', [taskDone, taskTotal]) : tr('No tasks'),
                 percent: taskPercent,
               ),
               const SizedBox(height: 12),
@@ -228,8 +229,8 @@ class DashboardTimeGraph extends ConsumerWidget {
               _PillarRow(
                 icon: Icons.bolt_rounded,
                 color: AppColors.purple,
-                label: 'Daily Routines',
-                countText: routineTotal > 0 ? '$routineDone of $routineTotal' : 'No routines',
+                label: tr('Daily Routines'),
+                countText: routineTotal > 0 ? tr('{0} of {1}', [routineDone, routineTotal]) : tr('No routines'),
                 percent: routinePercent,
               ),
               const SizedBox(height: 12),
@@ -237,8 +238,8 @@ class DashboardTimeGraph extends ConsumerWidget {
               _PillarRow(
                 icon: Icons.trending_up_rounded,
                 color: AppColors.teal,
-                label: 'Habits Kept',
-                countText: habitTotal > 0 ? '$habitDone of $habitTotal' : 'No habits',
+                label: tr('Habits Kept'),
+                countText: habitTotal > 0 ? tr('{0} of {1}', [habitDone, habitTotal]) : tr('No habits'),
                 percent: habitPercent,
               ),
             ],

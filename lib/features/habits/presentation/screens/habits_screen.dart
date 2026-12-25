@@ -15,6 +15,7 @@ import '../../../../core/services/reminder_planner.dart';
 import '../../../../core/widgets/notice.dart';
 import '../../data/habits_provider.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/l10n/tr.dart';
 
 class HabitsScreen extends ConsumerWidget {
   const HabitsScreen({super.key});
@@ -27,7 +28,7 @@ class HabitsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Habits'),
+        title: Text(tr('Habits')),
         centerTitle: false,
       ),
       body: habitsAsync.when(
@@ -54,7 +55,7 @@ class HabitsScreen extends ConsumerWidget {
                               children: [
                                 const Text('📊', style: TextStyle(fontSize: 20)),
                                 const SizedBox(width: 8),
-                                Text("Today's Progress", style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
+                                Text(tr('Today\'s Progress'), style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
                                 const Spacer(),
                                 Text(
                                   '$completedCount/${habits.length}',
@@ -77,7 +78,7 @@ class HabitsScreen extends ConsumerWidget {
                             if (completedCount == habits.length && habits.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               Center(
-                                child: Text('🎉 All habits done today!', style: AppTypography.labelMedium.copyWith(color: AppColors.success)),
+                                child: Text(tr('🎉 All habits done today!'), style: AppTypography.labelMedium.copyWith(color: AppColors.success)),
                               ),
                             ],
                           ],
@@ -111,7 +112,7 @@ class HabitsScreen extends ConsumerWidget {
         type: 'habit',
         id: habit.id,
         title: habit.title,
-        message: 'Habit deleted',
+        message: tr('Habit deleted'),
         delete: (db) => db.deleteHabit(habit.id),
       ),
                             onEdit: () => _showAddHabitSheet(context, ref, habit: habit),
@@ -135,7 +136,7 @@ class HabitsScreen extends ConsumerWidget {
                   Icon(Icons.error_outline_rounded, size: 48,
                       color: Theme.of(context).colorScheme.error),
                   const SizedBox(height: 12),
-                  const Text('Could not load progress'),
+                  Text(tr('Could not load progress')),
                 ],
               ),
             )),
@@ -151,14 +152,14 @@ class HabitsScreen extends ConsumerWidget {
               Icon(Icons.error_outline_rounded, size: 48,
                   color: Theme.of(context).colorScheme.error),
               const SizedBox(height: 12),
-              const Text('Could not load habits'),
+              Text(tr('Could not load habits')),
             ],
           ),
         )),
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'habits_fab',
-        tooltip: 'New habit',
+        tooltip: tr('New habit'),
         onPressed: () => _showAddHabitSheet(context, ref),
         backgroundColor: AppColors.primary,
         child: const Icon(Icons.add_rounded, color: Colors.white),
@@ -178,9 +179,9 @@ class HabitsScreen extends ConsumerWidget {
             child: const Icon(Icons.trending_up_rounded, size: 48, color: AppColors.purple),
           ),
           const SizedBox(height: 20),
-          Text('No habits tracked', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
+          Text(tr('No habits tracked'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
           const SizedBox(height: 8),
-          Text('Tap + to create your first habit', style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(tr('Tap + to create your first habit'), style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -288,13 +289,13 @@ class _HabitCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      weekly ? '${habit.targetDaysPerWeek}x per week' : 'Every day',
+                      weekly ? tr('{0}x per week', [habit.targetDaysPerWeek]) : tr('Every day'),
                       style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                     if (reminder != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        'Reminder ${TimeOfDay(hour: reminder.hour, minute: reminder.minute).format(context)}',
+                        tr('Reminder {0}', [formatClock(context, TimeOfDay(hour: reminder.hour, minute: reminder.minute))]),
                         style: AppTypography.labelSmall.copyWith(color: AppColors.warning),
                       ),
                     ],
@@ -307,7 +308,7 @@ class _HabitCard extends ConsumerWidget {
                 children: [
                   if (streak > 0)
                     Semantics(
-                      label: '$streak ${weekly ? 'week' : 'day'} streak',
+                      label: tr('{0} {1} streak', [streak, tr(weekly ? 'week' : 'day')]),
                       excludeSemantics: true,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -321,7 +322,7 @@ class _HabitCard extends ConsumerWidget {
                             const Icon(Icons.local_fire_department_rounded, size: 14, color: AppColors.warning),
                             const SizedBox(width: 3),
                             Text(
-                              weekly ? '$streak wk' : '$streak d',
+                              weekly ? tr('{0} wk', [streak]) : '$streak d',
                               style: AppTypography.labelMedium.copyWith(color: AppColors.warning),
                             ),
                           ],
@@ -332,7 +333,7 @@ class _HabitCard extends ConsumerWidget {
                     IconButton(
                       icon: Icon(Icons.edit_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
                       onPressed: onEdit,
-                      tooltip: 'Edit habit',
+                      tooltip: tr('Edit habit'),
                     ),
                   ],
                 ],
@@ -395,7 +396,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
   }
 
   Future<void> _save() async {
-    if (_titleCtrl.text.trim().isEmpty) return showNotice(context, 'Enter a name');
+    if (_titleCtrl.text.trim().isEmpty) return showNotice(context, tr('Enter a name'));
     final db = ref.read(databaseProvider);
     final reminderTimeStr = _reminderTime != null
         ? '${_reminderTime!.hour.toString().padLeft(2, '0')}:${_reminderTime!.minute.toString().padLeft(2, '0')}'
@@ -470,19 +471,19 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
             Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: theme.colorScheme.outline, borderRadius: BorderRadius.circular(2)))),
             const SizedBox(height: 20),
             Text(
-              widget.habit != null ? 'Edit Habit' : 'New Habit',
+              widget.habit != null ? tr('Edit Habit') : tr('New Habit'),
               style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface),
             ),const SizedBox(height: 16),
             // Title  
             TextField(
               controller: _titleCtrl,
               autofocus: true,
-              decoration: const InputDecoration(hintText: 'Habit name...'),
+              decoration: InputDecoration(hintText: tr('Habit name...')),
               style: AppTypography.bodyLarge.copyWith(color: theme.colorScheme.onSurface),
             ),
             const SizedBox(height: 16),
             // Emoji picker
-            Text('Icon', style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
+            Text(tr('Icon'), style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -506,7 +507,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
             ),
             const SizedBox(height: 16),
             // Color picker
-            Text('Color', style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
+            Text(tr('Color'), style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
             const SizedBox(height: 8),
             Wrap(
               children: ['primary', 'success', 'error', 'warning', 'purple', 'teal', 'orange', 'pink'].map((c) {
@@ -533,7 +534,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
             ),
             const SizedBox(height: 16),
             // Target days
-            Text('Goal', style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
+            Text(tr('Goal'), style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
             const SizedBox(height: 8),
             Row(
               children: List.generate(7, (i) {
@@ -569,7 +570,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
             const SizedBox(height: 4),
             Center(
               child: Text(
-                _targetDays == 7 ? 'Every day' : '$_targetDays days per week',
+                _targetDays == 7 ? tr('Every day') : tr('{0} days per week', [_targetDays]),
                 style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
             ),
@@ -579,12 +580,12 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.notifications_active_rounded, color: _getColor(_color)),
               title: Text(
-                _reminderTime == null ? 'Set Daily Reminder (Optional)' : 'Reminder: ${_reminderTime!.format(context)}',
+                _reminderTime == null ? tr('Set Daily Reminder (Optional)') : tr('Reminder: {0}', [formatClock(context, _reminderTime!)]),
                 style: AppTypography.bodyMedium,
               ),
               trailing: _reminderTime != null
                   ? IconButton(
-tooltip: 'Clear',
+tooltip: tr('Clear'),
                       icon: const Icon(Icons.close_rounded, size: 18),
                       onPressed: () => setState(() => _reminderTime = null),
                     )
@@ -604,7 +605,7 @@ tooltip: 'Clear',
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
-                    widget.habit != null ? 'Update Habit' : 'Create Habit',
+                    widget.habit != null ? tr('Update Habit') : tr('Create Habit'),
                     style: AppTypography.labelLarge.copyWith(color: Colors.white),
                   ),
                 ),

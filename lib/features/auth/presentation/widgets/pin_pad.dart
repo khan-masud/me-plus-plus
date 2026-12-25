@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/l10n/tr.dart';
 
 const pinLength = 4;
 
@@ -161,7 +162,7 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
       );
 
   Widget _dots(ThemeData theme) => Semantics(
-        label: '${_pin.length} of $pinLength digits entered',
+        label: tr('{0} of {1} digits entered', [_pin.length, pinLength]),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: AnimatedBuilder(
@@ -211,11 +212,11 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
               row([for (final d in digits) _digit(theme, d, size)]),
             row([
               if (widget.onBiometric != null)
-                _iconKey(Icons.fingerprint_rounded, 'Use fingerprint or face', widget.onBiometric, size)
+                _iconKey(Icons.fingerprint_rounded, tr('Use fingerprint or face'), widget.onBiometric, size)
               else
                 SizedBox.square(dimension: size),
               _digit(theme, 0, size),
-              _iconKey(Icons.backspace_outlined, 'Delete last digit', widget.enabled ? _delete : null, size),
+              _iconKey(Icons.backspace_outlined, tr('Delete last digit'), widget.enabled ? _delete : null, size),
             ]),
           ],
         ),

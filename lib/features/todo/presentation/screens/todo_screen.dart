@@ -19,6 +19,7 @@ import '../../data/todo_provider.dart';
 import '../../../pomodoro/data/focus_timer.dart';
 import '../../../pomodoro/presentation/screens/pomodoro_screen.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/l10n/tr.dart';
 
 class TodoScreen extends ConsumerStatefulWidget {
   const TodoScreen({super.key});
@@ -61,7 +62,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Tasks',
+                        tr('Tasks'),
                         style: AppTypography.headingLarge.copyWith(
                           color: theme.colorScheme.onSurface,
                           fontWeight: FontWeight.bold,
@@ -70,8 +71,8 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                       const SizedBox(height: 2),
                       Text(
                         counts != null
-                            ? '${counts.today} for today • ${counts.completed} completed'
-                            : 'Organize your focus & commitments',
+                            ? tr('{0} for today • {1} completed', [counts.today, counts.completed])
+                            : tr('Organize your focus & commitments'),
                         style: AppTypography.bodySmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontSize: 12,
@@ -93,7 +94,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
               child: Row(
                 children: [
                   _SmartFilterTab(
-                    label: 'Today',
+                    label: tr('Today'),
                     count: counts?.today ?? 0,
                     icon: Icons.wb_sunny_outlined,
                     isActive: filter == TodoFilter.today,
@@ -102,7 +103,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                   ),
                   const SizedBox(width: 8),
                   _SmartFilterTab(
-                    label: 'Upcoming',
+                    label: tr('Upcoming'),
                     count: counts?.upcoming ?? 0,
                     icon: Icons.calendar_today_outlined,
                     isActive: filter == TodoFilter.upcoming,
@@ -111,7 +112,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                   ),
                   const SizedBox(width: 8),
                   _SmartFilterTab(
-                    label: 'Overdue',
+                    label: tr('Overdue'),
                     count: counts?.overdue ?? 0,
                     icon: Icons.warning_amber_rounded,
                     isActive: filter == TodoFilter.overdue,
@@ -121,7 +122,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                   ),
                   const SizedBox(width: 8),
                   _SmartFilterTab(
-                    label: 'All',
+                    label: tr('All'),
                     count: counts?.all ?? 0,
                     icon: Icons.playlist_add_check_rounded,
                     isActive: filter == TodoFilter.all,
@@ -130,7 +131,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                   ),
                   const SizedBox(width: 8),
                   _SmartFilterTab(
-                    label: 'Done',
+                    label: tr('Done'),
                     count: counts?.completed ?? 0,
                     icon: Icons.check_circle_outline_rounded,
                     isActive: filter == TodoFilter.completed,
@@ -151,7 +152,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                 onChanged: (val) => ref.read(todoSearchProvider.notifier).state = val,
                 style: AppTypography.bodyMedium,
                 decoration: InputDecoration(
-                  hintText: 'Search tasks, tags, descriptions...',
+                  hintText: tr('Search tasks, tags, descriptions...'),
                   hintStyle: AppTypography.bodyMedium.copyWith(
                     color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                     fontSize: 13.5,
@@ -160,7 +161,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                   suffixIcon: searchQuery.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.clear_rounded, size: 18),
-                          tooltip: 'Clear search',
+                          tooltip: tr('Clear search'),
                           onPressed: () {
                             _search.clear();
                             ref.read(todoSearchProvider.notifier).state = '';
@@ -211,7 +212,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                       final moved = todos[oldIndex];
                       final target = todos[newIndex];
                       if (moved.priority != target.priority) {
-                        showNotice(context, 'Tasks are sorted by priority. Change the priority to move it further.',
+                        showNotice(context, tr('Tasks are sorted by priority. Change the priority to move it further.'),
                             error: false);
                         return;
                       }
@@ -237,8 +238,8 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                           );
                           if (willComplete && todo.isRecurring && context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Task completed! Next occurrence scheduled.'),
+                              SnackBar(
+                                content: Text(tr('Task completed! Next occurrence scheduled.')),
                                 duration: Duration(seconds: 2),
                               ),
                             );
@@ -251,7 +252,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                           id: todo.id,
                           entityType: 'task',
                           title: todo.title,
-                          message: 'Task deleted',
+                          message: tr('Task deleted'),
                           delete: (db) => db.deleteTodo(todo.id),
                         ),
                         onEdit: () => _showAddEditSheet(context, ref, todo: todo),
@@ -269,7 +270,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                       children: [
                         Icon(Icons.error_outline_rounded, size: 40, color: theme.colorScheme.error),
                         const SizedBox(height: 12),
-                        const Text('Could not load tasks'),
+                        Text(tr('Could not load tasks')),
                       ],
                     ),
                   ),
@@ -284,8 +285,8 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
         onPressed: () => _showAddEditSheet(context, ref),
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add_rounded, color: Colors.white, size: 20),
-        label: const Text(
-          'New Task',
+        label: Text(
+          tr('New Task'),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
         ),
       ),
@@ -337,28 +338,28 @@ class _TodoCard extends ConsumerWidget {
   String _priorityLabel() {
     switch (todo.priority) {
       case 3:
-        return 'High';
+        return tr('High');
       case 2:
-        return 'Medium';
+        return tr('Medium');
       case 1:
-        return 'Low';
+        return tr('Low');
       default:
-        return 'None';
+        return tr('None');
     }
   }
 
   String _formatRecurrence(String pattern) {
     switch (pattern) {
       case 'daily':
-        return 'Daily';
+        return tr('Daily');
       case 'weekdays':
-        return 'Weekdays';
+        return tr('Weekdays');
       case 'weekly':
-        return 'Weekly';
+        return tr('Weekly');
       case 'monthly':
-        return 'Monthly';
+        return tr('Monthly');
       default:
-        return 'Recurring';
+        return tr('Recurring');
     }
   }
 
@@ -536,7 +537,7 @@ class _TodoCard extends ConsumerWidget {
                         if (todo.remindAt != null)
                           _MetaBadge(
                             icon: Icons.notifications_active_outlined,
-                            label: DateFormat('MMM d, h:mm a').format(todo.remindAt!),
+                            label: DateFormat.MMMd().add_jm().format(todo.remindAt!),
                             color: AppColors.warning,
                           ),
 
@@ -544,7 +545,7 @@ class _TodoCard extends ConsumerWidget {
                         if (totalSubTasks > 0)
                           _MetaBadge(
                             icon: Icons.checklist_rounded,
-                            label: '$completedSubTasks/$totalSubTasks subtasks',
+                            label: tr('{0}/{1} subtasks', [completedSubTasks, totalSubTasks]),
                             color: subtaskProgress == 1.0 ? AppColors.success : AppColors.primary,
                             onTap: () => _showSubtasksSheet(context, todo),
                           ),
@@ -561,7 +562,7 @@ class _TodoCard extends ConsumerWidget {
                         if (totalFocusSeconds > 0)
                           _MetaBadge(
                             icon: Icons.timer_outlined,
-                            label: '${(totalFocusSeconds / 60).ceil()}m focus',
+                            label: tr('{0}m focus', [(totalFocusSeconds / 60).ceil()]),
                             color: AppColors.warning,
                           ),
 
@@ -587,7 +588,7 @@ class _TodoCard extends ConsumerWidget {
                       IconButton(
                         icon: const Icon(Icons.play_circle_outline_rounded),
                         color: AppColors.warning,
-                        tooltip: 'Start Focus Session',
+                        tooltip: tr('Start Focus Session'),
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
                         onPressed: () => openFocusTimer(context, FocusTarget(title: todo.title, todoId: todo.id)),
@@ -596,7 +597,7 @@ class _TodoCard extends ConsumerWidget {
                       IconButton(
                         icon: const Icon(Icons.edit_outlined),
                         color: theme.colorScheme.primary,
-                        tooltip: 'Edit Task',
+                        tooltip: tr('Edit Task'),
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
                         onPressed: onEdit,
@@ -605,7 +606,7 @@ class _TodoCard extends ConsumerWidget {
                       IconButton(
                         icon: const Icon(Icons.delete_outline_rounded),
                         color: theme.colorScheme.error,
-                        tooltip: 'Delete Task',
+                        tooltip: tr('Delete Task'),
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
                         onPressed: onDelete,
@@ -619,7 +620,7 @@ class _TodoCard extends ConsumerWidget {
                             child: Icon(
                               Icons.drag_indicator_rounded,
                               size: 20,
-                              semanticLabel: 'Drag to reorder',
+                              semanticLabel: tr('Drag to reorder'),
                               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                             ),
                           ),
@@ -780,7 +781,7 @@ class _SubTasksQuickSheetState extends ConsumerState<SubTasksQuickSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Subtasks Checklist',
+                            tr('Subtasks Checklist'),
                             style: AppTypography.headingMedium.copyWith(
                               color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
@@ -801,7 +802,7 @@ class _SubTasksQuickSheetState extends ConsumerState<SubTasksQuickSheet> {
                       ),
                     ),
                     IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.pop(context),
                       visualDensity: VisualDensity.compact,
@@ -832,8 +833,8 @@ tooltip: 'Close',
                         children: [
                           Text(
                             isAllDone
-                                ? 'All $totalCount subtasks completed!'
-                                : '$completedCount of $totalCount completed',
+                                ? tr('All {0} subtasks completed!', [totalCount])
+                                : tr('{0} of {1} completed', [completedCount, totalCount]),
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
@@ -873,7 +874,7 @@ tooltip: 'Close',
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Center(
                       child: Text(
-                        'No subtasks yet. Add one below!',
+                        tr('No subtasks yet. Add one below!'),
                         style: AppTypography.bodySmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -930,7 +931,7 @@ tooltip: 'Close',
 
                               // Delete Subtask Button
                               IconButton(
-tooltip: 'Delete',
+tooltip: tr('Delete'),
                                 icon: const Icon(Icons.close_rounded, size: 16),
                                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                                 visualDensity: VisualDensity.compact,
@@ -957,7 +958,7 @@ tooltip: 'Delete',
                         controller: _newSubTaskController,
                         style: AppTypography.bodyMedium.copyWith(fontSize: 13.5),
                         decoration: InputDecoration(
-                          hintText: 'Add a new subtask...',
+                          hintText: tr('Add a new subtask...'),
                           hintStyle: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
                             fontSize: 13,
@@ -984,7 +985,7 @@ tooltip: 'Delete',
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-tooltip: 'Add',
+tooltip: tr('Add'),
                       onPressed: () => _addNewSubTask(subTasks),
                       icon: const Icon(Icons.add_rounded, size: 20),
                       style: IconButton.styleFrom(
@@ -999,7 +1000,7 @@ tooltip: 'Add',
             );
           },
           loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
-          error: (_, __) => const Center(child: Text('Could not load subtasks')),
+          error: (_, __) => Center(child: Text(tr('Could not load subtasks'))),
         ),
       ),
     );
@@ -1108,7 +1109,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
 
   Future<void> _save() async {
     if (_saving) return;
-    if (_titleController.text.trim().isEmpty) return showNotice(context, 'Enter a title');
+    if (_titleController.text.trim().isEmpty) return showNotice(context, tr('Enter a title'));
     _saving = true;
 
     if (_tagController.text.trim().isNotEmpty) {
@@ -1225,7 +1226,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
     );
     if (time == null || !mounted) return;
     final at = _withTime(day, time);
-    if (!at.isAfter(now)) return showNotice(context, 'That time has already passed');
+    if (!at.isAfter(now)) return showNotice(context, tr('That time has already passed'));
     setState(() => _remindAt = at);
   }
 
@@ -1255,7 +1256,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    widget.todo == null ? 'New Task' : 'Edit Task',
+                    widget.todo == null ? tr('New Task') : tr('Edit Task'),
                     style: AppTypography.headingMedium.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontWeight: FontWeight.bold,
@@ -1266,7 +1267,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                       FilledButton.icon(
                         onPressed: _save,
                         icon: const Icon(Icons.check_rounded, size: 16),
-                        label: const Text('Save'),
+                        label: Text(tr('Save')),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -1275,7 +1276,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
-tooltip: 'Close',
+tooltip: tr('Close'),
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => Navigator.pop(context),
                         visualDensity: VisualDensity.compact,
@@ -1292,7 +1293,7 @@ tooltip: 'Close',
                 autofocus: widget.todo == null,
                 style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, fontSize: 16),
                 decoration: InputDecoration(
-                  hintText: 'What needs to be done?',
+                  hintText: tr('What needs to be done?'),
                   hintStyle: TextStyle(
                     color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
                     fontSize: 15,
@@ -1323,7 +1324,7 @@ tooltip: 'Close',
                 maxLines: 3,
                 minLines: 1,
                 decoration: InputDecoration(
-                  hintText: 'Add description or notes...',
+                  hintText: tr('Add description or notes...'),
                   hintStyle: TextStyle(
                     color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
                     fontSize: 13.5,
@@ -1355,7 +1356,7 @@ tooltip: 'Close',
                     child: _DateTile(
                       icon: Icons.calendar_today_rounded,
                       color: AppColors.primary,
-                      title: _dueDate == null ? 'Set Due Date' : dueLabel(startOfDay(_dueDate!), DateTime.now()),
+                      title: _dueDate == null ? tr('Set Due Date') : dueLabel(startOfDay(_dueDate!), DateTime.now()),
                       isSelected: _dueDate != null,
                       onTap: _pickDueDate,
                       onClear: _dueDate != null ? () => setState(() => _dueDate = null) : null,
@@ -1368,7 +1369,7 @@ tooltip: 'Close',
                     child: _DateTile(
                       icon: Icons.notifications_active_outlined,
                       color: AppColors.warning,
-                      title: _remindAt == null ? 'Set Reminder' : dueLabel(_remindAt!, DateTime.now()),
+                      title: _remindAt == null ? tr('Set Reminder') : dueLabel(_remindAt!, DateTime.now()),
                       isSelected: _remindAt != null,
                       onTap: _pickReminder,
                       onClear: _remindAt != null ? () => setState(() => _remindAt = null) : null,
@@ -1382,15 +1383,15 @@ tooltip: 'Close',
                   children: [
                     InputChip(
                       avatar: const Icon(Icons.schedule_rounded, size: 16),
-                      label: Text(isAllDay(_dueDate!) ? 'Add a time' : DateFormat.jm().format(_dueDate!)),
+                      label: Text(isAllDay(_dueDate!) ? tr('Add a time') : DateFormat.jm().format(_dueDate!)),
                       onPressed: _pickDueTime,
                       onDeleted: isAllDay(_dueDate!) ? null : () => setState(() => _dueDate = startOfDay(_dueDate!)),
-                      deleteButtonTooltipMessage: 'Remove the time',
+                      deleteButtonTooltipMessage: tr('Remove the time'),
                     ),
                     if (_remindAt == null && !isAllDay(_dueDate!) && _dueDate!.isAfter(DateTime.now()))
                       ActionChip(
                         avatar: const Icon(Icons.notifications_none_rounded, size: 16),
-                        label: const Text('Remind when due'),
+                        label: Text(tr('Remind when due')),
                         onPressed: () => setState(() => _remindAt = _dueDate),
                       ),
                   ],
@@ -1400,7 +1401,7 @@ tooltip: 'Close',
 
               // ── Priority Selector ──
               Text(
-                'Priority Level',
+                tr('Priority Level'),
                 style: AppTypography.labelMedium.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurfaceVariant,
@@ -1410,28 +1411,28 @@ tooltip: 'Close',
               Row(
                 children: [
                   _PriorityChip(
-                    label: 'None',
+                    label: tr('None'),
                     color: theme.colorScheme.onSurfaceVariant,
                     isActive: _priority == 0,
                     onTap: () => setState(() => _priority = 0),
                   ),
                   const SizedBox(width: 6),
                   _PriorityChip(
-                    label: 'Low',
+                    label: tr('Low'),
                     color: AppColors.info,
                     isActive: _priority == 1,
                     onTap: () => setState(() => _priority = 1),
                   ),
                   const SizedBox(width: 6),
                   _PriorityChip(
-                    label: 'Medium',
+                    label: tr('Medium'),
                     color: AppColors.warning,
                     isActive: _priority == 2,
                     onTap: () => setState(() => _priority = 2),
                   ),
                   const SizedBox(width: 6),
                   _PriorityChip(
-                    label: 'High',
+                    label: tr('High'),
                     color: AppColors.error,
                     isActive: _priority == 3,
                     onTap: () => setState(() => _priority = 3),
@@ -1467,7 +1468,7 @@ tooltip: 'Close',
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Repeat Task',
+                              tr('Repeat Task'),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -1476,7 +1477,7 @@ tooltip: 'Close',
                             ),
                           ],
                         ),
-                        Semantics(label: 'Repeat Task', child: Switch(
+                        Semantics(label: tr('Repeat Task'), child: Switch(
                           value: _isRecurring,
                           onChanged: (v) {
                             setState(() {
@@ -1495,25 +1496,25 @@ tooltip: 'Close',
                       Row(
                         children: [
                           _RecurrenceChip(
-                            label: 'Daily',
+                            label: tr('Daily'),
                             isActive: _recurringPattern == 'daily',
                             onTap: () => setState(() => _recurringPattern = 'daily'),
                           ),
                           const SizedBox(width: 6),
                           _RecurrenceChip(
-                            label: 'Weekdays',
+                            label: tr('Weekdays'),
                             isActive: _recurringPattern == 'weekdays',
                             onTap: () => setState(() => _recurringPattern = 'weekdays'),
                           ),
                           const SizedBox(width: 6),
                           _RecurrenceChip(
-                            label: 'Weekly',
+                            label: tr('Weekly'),
                             isActive: _recurringPattern == 'weekly',
                             onTap: () => setState(() => _recurringPattern = 'weekly'),
                           ),
                           const SizedBox(width: 6),
                           _RecurrenceChip(
-                            label: 'Monthly',
+                            label: tr('Monthly'),
                             isActive: _recurringPattern == 'monthly',
                             onTap: () => setState(() => _recurringPattern = 'monthly'),
                           ),
@@ -1531,7 +1532,7 @@ tooltip: 'Close',
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Subtasks',
+                    tr('Subtasks'),
                     style: AppTypography.labelMedium.copyWith(
                       fontWeight: FontWeight.bold,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -1540,7 +1541,7 @@ tooltip: 'Close',
                   TextButton.icon(
                     onPressed: _addSubTask,
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('Add Item', style: TextStyle(fontSize: 12)),
+                    label: Text(tr('Add Item'), style: TextStyle(fontSize: 12)),
                     style: TextButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       foregroundColor: AppColors.primary,
@@ -1569,13 +1570,13 @@ tooltip: 'Close',
                             textInputAction: TextInputAction.next,
                             onSubmitted: (_) => _addSubTask(),
                             style: AppTypography.bodyMedium,
-                            decoration: const InputDecoration(hintText: 'Subtask item...', isDense: true),
+                            decoration: InputDecoration(hintText: tr('Subtask item...'), isDense: true),
                           ),
                         ),
                         IconButton(
                           icon: const Icon(Icons.close_rounded, size: 18),
                           color: AppColors.error,
-                          tooltip: 'Remove subtask',
+                          tooltip: tr('Remove subtask'),
                           onPressed: () => _removeSubTask(draft),
                         ),
                       ],
@@ -1587,7 +1588,7 @@ tooltip: 'Close',
 
               // ── Tags Section ──
               Text(
-                'Tags',
+                tr('Tags'),
                 style: AppTypography.labelMedium.copyWith(
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurfaceVariant,
@@ -1620,7 +1621,7 @@ tooltip: 'Close',
                       controller: _tagController,
                       style: AppTypography.bodyMedium,
                       decoration: InputDecoration(
-                        hintText: 'Add a tag...',
+                        hintText: tr('Add a tag...'),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         border: OutlineInputBorder(
@@ -1633,7 +1634,7 @@ tooltip: 'Close',
                   ),
                   const SizedBox(width: 6),
                   IconButton.filled(
-tooltip: 'Add tag',
+tooltip: tr('Add tag'),
                     onPressed: () => _addTag(_tagController.text),
                     icon: const Icon(Icons.add_rounded, size: 18),
                     style: IconButton.styleFrom(
@@ -1740,7 +1741,7 @@ class _DateTile extends StatelessWidget {
                 ),
               ),
               if (onClear != null)
-                Semantics(button: true, label: 'Clear', child: GestureDetector(
+                Semantics(button: true, label: tr('Clear'), child: GestureDetector(
                   onTap: onClear,
                   child: Icon(Icons.close_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
                 )),
@@ -1943,12 +1944,12 @@ class _EmptyState extends StatelessWidget {
             Icon(Icons.search_off_rounded, size: 54, color: theme.colorScheme.surfaceContainerHighest),
             const SizedBox(height: 14),
             Text(
-              'No matching tasks',
+              tr('No matching tasks'),
               style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 6),
             Text(
-              'Try searching for another keyword or tag',
+              tr('Try searching for another keyword or tag'),
               style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
@@ -1956,39 +1957,39 @@ class _EmptyState extends StatelessWidget {
       );
     }
 
-    String title = 'All caught up!';
-    String subtitle = 'Tap New Task below to plan your day';
+    String title = tr('All caught up!');
+    String subtitle = tr('Tap New Task below to plan your day');
     IconData icon = Icons.task_alt_rounded;
     Color color = AppColors.primary;
 
     switch (filter) {
       case TodoFilter.today:
-        title = 'No tasks due today';
-        subtitle = 'Enjoy your day or tap New Task to schedule ahead';
+        title = tr('No tasks due today');
+        subtitle = tr('Enjoy your day or tap New Task to schedule ahead');
         icon = Icons.wb_sunny_outlined;
         color = AppColors.orange;
         break;
       case TodoFilter.upcoming:
-        title = 'No upcoming tasks';
-        subtitle = 'No tasks scheduled for the next 7 days';
+        title = tr('No upcoming tasks');
+        subtitle = tr('No tasks scheduled for the next 7 days');
         icon = Icons.calendar_today_outlined;
         color = AppColors.info;
         break;
       case TodoFilter.overdue:
-        title = 'No overdue tasks';
-        subtitle = 'Great job! Everything is up to date';
+        title = tr('No overdue tasks');
+        subtitle = tr('Great job! Everything is up to date');
         icon = Icons.check_circle_outline_rounded;
         color = AppColors.success;
         break;
       case TodoFilter.all:
-        title = 'No pending tasks';
-        subtitle = 'Tap New Task to create a new task';
+        title = tr('No pending tasks');
+        subtitle = tr('Tap New Task to create a new task');
         icon = Icons.playlist_add_check_rounded;
         color = AppColors.purple;
         break;
       case TodoFilter.completed:
-        title = 'No completed tasks';
-        subtitle = 'Finished tasks will be neatly archived here';
+        title = tr('No completed tasks');
+        subtitle = tr('Finished tasks will be neatly archived here');
         icon = Icons.history_rounded;
         color = AppColors.success;
         break;

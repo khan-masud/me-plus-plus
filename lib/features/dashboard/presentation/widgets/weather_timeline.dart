@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/weather_provider.dart';
+import '../../../../core/l10n/tr.dart';
 
 class WeatherTimeline extends ConsumerStatefulWidget {
   const WeatherTimeline({super.key});
@@ -44,8 +45,8 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
     WeatherProblem.permission => _message(
       theme,
       icon: Icons.location_on_outlined,
-      text: 'See the weather where you are.',
-      action: 'Allow location',
+      text: tr('See the weather where you are.'),
+      action: tr('Allow location'),
       onTap: () async {
         final result = await Geolocator.requestPermission();
         if (result == LocationPermission.deniedForever) await Geolocator.openAppSettings();
@@ -55,8 +56,8 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
     WeatherProblem.locationOff => _message(
       theme,
       icon: Icons.location_off_outlined,
-      text: 'Location is off, so there is no weather to show.',
-      action: 'Turn on',
+      text: tr('Location is off, so there is no weather to show.'),
+      action: tr('Turn on'),
       onTap: () async {
         await Geolocator.openLocationSettings();
         ref.invalidate(weatherProvider);
@@ -65,8 +66,8 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
     _ => _message(
       theme,
       icon: Icons.cloud_off_outlined,
-      text: 'Could not load the weather.',
-      action: 'Try again',
+      text: tr('Could not load the weather.'),
+      action: tr('Try again'),
       onTap: () => ref.invalidate(weatherProvider),
     ),
   };
@@ -144,7 +145,7 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
                         ),
                         child: Icon(
                           Icons.refresh_rounded,
-                          semanticLabel: 'Refresh weather',
+                          semanticLabel: tr('Refresh weather'),
                           size: 14,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -228,7 +229,7 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      'High: ${weather.maxTemp.round()}°  •  Low: ${weather.minTemp.round()}°',
+                      tr('High: {0}°  •  Low: {1}°', [weather.maxTemp.round(), weather.minTemp.round()]),
                       style: AppTypography.bodySmall.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontSize: 12,
@@ -243,8 +244,8 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     [
-                      if (weather.airQuality case final aqi?) 'Air: ${airQualityLabel(aqi)} ($aqi)',
-                      if (weather.uvIndex case final uv?) 'UV index ${uv.round()}',
+                      if (weather.airQuality case final aqi?) tr('Air: {0} ({1})', [airQualityLabel(aqi), aqi]),
+                      if (weather.uvIndex case final uv?) tr('UV index {0}', [uv.round()]),
                     ].join('  •  '),
                     style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
@@ -304,7 +305,7 @@ class _WeatherTimelineState extends ConsumerState<WeatherTimeline> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              isNow ? 'Now' : DateFormat('ha').format(item.time).toLowerCase(),
+                              isNow ? tr('Now') : DateFormat('ha').format(item.time).toLowerCase(),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: isSelected || isNow ? FontWeight.bold : FontWeight.w500,

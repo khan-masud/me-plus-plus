@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
+import '../l10n/tr.dart';
 
 class BackupException implements Exception {
   const BackupException(this.message);
@@ -73,9 +74,9 @@ class BackupCodec {
         return _json(_gunzip(Uint8List.sublistView(bytes, 8)));
       case _encrypted:
         if (password == null || password.isEmpty) {
-          throw const BackupPasswordException('This backup is protected with a password.');
+          throw BackupPasswordException(tr('This backup is protected with a password.'));
         }
-        if (bytes.length < 8 + 16 + 12 + 16) throw const BackupException('This backup file is damaged.');
+        if (bytes.length < 8 + 16 + 12 + 16) throw BackupException(tr('This backup file is damaged.'));
         final salt = bytes.sublist(8, 24);
         final box = SecretBox(
           Uint8List.sublistView(bytes, 36, bytes.length - 16),
@@ -86,12 +87,12 @@ class BackupCodec {
         try {
           clear = await AesGcm.with256bits().decrypt(box, secretKey: await _key(password, salt));
         } on SecretBoxAuthenticationError {
-          throw const BackupPasswordException('Wrong password, or the file is damaged.');
+          throw BackupPasswordException(tr('Wrong password, or the file is damaged.'));
         }
         return _json(_gunzip(Uint8List.fromList(clear)));
       default:
         final legacy = _json(bytes);
-        if (legacy['magic'] != _legacyMagic) throw const BackupException('This is not a Me++ backup file.');
+        if (legacy['magic'] != _legacyMagic) throw BackupException(tr('This is not a Me++ backup file.'));
         return legacy;
     }
   }
@@ -104,7 +105,7 @@ class BackupCodec {
     try {
       return GZipDecoder().decodeBytes(bytes, verify: true);
     } catch (_) {
-      throw const BackupException('This backup file is damaged.');
+      throw BackupException(tr('This backup file is damaged.'));
     }
   }
 
@@ -115,6 +116,6 @@ class BackupCodec {
     } on FormatException {
       // Reported below.
     }
-    throw const BackupException('This is not a Me++ backup file.');
+    throw BackupException(tr('This is not a Me++ backup file.'));
   }
 }
