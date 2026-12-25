@@ -16,8 +16,7 @@ class OverviewCards extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final todoStatsAsync = ref.watch(todoStatsProvider);
-    final todayRoutinesAsync = ref.watch(todayRoutinesProvider);
-    final completionsAsync = ref.watch(todayCompletionsProvider);
+    final routineProgress = ref.watch(todayRoutineProgressProvider);
     final todaySpentAsync = ref.watch(todaySpentProvider);
     final notesAsync = ref.watch(notesProvider);
     final diaryAsync = ref.watch(diaryEntriesProvider);
@@ -40,22 +39,17 @@ class OverviewCards extends ConsumerWidget {
             // 1. Tasks Bento Card
             Expanded(
               child: todoStatsAsync.when(
-                data: (stats) {
-                  final total = stats.total;
-                  final completed = stats.completed;
-                  final pending = stats.pending;
-                  final fraction = total > 0 ? completed / total : 0.0;
-
-                  return _BentoStatCard(
-                    title: 'Pending Tasks',
-                    value: '$pending',
-                    subtitle: '$completed completed',
-                    icon: Icons.check_circle_outline_rounded,
-                    color: AppColors.primary,
-                    progressFraction: fraction,
-                    onTap: () => MainShellController.of(context)?.switchTab(1),
-                  );
-                },
+                data: (stats) => _BentoStatCard(
+                  title: 'Open Tasks',
+                  value: '${stats.open}',
+                  subtitle: stats.today.total == 0
+                      ? 'None for today'
+                      : '${stats.today.done} of ${stats.today.total} done today',
+                  icon: Icons.check_circle_outline_rounded,
+                  color: AppColors.primary,
+                  progressFraction: stats.today.total == 0 ? 0 : stats.today.done / stats.today.total,
+                  onTap: () => MainShellController.of(context)?.switchTab(1),
+                ),
                 loading: () => const _BentoLoadingCard(),
                 error: (_, __) => const _BentoErrorCard(),
               ),
@@ -64,7 +58,7 @@ class OverviewCards extends ConsumerWidget {
 
             // 2. Habits & Routines Bento Card
             Expanded(
-              child: _buildRoutineCard(todayRoutinesAsync, completionsAsync, context),
+              child: _buildRoutineCard(routineProgress, context),
             ),
           ],
         ),
@@ -103,37 +97,23 @@ class OverviewCards extends ConsumerWidget {
     );
   }
 
-  Widget _buildRoutineCard(
-    AsyncValue<List<dynamic>> routinesAsync,
-    AsyncValue<List<dynamic>> completionsAsync,
-    BuildContext context,
-  ) {
-    return routinesAsync.when(
-      data: (routines) {
-        return completionsAsync.when(
-          data: (completions) {
-            final total = routines.length;
-            final completed = completions.length;
-            final fraction = total > 0 ? (completed / total).clamp(0.0, 1.0) : 0.0;
-
-            return _BentoStatCard(
-              title: 'Habits & Routines',
-              value: '$completed / $total',
-              subtitle: total == 0 ? 'No routines' : (completed == total ? 'All completed!' : '${total - completed} remaining'),
-              icon: Icons.bolt_rounded,
-              color: AppColors.purple,
-              progressFraction: fraction,
-              onTap: () => MainShellController.of(context)?.switchTab(2),
-            );
-          },
-          loading: () => const _BentoLoadingCard(),
-          error: (_, __) => const _BentoErrorCard(),
-        );
-      },
-      loading: () => const _BentoLoadingCard(),
-      error: (_, __) => const _BentoErrorCard(),
-    );
-  }
+  Widget _buildRoutineCard(AsyncValue<({int done, int total})> progress, BuildContext context) => progress.when(
+        data: (p) => _BentoStatCard(
+          title: 'Routine Steps',
+          value: '${p.done} / ${p.total}',
+          subtitle: p.total == 0
+              ? 'Nothing today'
+              : p.done == p.total
+                  ? 'All completed!'
+                  : '${p.total - p.done} remaining',
+          icon: Icons.bolt_rounded,
+          color: AppColors.purple,
+          progressFraction: p.total == 0 ? 0 : p.done / p.total,
+          onTap: () => MainShellController.of(context)?.switchTab(2),
+        ),
+        loading: () => const _BentoLoadingCard(),
+        error: (_, __) => const _BentoErrorCard(),
+      );
 
   Widget _buildNotesDiaryCard(
     AsyncValue<List<dynamic>> notesAsync,

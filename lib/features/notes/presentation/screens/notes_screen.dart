@@ -32,11 +32,24 @@ const _noteColorsDark = [
   Color(0xFF5B2245), Color(0xFF442F19), Color(0xFF3C3F43),
 ];
 
-class NotesScreen extends ConsumerWidget {
+class NotesScreen extends ConsumerStatefulWidget {
   const NotesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotesScreen> createState() => _NotesScreenState();
+}
+
+class _NotesScreenState extends ConsumerState<NotesScreen> {
+  late final _search = TextEditingController(text: ref.read(noteSearchProvider));
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final notesAsync = ref.watch(filteredNotesProvider);
@@ -71,6 +84,7 @@ class NotesScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                 ),
                 child: TextField(
+                  controller: _search,
                   onChanged: (v) => ref.read(noteSearchProvider.notifier).state = v,
                   decoration: InputDecoration(
                     hintText: 'Search your notes',
@@ -78,7 +92,9 @@ class NotesScreen extends ConsumerWidget {
                     suffixIcon: ref.watch(noteSearchProvider).isNotEmpty 
                       ? IconButton(
                           icon: const Icon(Icons.close_rounded),
+                          tooltip: 'Clear search',
                           onPressed: () {
+                            _search.clear();
                             ref.read(noteSearchProvider.notifier).state = '';
                             FocusScope.of(context).unfocus();
                           },
@@ -105,7 +121,7 @@ class NotesScreen extends ConsumerWidget {
                     children: [
                       _FolderChip(
                         label: 'All',
-                        isActive: activeFolder == null,
+                        isActive: !folders.contains(activeFolder),
                         onTap: () => ref.read(noteFolderFilterProvider.notifier).state = null,
                       ),
                       ...folders.map((f) => Padding(
@@ -128,7 +144,7 @@ class NotesScreen extends ConsumerWidget {
               child: notesAsync.when(
                 data: (allNotes) {
                   final notes = allNotes;
-                  if (notes.isEmpty) return _emptyState(context);
+                  if (notes.isEmpty) return _emptyState(context, searching: _search.text.trim().isNotEmpty);
 
                   final isGrid = ref.watch(noteViewModeProvider);
 
@@ -214,7 +230,7 @@ class NotesScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'notes_fab',
-        onPressed: () => _openWithFadeSlide(context, const NoteEditorScreen()),
+        onPressed: () => _openWithFadeSlide(context, NoteEditorScreen(folder: activeFolder)),
         backgroundColor: theme.colorScheme.primaryContainer,
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -251,7 +267,7 @@ class NotesScreen extends ConsumerWidget {
         delete: (db) => db.deleteNote(note.id),
       );
 
-  Widget _emptyState(BuildContext context) {
+  Widget _emptyState(BuildContext context, {required bool searching}) {
     final theme = Theme.of(context);
     return Center(
       child: Column(
@@ -259,7 +275,7 @@ class NotesScreen extends ConsumerWidget {
         children: [
           Icon(Icons.lightbulb_outline_rounded, size: 80, color: theme.colorScheme.surfaceContainerHighest),
           const SizedBox(height: 20),
-          Text('Notes you add appear here', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Text(searching ? 'No notes match' : 'Notes you add appear here', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );

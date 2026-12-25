@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +7,11 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/reminder_planner.dart';
+import '../../../../core/widgets/task_checkbox.dart';
 import '../../data/routine_provider.dart';
+import '../widgets/routine_sheets.dart';
 
 class RoutineFocusPlayerDialog extends ConsumerStatefulWidget {
   final Routine routine;
@@ -25,115 +28,120 @@ class RoutineFocusPlayerDialog extends ConsumerStatefulWidget {
 }
 
 class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDialog> {
+  static const _notificationId = 2;
+
   int _currentIndex = 0;
-  int _secondsRemaining = 300; // default 5 minutes
-  int _totalStepSeconds = 300;
-  bool _isRunning = true;
-  Timer? _timer;
-  int _totalSessionSeconds = 0;
-  bool _isCompletedAll = false;
-  late DateTime _sessionStartTime;
+  late Duration _stepLength;
+  Timer? _ticker;
+
+  // Points in time instead of counted ticks: the screen may be off for most of
+  // a step.
+  Duration _spent = Duration.zero;
+  Duration _spentOnStep = Duration.zero;
+  DateTime? _runningSince;
+
+  int _done = 0;
+  bool _finished = false;
+  bool _recorded = false;
+  final _startedAt = DateTime.now();
+
+  bool get _isRunning => _runningSince != null;
+  Duration get _currentRun => _isRunning ? DateTime.now().difference(_runningSince!) : Duration.zero;
+  int get _secondsRemaining {
+    final left = _stepLength - _spentOnStep - _currentRun;
+    return left.isNegative ? 0 : (left.inMilliseconds / 1000).ceil();
+  }
 
   @override
   void initState() {
     super.initState();
-    _sessionStartTime = DateTime.now();
-    _initCurrentStepTimer();
-    _startTimer();
-  }
-
-  void _initCurrentStepTimer() {
-    if (_currentIndex < widget.items.length) {
-      final item = widget.items[_currentIndex];
-      int duration = 300; // default 5 minutes
-      if (item.startTime != null && item.endTime != null) {
-        try {
-          final sParts = item.startTime!.split(':').map(int.parse).toList();
-          final eParts = item.endTime!.split(':').map(int.parse).toList();
-          final sMins = sParts[0] * 60 + sParts[1];
-          final eMins = eParts[0] * 60 + eParts[1];
-          if (eMins > sMins) {
-            duration = (eMins - sMins) * 60;
-          }
-        } catch (_) {}
-      }
-      setState(() {
-        _secondsRemaining = duration;
-        _totalStepSeconds = duration;
-      });
-    }
-  }
-
-  void _startTimer() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      if (_isRunning) {
-        setState(() {
-          _totalSessionSeconds++;
-          if (_secondsRemaining > 0) {
-            _secondsRemaining--;
-          }
-        });
-      }
+    _startStep();
+    _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (_isRunning) setState(() {});
     });
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _ticker?.cancel();
+    NotificationService().cancelTimerEnd(_notificationId);
     super.dispose();
   }
 
-  Future<void> _completeCurrentStep({bool advance = true}) async {
+  static Duration _lengthOf(RoutineItem item) {
+    final start = parseReminderTimes(item.startTime).firstOrNull;
+    final end = parseReminderTimes(item.endTime).firstOrNull;
+    if (start == null || end == null) return const Duration(minutes: 5);
+    final minutes = (end.hour - start.hour) * 60 + end.minute - start.minute;
+    return Duration(minutes: minutes > 0 ? minutes : 5);
+  }
+
+  void _startStep() {
+    if (widget.items.isEmpty) return;
+    _stepLength = _lengthOf(widget.items[_currentIndex]);
+    _spentOnStep = Duration.zero;
+    _resume();
+  }
+
+  void _resume() {
+    _runningSince = DateTime.now();
+    final left = _stepLength - _spentOnStep;
+    if (left > Duration.zero) {
+      NotificationService().scheduleTimerEnd(
+        _notificationId,
+        DateTime.now().add(left),
+        'Time is up',
+        widget.items[_currentIndex].title,
+      );
+    }
+  }
+
+  void _pause() {
+    final run = _currentRun;
+    _spent += run;
+    _spentOnStep += run;
+    _runningSince = null;
+    NotificationService().cancelTimerEnd(_notificationId);
+  }
+
+  Future<void> _completeCurrentStep() async {
     HapticFeedback.mediumImpact();
     final db = ref.read(databaseProvider);
-    if (_currentIndex < widget.items.length) {
-      final currentItem = widget.items[_currentIndex];
-      await db.markRoutineItemCompleted(currentItem.id);
-    }
+    await db.markRoutineItemCompleted(widget.items[_currentIndex].id);
+    _done++;
+    if (mounted) _next();
+  }
 
-    if (advance) {
+  void _next() {
+    _pause();
+    setState(() {
       if (_currentIndex + 1 < widget.items.length) {
-        setState(() {
-          _currentIndex++;
-        });
-        _initCurrentStepTimer();
+        _currentIndex++;
+        _startStep();
       } else {
-        _finishEntireRoutine();
+        _finished = true;
       }
+    });
+    if (_finished) {
+      HapticFeedback.heavyImpact();
+      _record();
     }
   }
 
   void _skipCurrentStep() {
     HapticFeedback.lightImpact();
-    if (_currentIndex + 1 < widget.items.length) {
-      setState(() {
-        _currentIndex++;
-      });
-      _initCurrentStepTimer();
-    } else {
-      _finishEntireRoutine();
-    }
+    _next();
   }
 
-  Future<void> _finishEntireRoutine() async {
-    _timer?.cancel();
-    setState(() {
-      _isCompletedAll = true;
-    });
-    HapticFeedback.heavyImpact();
-
-    // Log Focus Session to Database
-    final db = ref.read(databaseProvider);
-    if (_totalSessionSeconds > 10) {
-      await db.addFocusSession(FocusSessionsCompanion(
-        sessionType: const Value('pomodoro'),
-        durationSeconds: Value(_totalSessionSeconds),
-        startTime: Value(_sessionStartTime),
-        endTime: Value(DateTime.now()),
-      ));
-    }
+  /// Also called when the screen is closed half way, so the time is not lost.
+  void _record() {
+    if (_recorded || _spent.inSeconds < 10) return;
+    _recorded = true;
+    ref.read(databaseProvider).addFocusSession(FocusSessionsCompanion.insert(
+          durationSeconds: _spent.inSeconds,
+          startTime: _startedAt,
+          endTime: DateTime.now(),
+        ));
   }
 
   String _formatTime(int totalSeconds) {
@@ -147,7 +155,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    if (_isCompletedAll) {
+    if (_finished) {
       return _buildCelebrationScreen(theme, isDark);
     }
 
@@ -161,11 +169,17 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
     final currentItem = widget.items[_currentIndex];
     final nextItem = (_currentIndex + 1 < widget.items.length) ? widget.items[_currentIndex + 1] : null;
     final progress = (_currentIndex + 1) / widget.items.length;
-    final timerProgress = _totalStepSeconds > 0 ? (_secondsRemaining / _totalStepSeconds).clamp(0.0, 1.0) : 0.0;
+    final timerProgress = (_secondsRemaining / _stepLength.inSeconds).clamp(0.0, 1.0);
     final subTasksAsync = ref.watch(routineSubTasksProvider(currentItem.id));
     final subTasks = subTasksAsync.valueOrNull ?? [];
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) return;
+        _pause();
+        _record();
+      },
+      child: Scaffold(
       backgroundColor: isDark ? const Color(0xFF090D16) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -191,7 +205,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
           IconButton(
             icon: Icon(_isRunning ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded),
             iconSize: 28,
-            onPressed: () => setState(() => _isRunning = !_isRunning),
+            onPressed: () => setState(_isRunning ? _pause : _resume),
             tooltip: _isRunning ? 'Pause Timer' : 'Resume Timer',
           ),
           const SizedBox(width: 8),
@@ -306,7 +320,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
                                     Icon(Icons.schedule_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
                                     const SizedBox(width: 4),
                                     Text(
-                                      '${currentItem.startTime} - ${currentItem.endTime ?? ''}',
+                                      stepTimeLabel(context, currentItem),
                                       style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                                     ),
                                   ],
@@ -329,27 +343,12 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
                                   padding: const EdgeInsets.only(bottom: 6),
                                   child: Row(
                                     children: [
-                                      GestureDetector(
-                                        onTap: () {
-                                          ref.read(databaseProvider).toggleRoutineSubTask(st.id, !st.isCompleted);
-                                        },
-                                        child: Container(
-                                          width: 18,
-                                          height: 18,
-                                          decoration: BoxDecoration(
-                                            color: st.isCompleted ? AppColors.success : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(5),
-                                            border: Border.all(
-                                              color: st.isCompleted ? AppColors.success : theme.colorScheme.outline,
-                                              width: 1.5,
-                                            ),
-                                          ),
-                                          child: st.isCompleted
-                                              ? const Icon(Icons.check_rounded, size: 13, color: Colors.white)
-                                              : null,
-                                        ),
+                                      TaskCheckbox(
+                                        checked: st.isCompleted,
+                                        label: st.title,
+                                        onTap: () =>
+                                            ref.read(databaseProvider).toggleRoutineSubTask(st.id, !st.isCompleted),
                                       ),
-                                      const SizedBox(width: 10),
                                       Expanded(
                                         child: Text(
                                           st.title,
@@ -436,7 +435,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () => _completeCurrentStep(advance: true),
+                      onPressed: _completeCurrentStep,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.success,
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -455,6 +454,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -481,7 +481,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
               ).animate().scale(duration: 500.ms, curve: Curves.elasticOut),
               const SizedBox(height: 24),
               Text(
-                'Routine Completed! 🎉',
+                _done == widget.items.length ? 'Routine Completed!' : 'Session Finished',
                 style: AppTypography.headingLarge.copyWith(
                   color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.bold,
@@ -490,7 +490,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
               ),
               const SizedBox(height: 8),
               Text(
-                'You successfully powered through ${widget.routine.title}',
+                widget.routine.title,
                 style: AppTypography.bodyMedium.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -512,7 +512,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
                       children: [
                         Text('Steps Done', style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 4),
-                        Text('${widget.items.length}', style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
+                        Text('$_done/${widget.items.length}', style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary)),
                       ],
                     ),
                     Container(width: 1, height: 32, color: theme.colorScheme.outline.withValues(alpha: 0.2)),
@@ -520,7 +520,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
                       children: [
                         Text('Total Time', style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 4),
-                        Text(_formatTime(_totalSessionSeconds), style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
+                        Text(_formatTime(_spent.inSeconds), style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: AppColors.success)),
                       ],
                     ),
                   ],

@@ -14,6 +14,7 @@ import 'core/services/backup_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/reminder_navigation.dart';
 import 'core/services/reminder_sync.dart';
+import 'core/services/unused_images.dart';
 import 'core/utils/recurrence.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
@@ -169,6 +170,7 @@ class _AppWithStartupTasksState extends ConsumerState<_AppWithStartupTasks> with
     try {
       await db.generateDueRecurring();
       await db.purgeExpiredTrash();
+      if (!kIsWeb) await deleteUnusedImages(db);
       await AppBackupService(db).runAutoBackupIfDue();
     } catch (e, stack) {
       debugPrint('Daily jobs failed: $e\n$stack');

@@ -8,24 +8,19 @@ final noteFolderFilterProvider = StateProvider<String?>((ref) => null);
 // Search query
 final noteSearchProvider = StateProvider<String>((ref) => '');
 
-// Reactive notes list
-final notesProvider = StreamProvider<List<Note>>((ref) {
-  final db = ref.watch(databaseProvider);
-  final folder = ref.watch(noteFolderFilterProvider);
-  return db.watchAllNotes(folder: folder);
-});
+final notesProvider = StreamProvider<List<Note>>((ref) => ref.watch(databaseProvider).watchAllNotes());
 
-// Filtered by search
+/// The visible notes: the chosen folder, or all notes that match the search.
 final filteredNotesProvider = Provider<AsyncValue<List<Note>>>((ref) {
-  final notesAsync = ref.watch(notesProvider);
+  final folder = ref.watch(noteFolderFilterProvider);
   final search = ref.watch(noteSearchProvider).toLowerCase().trim();
-
-  return notesAsync.whenData((notes) {
-    if (search.isEmpty) return notes;
-    return notes.where((n) =>
-      n.title.toLowerCase().contains(search) ||
-      n.content.toLowerCase().contains(search)
-    ).toList();
+  return ref.watch(notesProvider).whenData((notes) {
+    if (search.isNotEmpty) {
+      return notes.where((n) => '${n.title}\n${n.content}'.toLowerCase().contains(search)).toList();
+    }
+    // The last note of the chosen folder may just have left it.
+    if (folder == null || !notes.any((n) => n.folder == folder)) return notes;
+    return notes.where((n) => n.folder == folder).toList();
   });
 });
 

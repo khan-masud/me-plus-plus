@@ -7,7 +7,6 @@ import '../../features/routine/presentation/screens/routine_screen.dart';
 import '../../features/todo/presentation/screens/todo_screen.dart';
 import '../../features/todo/data/todo_provider.dart';
 import '../../features/routine/data/routine_provider.dart';
-import '../database/app_database.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
@@ -56,17 +55,9 @@ class _MainShellState extends ConsumerState<MainShell> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final currentIndex = ref.watch(shellTabProvider);
-    final todoStats = ref.watch(todoStatsProvider).valueOrNull;
-    final todayRoutines = ref.watch(todayRoutinesProvider).valueOrNull;
-    final todayCompletions = ref.watch(todayCompletionsProvider).valueOrNull ?? const <RoutineCompletion>[];
-    final completedRoutineItemIds = todayCompletions.map((c) => c.routineItemId).toSet();
-
-    final pendingCount = todoStats?.pending ?? 0;
-    int routinePendingCount = 0;
-    for (final routine in (todayRoutines ?? const <Routine>[])) {
-      final routineItems = ref.watch(routineItemsProvider(routine.id)).valueOrNull ?? const <RoutineItem>[];
-      routinePendingCount += routineItems.where((item) => !completedRoutineItemIds.contains(item.id)).length;
-    }
+    final pendingCount = ref.watch(todoCountsProvider).valueOrNull?.today ?? 0;
+    final routines = ref.watch(todayRoutineProgressProvider).valueOrNull;
+    final routinePendingCount = routines == null ? 0 : routines.total - routines.done;
 
     return MainShellController(
       switchTab: _switchTab,

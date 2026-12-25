@@ -1,5 +1,4 @@
-import 'dart:async';
-import 'package:drift/drift.dart' hide Column;
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +9,11 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
 import '../../data/routine_provider.dart';
-import 'routine_timer_dialog.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/task_checkbox.dart';
+import '../../../pomodoro/data/focus_timer.dart';
+import '../../../pomodoro/presentation/screens/pomodoro_screen.dart';
+import '../widgets/routine_sheets.dart';
 import 'routine_focus_player_dialog.dart';
 import '../widgets/routine_heatmap_sheet.dart';
 
@@ -42,7 +45,7 @@ class RoutineScreen extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
     final todayRoutinesAsync = ref.watch(todayRoutinesProvider);
     final priorityFilter = ref.watch(routinePriorityFilterProvider);
-    final completionsAsync = ref.watch(todayCompletionsProvider);
+    final progress = ref.watch(todayRoutineProgressProvider).valueOrNull;
 
     return Scaffold(
       body: SafeArea(
@@ -68,11 +71,10 @@ class RoutineScreen extends ConsumerWidget {
                       const SizedBox(height: 2),
                       todayRoutinesAsync.when(
                         data: (routines) {
-                          final total = routines.length;
-                          final done = completionsAsync.valueOrNull?.length ?? 0;
+                          final total = progress?.total ?? 0;
                           return Text(
                             total > 0
-                                ? '$total scheduled today • $done completed'
+                                ? '${progress!.done} of $total steps done today'
                                 : 'Build healthy daily habits & routines',
                             style: AppTypography.bodySmall.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
@@ -226,12 +228,7 @@ class RoutineScreen extends ConsumerWidget {
   }
 
   void _showAddRoutine(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _AddRoutineSheet(),
-    );
+    showFormSheet<void>(context, const RoutineSheet());
   }
 
   void _showManageRoutines(BuildContext context, WidgetRef ref) {
@@ -390,12 +387,7 @@ class _RoutineSection extends ConsumerWidget {
                 tooltip: 'Consistency Heatmap',
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (_) => RoutineHeatmapSheet(routine: routine),
-                  );
+                  showFormSheet<void>(context, RoutineHeatmapSheet(routine: routine));
                 },
               ),
 
@@ -454,7 +446,7 @@ class _RoutineSection extends ConsumerWidget {
                                   MaterialPageRoute(
                                     builder: (_) => RoutineFocusPlayerDialog(
                                       routine: routine,
-                                      items: visibleItems,
+                                      items: visibleItems.where((i) => !completedIds.contains(i.id)).toList(),
                                     ),
                                     fullscreenDialog: true,
                                   ),
@@ -534,12 +526,7 @@ class _RoutineSection extends ConsumerWidget {
   }
 
   void _addItem(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _AddEditRoutineItemSheet(routine: routine),
-    );
+    showFormSheet<void>(context, RoutineItemSheet(routine: routine));
   }
 }
 
@@ -559,12 +546,7 @@ class _RoutineItemTile extends ConsumerWidget {
   });
 
   void _showSubtasksSheet(BuildContext context, RoutineItem item) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _RoutineSubTasksQuickSheet(item: item),
-    );
+    showFormSheet<void>(context, _RoutineSubTasksQuickSheet(item: item));
   }
 
   @override
@@ -603,12 +585,7 @@ class _RoutineItemTile extends ConsumerWidget {
         child: InkWell(
           onTap: onToggle,
           onLongPress: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (_) => _AddEditRoutineItemSheet(routine: routine, item: item),
-            );
+            showFormSheet<void>(context, RoutineItemSheet(routine: routine, item: item));
           },
           borderRadius: BorderRadius.circular(12),
           child: Padding(
@@ -616,23 +593,7 @@ class _RoutineItemTile extends ConsumerWidget {
             child: Row(
               children: [
                 // 1-Tap Round Squircle Checkbox
-                GestureDetector(
-                  onTap: onToggle,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: isDone ? AppColors.success : Colors.transparent,
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(
-                        color: isDone ? AppColors.success : theme.colorScheme.outline,
-                        width: 1.8,
-                      ),
-                    ),
-                    child: isDone ? const Icon(Icons.check_rounded, size: 15, color: Colors.white) : null,
-                  ),
-                ),
-                const SizedBox(width: 10),
+                TaskCheckbox(checked: isDone, label: item.title, onTap: onToggle),
 
                 // Title & Subtasks Info
                 Expanded(
@@ -650,6 +611,11 @@ class _RoutineItemTile extends ConsumerWidget {
                           decoration: isDone ? TextDecoration.lineThrough : null,
                         ),
                       ),
+                      if (item.startTime != null)
+                        Text(
+                          stepTimeLabel(context, item),
+                          style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
                       if (totalSubTasks > 0) ...[
                         const SizedBox(height: 4),
                         GestureDetector(
@@ -689,12 +655,7 @@ class _RoutineItemTile extends ConsumerWidget {
                   icon: const Icon(Icons.play_circle_outline_rounded, size: 20, color: AppColors.warning),
                   tooltip: 'Start Focus',
                   visualDensity: VisualDensity.compact,
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => RoutineTimerDialog(item: item),
-                    );
-                  },
+                  onPressed: () => openFocusTimer(context, FocusTarget(title: item.title, routineItemId: item.id)),
                 ),
 
                 // Edit Action
@@ -704,12 +665,7 @@ class _RoutineItemTile extends ConsumerWidget {
                   tooltip: 'Edit Task',
                   visualDensity: VisualDensity.compact,
                   onPressed: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => _AddEditRoutineItemSheet(routine: routine, item: item),
-                    );
+                    showFormSheet<void>(context, RoutineItemSheet(routine: routine, item: item));
                   },
                 ),
               ],
@@ -923,26 +879,14 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
                           ),
                           child: Row(
                             children: [
-                              GestureDetector(
+                              TaskCheckbox(
+                                checked: st.isCompleted,
+                                label: st.title,
                                 onTap: () {
                                   HapticFeedback.lightImpact();
                                   ref.read(databaseProvider).toggleRoutineSubTask(st.id, !st.isCompleted);
                                 },
-                                child: Container(
-                                  width: 20,
-                                  height: 20,
-                                  decoration: BoxDecoration(
-                                    color: st.isCompleted ? AppColors.success : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: st.isCompleted ? AppColors.success : theme.colorScheme.outline,
-                                      width: 1.6,
-                                    ),
-                                  ),
-                                  child: st.isCompleted ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
-                                ),
                               ),
-                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   st.title,
@@ -1031,801 +975,6 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
   }
 }
 
-// ────────────────── ADD ROUTINE MODAL SHEET ──────────────────
-
-class _AddRoutineSheet extends ConsumerStatefulWidget {
-  const _AddRoutineSheet();
-
-  @override
-  ConsumerState<_AddRoutineSheet> createState() => _AddRoutineSheetState();
-}
-
-class _AddRoutineSheetState extends ConsumerState<_AddRoutineSheet> {
-  final _titleCtrl = TextEditingController();
-  final _descCtrl = TextEditingController();
-  final Set<int> _selectedDays = {DateTime.now().weekday};
-  final List<Map<String, dynamic>> _items = [];
-  final List<TimeOfDay> _reminderTimes = [];
-  int _routinePriority = 2;
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _descCtrl.dispose();
-    super.dispose();
-  }
-
-  void _addItem() {
-    setState(() {
-      _items.add({
-        'title': '',
-        'priority': 0,
-        'subTasks': <Map<String, dynamic>>[],
-      });
-    });
-  }
-
-  void _updateItemTitle(int index, String title) {
-    setState(() => _items[index]['title'] = title);
-  }
-
-  void _updateItemPriority(int index, int priority) {
-    setState(() => _items[index]['priority'] = priority);
-  }
-
-  void _removeItem(int index) {
-    setState(() => _items.removeAt(index));
-  }
-
-  Future<void> _save() async {
-    final title = _titleCtrl.text.trim();
-    if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Routine name is required')),
-      );
-      return;
-    }
-
-    if (_selectedDays.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select at least one day')),
-      );
-      return;
-    }
-
-    final validItems = _items.where((item) => (item['title'] as String).trim().isNotEmpty).toList();
-    if (validItems.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one routine task')),
-      );
-      return;
-    }
-
-    try {
-      final db = ref.read(databaseProvider);
-      final routineId = await db.addRoutine(
-        RoutinesCompanion(
-          title: Value(title),
-          description: Value(_descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim()),
-          priority: Value(_routinePriority),
-          days: Value(([..._selectedDays]..sort()).join(',')),
-          reminderTime: Value(
-            _reminderTimes.isEmpty
-                ? null
-                : _reminderTimes
-                    .map((t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}')
-                    .join(','),
-          ),
-          createdAt: Value(DateTime.now()),
-        ),
-      );
-
-      for (int i = 0; i < validItems.length; i++) {
-        final itemTitle = (validItems[i]['title'] as String).trim();
-        final itemPriority = validItems[i]['priority'] as int? ?? 0;
-        final itemId = await db.addRoutineItem(
-          RoutineItemsCompanion(
-            routineId: Value(routineId),
-            title: Value(itemTitle),
-            priority: Value(itemPriority),
-            sortOrder: Value(i),
-          ),
-        );
-
-        final subTasks = validItems[i]['subTasks'] as List<Map<String, dynamic>>;
-        for (int j = 0; j < subTasks.length; j++) {
-          final subTitle = (subTasks[j]['title'] as String?)?.trim() ?? '';
-          if (subTitle.isEmpty) continue;
-          await db.addRoutineSubTask(
-            RoutineSubTasksCompanion(
-              routineItemId: Value(itemId),
-              title: Value(subTitle),
-              isCompleted: const Value(false),
-              sortOrder: Value(j),
-              createdAt: Value(DateTime.now()),
-            ),
-          );
-        }
-      }
-
-
-      ref.read(activityLogProvider.notifier).log(
-        type: 'add',
-        entityType: 'routine',
-        entityTitle: title,
-      );
-
-      if (!mounted) return;
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Routine created successfully')),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save routine')),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-          top: 16,
-          left: 20,
-          right: 20,
-        ),
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header Row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'New Routine',
-                    style: AppTypography.headingMedium.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      FilledButton.icon(
-                        onPressed: _save,
-                        icon: const Icon(Icons.check_rounded, size: 16),
-                        label: const Text('Save'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.pop(context),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Title Input
-              TextField(
-                controller: _titleCtrl,
-                autofocus: true,
-                style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, fontSize: 16),
-                decoration: InputDecoration(
-                  hintText: 'Routine name (e.g. Morning Focus, Workout)...',
-                  hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65), fontSize: 14),
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Description Input
-              TextField(
-                controller: _descCtrl,
-                style: AppTypography.bodyMedium,
-                decoration: InputDecoration(
-                  hintText: 'Description or purpose (optional)...',
-                  hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65), fontSize: 13.5),
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // ── Repeat Days Selector (M T W T F S S) ──
-              Text(
-                'Repeat on Days',
-                style: AppTypography.labelMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].asMap().entries.map((e) {
-                  final day = e.key + 1;
-                  final isSelected = _selectedDays.contains(day);
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        isSelected ? _selectedDays.remove(day) : _selectedDays.add(day);
-                      });
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isSelected
-                            ? AppColors.primary
-                            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                        border: Border.all(
-                          color: isSelected ? AppColors.primary : theme.colorScheme.outline.withValues(alpha: 0.15),
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          e.value,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: isSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 16),
-
-              // ── Routine Priority ──
-              Text(
-                'Routine Priority',
-                style: AppTypography.labelMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _PriorityChip(
-                    label: 'Low',
-                    color: AppColors.info,
-                    isActive: _routinePriority == 1,
-                    onTap: () => setState(() => _routinePriority = 1),
-                  ),
-                  const SizedBox(width: 8),
-                  _PriorityChip(
-                    label: 'Medium',
-                    color: AppColors.warning,
-                    isActive: _routinePriority == 2,
-                    onTap: () => setState(() => _routinePriority = 2),
-                  ),
-                  const SizedBox(width: 8),
-                  _PriorityChip(
-                    label: 'High',
-                    color: AppColors.error,
-                    isActive: _routinePriority == 3,
-                    onTap: () => setState(() => _routinePriority = 3),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // ── Reminder Times ──
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Reminder Times',
-                    style: AppTypography.labelMedium.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () async {
-                      final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
-                      if (time != null && mounted) {
-                        setState(() {
-                          final already = _reminderTimes.any((t) => t.hour == time.hour && t.minute == time.minute);
-                          if (!already) {
-                            _reminderTimes.add(time);
-                            _reminderTimes.sort((a, b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
-                          }
-                        });
-                      }
-                    },
-                    icon: const Icon(Icons.add_alarm_rounded, size: 16),
-                    label: const Text('Add Time', style: TextStyle(fontSize: 12)),
-                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                  ),
-                ],
-              ),
-              if (_reminderTimes.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  children: _reminderTimes.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final time = entry.value;
-                    return Chip(
-                      label: Text(time.format(context), style: const TextStyle(fontSize: 12)),
-                      deleteIcon: const Icon(Icons.close_rounded, size: 14),
-                      onDeleted: () => setState(() => _reminderTimes.removeAt(index)),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: AppColors.warning.withValues(alpha: 0.12),
-                      side: BorderSide.none,
-                    );
-                  }).toList(),
-                ),
-              ],
-
-              const SizedBox(height: 16),
-
-              // ── Routine Tasks Builder ──
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Routine Tasks',
-                    style: AppTypography.labelMedium.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: _addItem,
-                    icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('Add Task', style: TextStyle(fontSize: 12)),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      foregroundColor: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-              if (_items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text(
-                    'Add tasks to complete in this routine',
-                    style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              if (_items.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                ...List.generate(_items.length, (index) {
-                  final item = _items[index];
-                  final priority = item['priority'] as int? ?? 0;
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                initialValue: item['title'] as String,
-                                onChanged: (v) => _updateItemTitle(index, v),
-                                style: const TextStyle(fontSize: 13.5),
-                                decoration: const InputDecoration(
-                                  hintText: 'Task name...',
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                  border: OutlineInputBorder(),
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 18),
-                              color: AppColors.error,
-                              onPressed: () => _removeItem(index),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            _PriorityChip(
-                              label: 'None',
-                              color: theme.colorScheme.onSurfaceVariant,
-                              isActive: priority == 0,
-                              onTap: () => _updateItemPriority(index, 0),
-                            ),
-                            const SizedBox(width: 6),
-                            _PriorityChip(
-                              label: 'Low',
-                              color: AppColors.info,
-                              isActive: priority == 1,
-                              onTap: () => _updateItemPriority(index, 1),
-                            ),
-                            const SizedBox(width: 6),
-                            _PriorityChip(
-                              label: 'Med',
-                              color: AppColors.warning,
-                              isActive: priority == 2,
-                              onTap: () => _updateItemPriority(index, 2),
-                            ),
-                            const SizedBox(width: 6),
-                            _PriorityChip(
-                              label: 'High',
-                              color: AppColors.error,
-                              isActive: priority == 3,
-                              onTap: () => _updateItemPriority(index, 3),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ────────────────── ADD / EDIT SINGLE ROUTINE TASK SHEET ──────────────────
-
-class _AddEditRoutineItemSheet extends ConsumerStatefulWidget {
-  final Routine routine;
-  final RoutineItem? item;
-
-  const _AddEditRoutineItemSheet({required this.routine, this.item});
-
-  @override
-  ConsumerState<_AddEditRoutineItemSheet> createState() => _AddEditRoutineItemSheetState();
-}
-
-class _AddEditRoutineItemSheetState extends ConsumerState<_AddEditRoutineItemSheet> {
-  final _titleController = TextEditingController();
-  int _priority = 0;
-  final List<Map<String, dynamic>> _subTasks = [];
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.item != null) {
-      _titleController.text = widget.item!.title;
-      _priority = widget.item!.priority;
-      _loadSubTasks();
-    }
-  }
-
-  Future<void> _loadSubTasks() async {
-    final db = ref.read(databaseProvider);
-    final existing = await db.watchRoutineSubTasks(widget.item!.id).first;
-    if (!mounted) return;
-    setState(() {
-      for (final st in existing) {
-        _subTasks.add({
-          'title': st.title,
-          'isCompleted': st.isCompleted,
-          'id': st.id,
-        });
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _titleController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (_titleController.text.trim().isEmpty) return;
-
-    final db = ref.read(databaseProvider);
-    int itemId;
-    if (widget.item == null) {
-      itemId = await db.addRoutineItem(RoutineItemsCompanion(
-        routineId: Value(widget.routine.id),
-        title: Value(_titleController.text.trim()),
-        priority: Value(_priority),
-        sortOrder: const Value(0),
-      ));
-      ref.read(activityLogProvider.notifier).log(
-        type: 'add',
-        entityType: 'routine',
-        entityTitle: _titleController.text.trim(),
-      );
-    } else {
-      itemId = widget.item!.id;
-      await db.updateRoutineItem(RoutineItemsCompanion(
-        id: Value(itemId),
-        routineId: Value(widget.routine.id),
-        title: Value(_titleController.text.trim()),
-        priority: Value(_priority),
-      ));
-      ref.read(activityLogProvider.notifier).log(
-        type: 'update',
-        entityType: 'routine',
-        entityTitle: _titleController.text.trim(),
-      );
-
-      final existing = await db.watchRoutineSubTasks(itemId).first;
-      for (final st in existing) {
-        await db.deleteRoutineSubTask(st.id);
-      }
-    }
-
-    for (int i = 0; i < _subTasks.length; i++) {
-      final title = (_subTasks[i]['title'] as String?)?.trim() ?? '';
-      if (title.isEmpty) continue;
-      await db.addRoutineSubTask(
-        RoutineSubTasksCompanion(
-          routineItemId: Value(itemId),
-          title: Value(title),
-          isCompleted: Value(_subTasks[i]['isCompleted'] ?? false),
-          sortOrder: Value(i),
-          createdAt: Value(DateTime.now()),
-        ),
-      );
-    }
-
-    if (mounted) Navigator.pop(context);
-  }
-
-  void _addSubTask() {
-    setState(() => _subTasks.add({'title': '', 'isCompleted': false}));
-  }
-
-  void _updateSubTask(int index, String title, bool isCompleted) {
-    setState(() => _subTasks[index] = {'title': title, 'isCompleted': isCompleted});
-  }
-
-  void _removeSubTask(int index) {
-    setState(() => _subTasks.removeAt(index));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-          top: 16,
-          left: 20,
-          right: 20,
-        ),
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    widget.item == null ? 'New Routine Task' : 'Edit Routine Task',
-                    style: AppTypography.headingMedium.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      FilledButton.icon(
-                        onPressed: _save,
-                        icon: const Icon(Icons.check_rounded, size: 16),
-                        label: const Text('Save'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.pop(context),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _titleController,
-                autofocus: widget.item == null,
-                style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, fontSize: 16),
-                decoration: InputDecoration(
-                  hintText: 'What needs to be done?',
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Priority Selector
-              Text(
-                'Task Priority',
-                style: AppTypography.labelMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _PriorityChip(
-                    label: 'None',
-                    color: theme.colorScheme.onSurfaceVariant,
-                    isActive: _priority == 0,
-                    onTap: () => setState(() => _priority = 0),
-                  ),
-                  const SizedBox(width: 6),
-                  _PriorityChip(
-                    label: 'Low',
-                    color: AppColors.info,
-                    isActive: _priority == 1,
-                    onTap: () => setState(() => _priority = 1),
-                  ),
-                  const SizedBox(width: 6),
-                  _PriorityChip(
-                    label: 'Med',
-                    color: AppColors.warning,
-                    isActive: _priority == 2,
-                    onTap: () => setState(() => _priority = 2),
-                  ),
-                  const SizedBox(width: 6),
-                  _PriorityChip(
-                    label: 'High',
-                    color: AppColors.error,
-                    isActive: _priority == 3,
-                    onTap: () => setState(() => _priority = 3),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Subtasks
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Subtasks',
-                    style: AppTypography.labelMedium.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: _addSubTask,
-                    icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('Add Item', style: TextStyle(fontSize: 12)),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      foregroundColor: AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-              if (_subTasks.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                ...List.generate(_subTasks.length, (index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6.0),
-                    child: Row(
-                      children: [
-                        Icon(Icons.drag_indicator_rounded, size: 16, color: theme.colorScheme.outline),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: TextFormField(
-                            initialValue: _subTasks[index]['title'],
-                            onChanged: (val) => _updateSubTask(index, val, _subTasks[index]['isCompleted'] ?? false),
-                            style: AppTypography.bodyMedium,
-                            decoration: InputDecoration(
-                              hintText: 'Subtask item...',
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                              ),
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 16),
-                          color: AppColors.error,
-                          onPressed: () => _removeSubTask(index),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ────────────────── MANAGE ROUTINES SCREEN ──────────────────
 
 class _ManageRoutinesScreen extends ConsumerWidget {
@@ -1900,14 +1049,14 @@ class _ManageRoutinesScreen extends ConsumerWidget {
                     IconButton(
                       icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                       onPressed: () => deleteWithUndo(
-        context,
-        ref,
-        type: 'routine',
-        id: r.id,
-        title: r.title,
-        message: 'Routine "${r.title}" deleted',
-        delete: (db) => db.deleteRoutine(r.id),
-      ),
+                        context,
+                        ref,
+                        type: 'routine',
+                        id: r.id,
+                        title: r.title,
+                        message: 'Routine "${r.title}" deleted',
+                        delete: (db) => db.deleteRoutine(r.id),
+                      ),
                     ),
                   ],
                 ),
@@ -1922,280 +1071,12 @@ class _ManageRoutinesScreen extends ConsumerWidget {
   }
 
   void _showEditRoutineSheet(BuildContext context, WidgetRef ref, Routine routine) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _EditRoutineSheet(routine: routine),
-    );
+    showFormSheet<void>(context, RoutineSheet(routine: routine));
   }
 
   String _formatDays(String days) {
     const names = {1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun'};
     return days.split(',').map((d) => names[int.tryParse(d)] ?? d).join(', ');
-  }
-}
-
-// ────────────────── EDIT ROUTINE MODAL SHEET ──────────────────
-
-class _EditRoutineSheet extends ConsumerStatefulWidget {
-  final Routine routine;
-
-  const _EditRoutineSheet({required this.routine});
-
-  @override
-  ConsumerState<_EditRoutineSheet> createState() => _EditRoutineSheetState();
-}
-
-class _EditRoutineSheetState extends ConsumerState<_EditRoutineSheet> {
-  late final TextEditingController _titleCtrl;
-  late final TextEditingController _descCtrl;
-  late final Set<int> _selectedDays;
-  final List<TimeOfDay> _reminderTimes = [];
-  int _routinePriority = 2;
-
-  @override
-  void initState() {
-    super.initState();
-    _titleCtrl = TextEditingController(text: widget.routine.title);
-    _descCtrl = TextEditingController(text: widget.routine.description ?? '');
-    _selectedDays = widget.routine.days
-        .split(',')
-        .map((d) => int.tryParse(d))
-        .whereType<int>()
-        .toSet();
-    _routinePriority = widget.routine.priority;
-    _parseReminderTimes(widget.routine.reminderTime);
-  }
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _descCtrl.dispose();
-    super.dispose();
-  }
-
-  void _parseReminderTimes(String? serialized) {
-    _reminderTimes.clear();
-    if (serialized == null || serialized.trim().isEmpty) return;
-    for (final token in serialized.split(',')) {
-      final parts = token.trim().split(':');
-      if (parts.length != 2) continue;
-      final hour = int.tryParse(parts[0]);
-      final minute = int.tryParse(parts[1]);
-      if (hour == null || minute == null) continue;
-      if (hour < 0 || hour > 23 || minute < 0 || minute > 59) continue;
-      _reminderTimes.add(TimeOfDay(hour: hour, minute: minute));
-    }
-    _reminderTimes.sort((a, b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
-  }
-
-  Future<void> _save() async {
-    final title = _titleCtrl.text.trim();
-    if (title.isEmpty) return;
-
-    final db = ref.read(databaseProvider);
-    await db.updateRoutine(
-      RoutinesCompanion(
-        id: Value(widget.routine.id),
-        title: Value(title),
-        description: Value(_descCtrl.text.trim().isEmpty ? null : _descCtrl.text.trim()),
-        priority: Value(_routinePriority),
-        days: Value(([..._selectedDays]..sort()).join(',')),
-        reminderTime: Value(
-          _reminderTimes.isEmpty
-              ? null
-              : _reminderTimes
-                  .map((t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}')
-                  .join(','),
-        ),
-      ),
-    );
-
-
-    ref.read(activityLogProvider.notifier).log(
-      type: 'update',
-      entityType: 'routine',
-      entityTitle: title,
-    );
-
-    if (mounted) Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-          top: 16,
-          left: 20,
-          right: 20,
-        ),
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Edit Routine',
-                    style: AppTypography.headingMedium.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      FilledButton.icon(
-                        onPressed: _save,
-                        icon: const Icon(Icons.check_rounded, size: 16),
-                        label: const Text('Save'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.pop(context),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _titleCtrl,
-                style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, fontSize: 16),
-                decoration: InputDecoration(
-                  hintText: 'Routine name...',
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _descCtrl,
-                style: AppTypography.bodyMedium,
-                decoration: InputDecoration(
-                  hintText: 'Description (optional)...',
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Days
-              Text(
-                'Repeat on Days',
-                style: AppTypography.labelMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].asMap().entries.map((e) {
-                  final day = e.key + 1;
-                  final isSelected = _selectedDays.contains(day);
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        isSelected ? _selectedDays.remove(day) : _selectedDays.add(day);
-                      });
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isSelected
-                            ? AppColors.primary
-                            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                        border: Border.all(
-                          color: isSelected ? AppColors.primary : theme.colorScheme.outline.withValues(alpha: 0.15),
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          e.value,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: isSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Priority
-              Text(
-                'Priority',
-                style: AppTypography.labelMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _PriorityChip(
-                    label: 'Low',
-                    color: AppColors.info,
-                    isActive: _routinePriority == 1,
-                    onTap: () => setState(() => _routinePriority = 1),
-                  ),
-                  const SizedBox(width: 8),
-                  _PriorityChip(
-                    label: 'Medium',
-                    color: AppColors.warning,
-                    isActive: _routinePriority == 2,
-                    onTap: () => setState(() => _routinePriority = 2),
-                  ),
-                  const SizedBox(width: 8),
-                  _PriorityChip(
-                    label: 'High',
-                    color: AppColors.error,
-                    isActive: _routinePriority == 3,
-                    onTap: () => setState(() => _routinePriority = 3),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -2242,51 +1123,6 @@ class _PriorityFilterTab extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                 color: isActive ? activeColor : theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PriorityChip extends StatelessWidget {
-  final String label;
-  final Color color;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const _PriorityChip({
-    required this.label,
-    required this.color,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isActive ? color.withValues(alpha: 0.15) : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isActive ? color : Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-              width: isActive ? 1.4 : 1.0,
-            ),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? color : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),

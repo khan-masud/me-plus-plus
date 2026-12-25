@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/providers/today_provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/recurrence.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../todo/data/todo_provider.dart';
 import '../../../routine/data/routine_provider.dart';
@@ -14,43 +16,24 @@ class DashboardTimeGraph extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final now = DateTime.now();
+    final now = ref.watch(todayProvider);
 
-    // 1. Fetch Tasks Stats
-    final todoStatsAsync = ref.watch(todoStatsProvider);
-    int taskTotal = 0;
-    int taskDone = 0;
-    double taskPercent = 0.0;
-    if (todoStatsAsync.valueOrNull != null) {
-      final stats = todoStatsAsync.value!;
-      taskTotal = stats.total;
-      taskDone = stats.completed;
-      if (taskTotal > 0) taskPercent = (taskDone / taskTotal).clamp(0.0, 1.0);
-    }
+    double share(int done, int total) => total == 0 ? 0 : (done / total).clamp(0.0, 1.0);
 
-    // 2. Fetch Routine Stats
-    final routinesAsync = ref.watch(todayRoutinesProvider);
-    final routineCompsAsync = ref.watch(todayCompletionsProvider);
-    int routineTotal = 0;
-    int routineDone = 0;
-    double routinePercent = 0.0;
-    if (routinesAsync.valueOrNull != null) {
-      routineTotal = routinesAsync.value!.length;
-      routineDone = routineCompsAsync.valueOrNull?.length ?? 0;
-      if (routineTotal > 0) routinePercent = (routineDone / routineTotal).clamp(0.0, 1.0);
-    }
+    final tasks = ref.watch(todoStatsProvider).valueOrNull?.today ?? (done: 0, total: 0);
+    final taskTotal = tasks.total;
+    final taskDone = tasks.done;
+    final taskPercent = share(taskDone, taskTotal);
 
-    // 3. Fetch Habits Stats
-    final habitsAsync = ref.watch(habitsProvider);
-    final habitCompsAsync = ref.watch(todayHabitCompletionsProvider);
-    int habitTotal = 0;
-    int habitDone = 0;
-    double habitPercent = 0.0;
-    if (habitsAsync.valueOrNull != null) {
-      habitTotal = habitsAsync.value!.length;
-      habitDone = habitCompsAsync.valueOrNull?.map((c) => c.habitId).toSet().length ?? 0;
-      if (habitTotal > 0) habitPercent = (habitDone / habitTotal).clamp(0.0, 1.0);
-    }
+    final routine = ref.watch(todayRoutineProgressProvider).valueOrNull ?? (done: 0, total: 0);
+    final routineTotal = routine.total;
+    final routineDone = routine.done;
+    final routinePercent = share(routineDone, routineTotal);
+
+    final habits = ref.watch(habitsProvider).valueOrNull ?? const [];
+    final habitTotal = habits.length;
+    final habitDone = ref.watch(habitsDoneTodayProvider).valueOrNull?.length ?? 0;
+    final habitPercent = share(habitDone, habitTotal);
 
     // Overall Consistency Score
     final overallDenominator = (taskTotal > 0 ? 1 : 0) + (routineTotal > 0 ? 1 : 0) + (habitTotal > 0 ? 1 : 0);
@@ -60,8 +43,8 @@ class DashboardTimeGraph extends ConsumerWidget {
     final consistencyScore = (overallPercent * 100).toInt();
 
     // Current week dates (Monday to Sunday)
-    final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-    final weekDays = List.generate(7, (i) => startOfWeek.add(Duration(days: i)));
+    final startOfWeek = addDays(now, 1 - now.weekday);
+    final weekDays = List.generate(7, (i) => addDays(startOfWeek, i));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

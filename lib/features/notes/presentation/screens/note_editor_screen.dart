@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide Column;
@@ -11,18 +12,20 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
+import '../../data/notes_provider.dart';
 import 'note_version_history_screen.dart';
 
 class NoteEditorScreen extends ConsumerStatefulWidget {
   final Note? note;
   final String? initialContent;
-  const NoteEditorScreen({super.key, this.note, this.initialContent});
+  final String? folder;
+  const NoteEditorScreen({super.key, this.note, this.initialContent, this.folder});
 
   @override
   ConsumerState<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
 
-class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
+class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with WidgetsBindingObserver {
   late TextEditingController _titleCtrl;
   late TextEditingController _contentCtrl;
   late FocusNode _contentFocus;
@@ -32,17 +35,27 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   bool _isPinned = false;
   bool _hasChanges = false;
 
-  bool get isEditing => widget.note != null;
+  late final AppDatabase _db;
+  late final ActivityLogNotifier _log;
+  late int? _noteId = widget.note?.id;
+  String _lastText = '';
+  Timer? _autosave;
+  Future<void> _pendingSave = Future.value();
+  bool _keptOldVersion = false;
+  bool _didSave = false;
 
   @override
   void initState() {
     super.initState();
     _titleCtrl = TextEditingController(text: widget.note?.title ?? '');
     _contentCtrl = TextEditingController(text: widget.note?.content ?? widget.initialContent ?? '');
-    _hasChanges = widget.initialContent != null;
+    _db = ref.read(databaseProvider);
+    _log = ref.read(activityLogProvider.notifier);
+    WidgetsBinding.instance.addObserver(this);
+    _lastText = '${_titleCtrl.text}\n${_contentCtrl.text}';
     _contentFocus = FocusNode();
     _titleFocus = FocusNode();
-    _folder = widget.note?.folder;
+    _folder = widget.note?.folder ?? widget.folder;
     _colorIndex = widget.note?.colorIndex ?? 0;
     _isPinned = widget.note?.isPinned ?? false;
 
@@ -50,10 +63,26 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _contentCtrl.addListener(_onTextChanged);
     _titleFocus.addListener(_onFocusChanged);
     _contentFocus.addListener(_onFocusChanged);
+    if (widget.initialContent != null) _changed();
   }
 
   void _onTextChanged() {
+    // Moving the cursor notifies as well.
+    final text = '${_titleCtrl.text}\n${_contentCtrl.text}';
+    if (text == _lastText) return;
+    _lastText = text;
+    _changed();
+  }
+
+  void _changed() {
     _hasChanges = true;
+    _autosave?.cancel();
+    _autosave = Timer(const Duration(seconds: 2), _persist);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _persist();
   }
 
   void _onFocusChanged() {
@@ -63,6 +92,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _autosave?.cancel();
     _titleCtrl.dispose();
     _contentCtrl.dispose();
     _contentFocus.dispose();
@@ -73,7 +104,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   String _plainTextFromMarkdown(String markdown) {
     return markdown
         .replaceAll(RegExp(r'!\[[^\]]*\]\([^\)]+\)'), ' ')
-        .replaceAll(RegExp(r'\[([^\]]+)\]\([^\)]+\)'), r'$1')
+        .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^\)]+\)'), (m) => m[1]!)
         .replaceAll(RegExp(r'^\s*#{1,6}\s*', multiLine: true), '')
         .replaceAll(RegExp(r'^\s*>\s?', multiLine: true), '')
         .replaceAll(RegExp(r'^\s*[-*+]\s+\[( |x)\]\s*', multiLine: true), '')
@@ -85,64 +116,83 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
         .trim();
   }
 
-  Future<void> _save() async {
-    final title = _titleCtrl.text.trim();
+  /// Writes the current text. Calls are queued, so a new note is inserted once
+  /// and every later call updates it.
+  Future<void> _persist() => _pendingSave = _pendingSave.then((_) => _write());
+
+  Future<void> _write() async {
+    _autosave?.cancel();
+    if (!_hasChanges) return;
     final content = _contentCtrl.text;
+    final title = _titleFor(_titleCtrl.text.trim(), content);
+    if (title == null && _noteId == null) return;
+    _hasChanges = false;
 
-    final plainContent = _plainTextFromMarkdown(content);
-    final finalTitle = title.isEmpty && plainContent.isNotEmpty
-        ? (plainContent.length > 40
-            ? '${plainContent.substring(0, 40).trim()}...'
-            : plainContent)
-        : title;
-
-    if (finalTitle.isEmpty && content.isEmpty) return; 
-
-    final db = ref.read(databaseProvider);
     final now = DateTime.now();
-
-    if (isEditing) {
-      final original = widget.note!;
-      // Auto snapshot previous revision if title or content changed
-      if (original.title != finalTitle || original.content != content) {
-        await db.addNoteVersion(NoteVersionsCompanion(
-          noteId: Value(original.id),
-          title: Value(original.title),
+    final entry = NotesCompanion(
+      title: Value(title ?? 'Untitled'),
+      content: Value(content),
+      folder: Value(_folder),
+      colorIndex: Value(_colorIndex),
+      isPinned: Value(_isPinned),
+      updatedAt: Value(now),
+    );
+    final id = _noteId;
+    if (id == null) {
+      _noteId = await _db.addNote(entry.copyWith(createdAt: Value(now)));
+    } else {
+      final original = widget.note;
+      // One earlier version per visit, not one per autosave.
+      if (original != null &&
+          !_keptOldVersion &&
+          (original.title != entry.title.value || original.content != content)) {
+        _keptOldVersion = true;
+        await _db.addNoteVersion(NoteVersionsCompanion.insert(
+          noteId: original.id,
+          title: original.title,
           content: Value(original.content),
-          createdAt: Value(original.updatedAt),
+          createdAt: original.updatedAt,
         ));
       }
-
-      await db.updateNote(NotesCompanion(
-        id: Value(original.id),
-        title: Value(finalTitle),
-        content: Value(content),
-        folder: Value(_folder),
-        colorIndex: Value(_colorIndex),
-        isPinned: Value(_isPinned),
-        updatedAt: Value(now),
-      ));
-      ref.read(activityLogProvider.notifier).log(
-        type: 'update',
-        entityType: 'note',
-        entityTitle: finalTitle,
-      );
-    } else {
-      await db.addNote(NotesCompanion(
-        title: Value(finalTitle),
-        content: Value(content),
-        folder: Value(_folder),
-        colorIndex: Value(_colorIndex),
-        isPinned: Value(_isPinned),
-        createdAt: Value(now),
-        updatedAt: Value(now),
-      ));
-      ref.read(activityLogProvider.notifier).log(
-        type: 'add',
-        entityType: 'note',
-        entityTitle: finalTitle,
-      );
+      await _db.updateNote(entry.copyWith(id: Value(id)));
     }
+    _didSave = true;
+  }
+
+  /// The title typed, or the beginning of the text. Null for an empty note.
+  String? _titleFor(String typed, String content) {
+    if (typed.isNotEmpty) return typed.length > 500 ? typed.substring(0, 500) : typed;
+    if (content.trim().isEmpty) return null;
+    final plain = _plainTextFromMarkdown(content);
+    if (plain.isEmpty) return 'Untitled';
+    return plain.length > 40 ? '${plain.characters.take(40).toString().trim()}...' : plain;
+  }
+
+  Future<void> _finish() async {
+    await _persist();
+    if (!_didSave) return;
+    _log.log(
+      type: widget.note == null ? 'add' : 'update',
+      entityType: 'note',
+      entityTitle: _titleFor(_titleCtrl.text.trim(), _contentCtrl.text) ?? 'Untitled',
+    );
+  }
+
+  Future<void> _showVersions() async {
+    await _persist();
+    final before = await _db.getNote(_noteId!);
+    if (!mounted || before == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => NoteVersionHistoryScreen(note: before)),
+    );
+    final after = await _db.getNote(before.id);
+    if (!mounted || after == null || (after.title == before.title && after.content == before.content)) return;
+    // A version was restored; without this the old text would be saved again.
+    _lastText = '${after.title}\n${after.content}';
+    _titleCtrl.text = after.title;
+    _contentCtrl.text = after.content;
+    _autosave?.cancel();
+    _hasChanges = false;
   }
 
   // Formatting helpers
@@ -679,10 +729,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
     return PopScope(
       canPop: true,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop && _hasChanges) {
-          await _save();
-        }
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _finish();
       },
       child: Scaffold(
         backgroundColor: effectiveBg,
@@ -694,24 +742,22 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           actions: [
-            if (isEditing)
+            if (widget.note != null)
               IconButton(
                 icon: Icon(Icons.history_rounded, color: textColor),
                 tooltip: 'Version history',
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => NoteVersionHistoryScreen(note: widget.note!),
-                    ),
-                  );
-                },
+                onPressed: _showVersions,
               ),
             IconButton(
               icon: Icon(
                 _isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                 color: _isPinned ? theme.colorScheme.primary : textColor,
               ),
-              onPressed: () => setState(() { _isPinned = !_isPinned; _hasChanges = true; }),
+              tooltip: _isPinned ? 'Unpin' : 'Pin',
+              onPressed: () => setState(() {
+                _isPinned = !_isPinned;
+                _changed();
+              }),
             ),
           ],
         ),
@@ -781,7 +827,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     TextField(
                       controller: _contentCtrl,
                       focusNode: _contentFocus,
-                      autofocus: !isEditing,
+                      autofocus: widget.note == null,
                       cursorColor: theme.colorScheme.primary,
                       style: AppTypography.noteContent.copyWith(
                         color: textColor,
@@ -1002,7 +1048,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     
                     return GestureDetector(
                       onTap: () {
-                        setState(() { _colorIndex = e.key; _hasChanges = true; });
+                        setState(() { _colorIndex = e.key; _changed(); });
                         Navigator.pop(ctx);
                       },
                       child: Container(
@@ -1054,15 +1100,35 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 ),
                 onSubmitted: (val) {
                   if (val.trim().isNotEmpty) {
-                    setState(() { _folder = val.trim(); _hasChanges = true; });
+                    setState(() { _folder = val.trim(); _changed(); });
                     Navigator.pop(ctx);
                   }
                 },
               ),
               const SizedBox(height: 12),
+              Consumer(
+                builder: (_, ref, __) => Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final folder in ref.watch(noteFoldersProvider).valueOrNull ?? const <String>[])
+                      ChoiceChip(
+                        label: Text(folder),
+                        selected: folder == _folder,
+                        onSelected: (_) {
+                          setState(() {
+                            _folder = folder;
+                            _changed();
+                          });
+                          Navigator.pop(ctx);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: () {
-                  setState(() { _folder = null; _hasChanges = true; });
+                  setState(() { _folder = null; _changed(); });
                   Navigator.pop(ctx);
                 },
                 child: const Text('Clear Folder'),

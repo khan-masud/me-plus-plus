@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/providers/today_provider.dart';
+import '../../../core/utils/recurrence.dart';
+import 'due.dart';
 
 // Last 5 used tag suggestions (sorted by updatedAt descending)
 final usedTagsProvider = StreamProvider<List<String>>((ref) {
@@ -44,127 +47,61 @@ final allTodosStreamProvider = StreamProvider<List<Todo>>((ref) {
   return db.watchAllTodos();
 });
 
-// Helper date comparison
-bool _isSameDay(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
+bool _inFilter(Todo t, TodoFilter filter, DateTime now) {
+  final afterToday = addDays(startOfDay(now), 1);
+  return switch (filter) {
+    TodoFilter.today => isDueByToday(t, now),
+    TodoFilter.upcoming => !t.isCompleted &&
+        t.dueDate != null &&
+        !t.dueDate!.isBefore(afterToday) &&
+        t.dueDate!.isBefore(addDays(afterToday, 7)),
+    TodoFilter.overdue => isOverdue(t, now),
+    TodoFilter.all => !t.isCompleted,
+    TodoFilter.completed => t.isCompleted,
+  };
+}
 
-// Filtered todo list based on smart view
-final todosProvider = Provider<AsyncValue<List<Todo>>>((ref) {
-  final allTodosAsync = ref.watch(allTodosStreamProvider);
-  final filter = ref.watch(todoFilterProvider);
-
-  return allTodosAsync.whenData((todos) {
+final todoCountsProvider =
+    Provider<AsyncValue<({int today, int upcoming, int overdue, int all, int completed})>>((ref) {
+  ref.watch(todayProvider);
+  return ref.watch(allTodosStreamProvider).whenData((todos) {
     final now = DateTime.now();
-    final startOfToday = DateTime(now.year, now.month, now.day);
-    final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
-    final next7Days = endOfToday.add(const Duration(days: 7));
-
-    switch (filter) {
-      case TodoFilter.today:
-        return todos.where((t) {
-          if (t.isCompleted) return false;
-          if (t.dueDate == null) return false;
-          return _isSameDay(t.dueDate!, now);
-        }).toList();
-
-      case TodoFilter.upcoming:
-        return todos.where((t) {
-          if (t.isCompleted) return false;
-          if (t.dueDate == null) return false;
-          return t.dueDate!.isAfter(endOfToday) && t.dueDate!.isBefore(next7Days.add(const Duration(seconds: 1)));
-        }).toList();
-
-      case TodoFilter.overdue:
-        return todos.where((t) {
-          if (t.isCompleted) return false;
-          if (t.dueDate == null) return false;
-          return t.dueDate!.isBefore(startOfToday);
-        }).toList();
-
-      case TodoFilter.all:
-        return todos.where((t) => !t.isCompleted).toList();
-
-      case TodoFilter.completed:
-        return todos.where((t) => t.isCompleted).toList();
-    }
-  });
-});
-
-// Smart Filter Counts
-final todoCountsProvider = Provider<AsyncValue<({int today, int upcoming, int overdue, int all, int completed})>>((ref) {
-  final allTodosAsync = ref.watch(allTodosStreamProvider);
-
-  return allTodosAsync.whenData((todos) {
-    final now = DateTime.now();
-    final startOfToday = DateTime(now.year, now.month, now.day);
-    final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
-    final next7Days = endOfToday.add(const Duration(days: 7));
-
-    int todayCount = 0;
-    int upcomingCount = 0;
-    int overdueCount = 0;
-    int allIncompleteCount = 0;
-    int completedCount = 0;
-
-    for (final t in todos) {
-      if (t.isCompleted) {
-        completedCount++;
-      } else {
-        allIncompleteCount++;
-        if (t.dueDate != null) {
-          if (_isSameDay(t.dueDate!, now)) {
-            todayCount++;
-          } else if (t.dueDate!.isBefore(startOfToday)) {
-            overdueCount++;
-          } else if (t.dueDate!.isAfter(endOfToday) && t.dueDate!.isBefore(next7Days.add(const Duration(seconds: 1)))) {
-            upcomingCount++;
-          }
-        }
-      }
-    }
-
+    int count(TodoFilter f) => todos.where((t) => _inFilter(t, f, now)).length;
     return (
-      today: todayCount,
-      upcoming: upcomingCount,
-      overdue: overdueCount,
-      all: allIncompleteCount,
-      completed: completedCount,
+      today: count(TodoFilter.today),
+      upcoming: count(TodoFilter.upcoming),
+      overdue: count(TodoFilter.overdue),
+      all: count(TodoFilter.all),
+      completed: count(TodoFilter.completed),
     );
   });
 });
 
-// Filtered todo list with search query applied
+/// The visible list: the chosen tab, or every task that matches the search.
 final filteredTodosProvider = Provider<AsyncValue<List<Todo>>>((ref) {
-  final todosAsync = ref.watch(todosProvider);
-  final searchQuery = ref.watch(todoSearchProvider).toLowerCase().trim();
-
-  if (searchQuery.isEmpty) return todosAsync;
-
-  return todosAsync.whenData(
-    (todos) => todos.where((t) {
-      final title = t.title.toLowerCase();
-      final desc = (t.description ?? '').toLowerCase();
-      String tagsStr = '';
-      try {
-        if (t.tags.isNotEmpty) {
-          tagsStr = (List<String>.from(jsonDecode(t.tags))).join(' ').toLowerCase();
-        }
-      } catch (_) {}
-      return title.contains(searchQuery) ||
-          desc.contains(searchQuery) ||
-          tagsStr.contains(searchQuery);
-    }).toList(),
-  );
+  ref.watch(todayProvider);
+  final filter = ref.watch(todoFilterProvider);
+  final query = ref.watch(todoSearchProvider).toLowerCase().trim();
+  return ref.watch(allTodosStreamProvider).whenData((todos) {
+    if (query.isNotEmpty) {
+      return todos
+          .where((t) => '${t.title}\n${t.description ?? ''}\n${t.tags}'.toLowerCase().contains(query))
+          .toList();
+    }
+    final now = DateTime.now();
+    return todos.where((t) => _inFilter(t, filter, now)).toList();
+  });
 });
 
-// Todo stats
-final todoStatsProvider = StreamProvider<({int total, int completed, int pending})>((ref) {
-  final db = ref.watch(databaseProvider);
-  return db.watchAllTodos().map((todos) => (
-    total: todos.length,
-    completed: todos.where((t) => t.isCompleted).length,
-    pending: todos.where((t) => !t.isCompleted).length,
-  ));
+/// Open tasks, and how far today's work is: what is due by now plus what was
+/// finished today.
+final todoStatsProvider = Provider<AsyncValue<({int open, ({int done, int total}) today})>>((ref) {
+  final today = ref.watch(todayProvider);
+  return ref.watch(allTodosStreamProvider).whenData((todos) {
+    final done = todos.where((t) => t.isCompleted && isSameDay(t.updatedAt, today)).length;
+    final due = todos.where((t) => isDueByToday(t, today)).length;
+    return (open: todos.where((t) => !t.isCompleted).length, today: (done: done, total: done + due));
+  });
 });
 
 // --- SUBTASKS ---

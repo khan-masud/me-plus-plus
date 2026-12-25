@@ -418,7 +418,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
         delete: (db) => db.deleteLink(link.id),
       );
 
-  static const _allowedSchemes = {'https', 'http', 'mailto', 'tel'};
+  static const _allowedSchemes = {'https', 'http', 'mailto', 'tel', 'sms'};
 
   Future<void> _openLink(String urlString) async {
     var normalized = LinkMetadataService.normalizeUrl(urlString);
@@ -1685,7 +1685,7 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
     }
 
     final normalizedUrl = LinkMetadataService.normalizeUrl(url);
-    final finalTitle = title.isNotEmpty ? title : (Uri.tryParse(normalizedUrl)?.host ?? normalizedUrl);
+    final finalTitle = title.isNotEmpty ? title : _titleFromUrl(normalizedUrl);
 
     final db = ref.read(databaseProvider);
     if (widget.link != null) {
@@ -1905,4 +1905,9 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
       ),
     );
   }
+}
+
+String _titleFromUrl(String url) {
+  final host = Uri.tryParse(url)?.host ?? '';
+  return host.isNotEmpty ? host : url.split(':').last;
 }

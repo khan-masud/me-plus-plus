@@ -1,218 +1,136 @@
 import 'dart:async';
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:math' as math;
-import '../../../../core/database/app_database.dart';
-import '../../../../core/database/database_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../data/focus_timer.dart';
 
-enum PomodoroPhase { focus, shortBreak, longBreak }
+extension on FocusPhase {
+  Color get color => switch (this) {
+        FocusPhase.focus => AppColors.error,
+        FocusPhase.shortBreak => AppColors.success,
+        FocusPhase.longBreak => AppColors.info,
+      };
+
+  IconData get icon => switch (this) {
+        FocusPhase.focus => Icons.local_fire_department_rounded,
+        FocusPhase.shortBreak => Icons.coffee_rounded,
+        FocusPhase.longBreak => Icons.self_improvement_rounded,
+      };
+}
+
+/// Opens the focus timer for a task or a routine step.
+Future<void> openFocusTimer(BuildContext context, FocusTarget target) => Navigator.of(context)
+    .push(MaterialPageRoute<void>(builder: (_) => PomodoroScreen(target: target)));
 
 class PomodoroScreen extends ConsumerStatefulWidget {
-  const PomodoroScreen({super.key});
+  const PomodoroScreen({super.key, this.target});
+
+  final FocusTarget? target;
 
   @override
   ConsumerState<PomodoroScreen> createState() => _PomodoroScreenState();
 }
 
-class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProviderStateMixin {
-  // Durations (in minutes)
-  int _focusDuration = 25;
-  int _shortBreakDuration = 5;
-  int _longBreakDuration = 15;
-  final int _sessionsBeforeLongBreak = 4;
+class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
+  Timer? _ticker;
 
-  PomodoroPhase _phase = PomodoroPhase.focus;
-  int _completedSessions = 0;
-  int _remainingSeconds = 25 * 60;
-  bool _isRunning = false;
-  Timer? _timer;
-  DateTime? _sessionStart;
-
-  late AnimationController _ringController;
-
-  int get _totalSeconds {
-    switch (_phase) {
-      case PomodoroPhase.focus:
-        return _focusDuration * 60;
-      case PomodoroPhase.shortBreak:
-        return _shortBreakDuration * 60;
-      case PomodoroPhase.longBreak:
-        return _longBreakDuration * 60;
-    }
-  }
-
-  double get _progress => 1.0 - (_remainingSeconds / _totalSeconds);
-
-  Color get _phaseColor {
-    switch (_phase) {
-      case PomodoroPhase.focus:
-        return AppColors.error;
-      case PomodoroPhase.shortBreak:
-        return AppColors.success;
-      case PomodoroPhase.longBreak:
-        return AppColors.info;
-    }
-  }
-
-  String get _phaseLabel {
-    switch (_phase) {
-      case PomodoroPhase.focus:
-        return 'Focus Time';
-      case PomodoroPhase.shortBreak:
-        return 'Short Break';
-      case PomodoroPhase.longBreak:
-        return 'Long Break';
-    }
-  }
-
-  IconData get _phaseIcon {
-    switch (_phase) {
-      case PomodoroPhase.focus:
-        return Icons.local_fire_department_rounded;
-      case PomodoroPhase.shortBreak:
-        return Icons.coffee_rounded;
-      case PomodoroPhase.longBreak:
-        return Icons.self_improvement_rounded;
-    }
-  }
+  FocusTimer get _timer => ref.read(focusTimerProvider.notifier);
 
   @override
   void initState() {
     super.initState();
-    _ringController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-    _remainingSeconds = _focusDuration * 60;
+    if (widget.target != null) WidgetsBinding.instance.addPostFrameCallback((_) => _switchTarget());
+  }
+
+  /// A timer that is running for something else is only replaced on request.
+  Future<void> _switchTarget() async {
+    final target = widget.target!;
+    final current = await ref.read(focusTimerProvider.future);
+    if (!mounted || current.target == target) return;
+    if (current.isRunning) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('A timer is running'),
+          content: Text('Stop it and focus on "${target.title}" instead? The time so far is saved.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it running')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Switch')),
+          ],
+        ),
+      );
+      if (replace != true) return;
+    }
+    await _timer.setTarget(target);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _ringController.dispose();
+    _ticker?.cancel();
     super.dispose();
   }
 
-  void _start() {
-    setState(() {
-      _isRunning = true;
-      _sessionStart ??= DateTime.now();
-    });
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_remainingSeconds <= 0) {
-        _onPhaseComplete();
-      } else {
-        setState(() => _remainingSeconds--);
-      }
-    });
-  }
-
-  void _pause() {
-    _timer?.cancel();
-    setState(() => _isRunning = false);
-  }
-
-  void _reset() {
-    _timer?.cancel();
-    _sessionStart = null;
-    setState(() {
-      _isRunning = false;
-      _remainingSeconds = _totalSeconds;
-    });
-  }
-
-  void _skip() {
-    _timer?.cancel();
-    _onPhaseComplete();
-  }
-
-  void _onPhaseComplete() {
-    _timer?.cancel();
-
-    // Save focus session to DB
-    if (_phase == PomodoroPhase.focus && _sessionStart != null) {
-      final elapsedSeconds = _totalSeconds - _remainingSeconds;
-      if (elapsedSeconds > 0) {
-        ref.read(databaseProvider).addFocusSession(
-              FocusSessionsCompanion(
-                sessionType: const Value('pomodoro'),
-                durationSeconds: Value(elapsedSeconds),
-                startTime: Value(_sessionStart!),
-                endTime: Value(DateTime.now()),
-              ),
-            );
-      }
+  void _tickWhile(bool running) {
+    if (!running) {
+      _ticker?.cancel();
+      _ticker = null;
+    } else {
+      _ticker ??= Timer.periodic(const Duration(milliseconds: 500), (_) => setState(() {}));
     }
-    _sessionStart = null;
+  }
+
+  void _showFinished(FocusPhase finished, FocusPhase next) {
     HapticFeedback.heavyImpact();
-
-    setState(() {
-      _isRunning = false;
-      if (_phase == PomodoroPhase.focus) {
-        _completedSessions++;
-        if (_completedSessions % _sessionsBeforeLongBreak == 0) {
-          _phase = PomodoroPhase.longBreak;
-          _remainingSeconds = _longBreakDuration * 60;
-        } else {
-          _phase = PomodoroPhase.shortBreak;
-          _remainingSeconds = _shortBreakDuration * 60;
-        }
-      } else {
-        _phase = PomodoroPhase.focus;
-        _remainingSeconds = _focusDuration * 60;
-      }
-    });
-
-    // Show completion dialog
-    showDialog(
+    _timer.acknowledge();
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(_phaseIcon, color: _phaseColor),
-            const SizedBox(width: 8),
-            Text(_phaseLabel),
-          ],
-        ),
-        content: Text(
-          _phase == PomodoroPhase.focus
-              ? 'Break is over! Ready to focus? 💪'
-              : _phase == PomodoroPhase.longBreak
-                  ? 'Great work! Take a long break 🎉'
-                  : 'Session complete! Take a short break ☕',
-        ),
+        icon: Icon(next.icon, color: next.color),
+        title: Text(finished == FocusPhase.focus ? 'Session complete' : 'Break is over'),
+        content: Text(switch (next) {
+          FocusPhase.focus => 'Ready to focus again?',
+          FocusPhase.shortBreak => 'Take a short break.',
+          FocusPhase.longBreak => 'Great work! You have earned a long break.',
+        }),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
-          ),
-          TextButton(
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Later')),
+          FilledButton(
             onPressed: () {
               Navigator.pop(ctx);
-              _start();
+              _timer.start();
             },
-            child: const Text('Start Now'),
+            child: Text('Start ${next.label}'),
           ),
         ],
       ),
     );
   }
 
-  String _formatTime(int totalSeconds) {
-    final m = (totalSeconds ~/ 60).toString().padLeft(2, '0');
-    final s = (totalSeconds % 60).toString().padLeft(2, '0');
-    return '$m:$s';
+  String _formatTime(Duration left) {
+    // Rounded up, so a fresh timer shows its full length.
+    final seconds = (left.inMilliseconds / 1000).ceil();
+    return '${'${seconds ~/ 60}'.padLeft(2, '0')}:${'${seconds % 60}'.padLeft(2, '0')}';
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final timer = ref.watch(focusTimerProvider).valueOrNull ?? const FocusTimerState();
+    _tickWhile(timer.isRunning);
+    if (timer.finished != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final now = ref.read(focusTimerProvider).valueOrNull;
+        if (mounted && now?.finished != null) _showFinished(now!.finished!, now.phase);
+      });
+    }
+    final phaseColor = timer.phase.color;
+    final remaining = timer.remaining(ref.read(clockProvider)());
+    final roundDone = timer.sessions % FocusTimerState.sessionsBeforeLongBreak;
 
     return Scaffold(
       appBar: AppBar(
@@ -221,7 +139,8 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
         actions: [
           IconButton(
             icon: const Icon(Icons.tune_rounded),
-            onPressed: _showSettings,
+            tooltip: 'Timer settings',
+            onPressed: () => _showSettings(timer.minutes),
           ),
         ],
       ),
@@ -233,19 +152,30 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             decoration: BoxDecoration(
-              color: _phaseColor.withValues(alpha: 0.1),
+              color: phaseColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(_phaseIcon, size: 18, color: _phaseColor),
+                Icon(timer.phase.icon, size: 18, color: phaseColor),
                 const SizedBox(width: 8),
-                Text(_phaseLabel, style: AppTypography.labelLarge.copyWith(color: _phaseColor)),
+                Text(timer.phase.label, style: AppTypography.labelLarge.copyWith(color: phaseColor)),
               ],
             ),
-          ).animate().fadeIn(duration: 300.ms),
-          const SizedBox(height: 32),
+          ),
+          if (timer.target != null) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: InputChip(
+                label: Text(timer.target!.title, overflow: TextOverflow.ellipsis),
+                onDeleted: () => _timer.setTarget(null),
+                deleteButtonTooltipMessage: 'Stop focusing on this',
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
 
           // Circular timer
           SizedBox(
@@ -258,8 +188,8 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
                 CustomPaint(
                   size: const Size(260, 260),
                   painter: _RingPainter(
-                    progress: _progress,
-                    color: _phaseColor,
+                    progress: 1 - remaining.inMilliseconds / timer.total.inMilliseconds,
+                    color: phaseColor,
                     bgColor: theme.colorScheme.outline.withValues(alpha: 0.3),
                   ),
                 ),
@@ -268,7 +198,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _formatTime(_remainingSeconds),
+                      _formatTime(remaining),
                       style: AppTypography.displayLarge.copyWith(
                         color: theme.colorScheme.onSurface,
                         fontSize: 52,
@@ -278,7 +208,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Session ${_completedSessions + 1}',
+                      'Session ${timer.sessions + 1}',
                       style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   ],
@@ -300,16 +230,16 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
                 color: theme.colorScheme.onSurfaceVariant,
                 bgColor: theme.colorScheme.surface,
                 borderColor: theme.colorScheme.outline,
-                onTap: _reset,
+                onTap: _timer.reset,
               ),
               const SizedBox(width: 20),
               // Play/Pause
               _PomodoroButton(
-                icon: _isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                label: _isRunning ? 'Pause' : 'Start',
+                icon: timer.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                label: timer.isRunning ? 'Pause' : 'Start',
                 color: Colors.white,
-                bgColor: _phaseColor,
-                onTap: _isRunning ? _pause : _start,
+                bgColor: phaseColor,
+                onTap: timer.isRunning ? _timer.pause : _timer.start,
                 large: true,
               ),
               const SizedBox(width: 20),
@@ -320,7 +250,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
                 color: theme.colorScheme.onSurfaceVariant,
                 bgColor: theme.colorScheme.surface,
                 borderColor: theme.colorScheme.outline,
-                onTap: _skip,
+                onTap: _timer.skip,
               ),
             ],
           ),
@@ -333,15 +263,15 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
             child: Column(
               children: [
                 Text(
-                  '$_completedSessions sessions completed',
+                  '${timer.sessions} sessions completed',
                   style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(_sessionsBeforeLongBreak, (i) {
-                    final isCompleted = i < (_completedSessions % _sessionsBeforeLongBreak);
-                    final isCurrent = i == (_completedSessions % _sessionsBeforeLongBreak) && _phase == PomodoroPhase.focus;
+                  children: List.generate(FocusTimerState.sessionsBeforeLongBreak, (i) {
+                    final isCompleted = i < roundDone;
+                    final isCurrent = i == roundDone && timer.phase == FocusPhase.focus;
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: AnimatedContainer(
@@ -349,7 +279,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
                         width: isCurrent ? 28 : 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: isCompleted ? _phaseColor : isCurrent ? _phaseColor.withValues(alpha: 0.5) : theme.colorScheme.outline,
+                          color: isCompleted ? AppColors.error : isCurrent ? phaseColor.withValues(alpha: 0.5) : theme.colorScheme.outline,
                           borderRadius: BorderRadius.circular(6),
                         ),
                       ),
@@ -364,10 +294,10 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
     );
   }
 
-  void _showSettings() {
-    int tempFocus = _focusDuration;
-    int tempShort = _shortBreakDuration;
-    int tempLong = _longBreakDuration;
+  void _showSettings(Map<FocusPhase, int> minutes) {
+    int tempFocus = minutes[FocusPhase.focus]!;
+    int tempShort = minutes[FocusPhase.shortBreak]!;
+    int tempLong = minutes[FocusPhase.longBreak]!;
 
     showModalBottomSheet(
       context: context,
@@ -419,13 +349,10 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> with TickerProv
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      setState(() {
-                        _focusDuration = tempFocus;
-                        _shortBreakDuration = tempShort;
-                        _longBreakDuration = tempLong;
-                        if (!_isRunning) {
-                          _remainingSeconds = _totalSeconds;
-                        }
+                      _timer.setMinutes({
+                        FocusPhase.focus: tempFocus,
+                        FocusPhase.shortBreak: tempShort,
+                        FocusPhase.longBreak: tempLong,
                       });
                       Navigator.pop(ctx);
                     },

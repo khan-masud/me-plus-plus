@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/utils/recurrence.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
@@ -39,7 +40,7 @@ class QuickActions extends StatelessWidget {
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: Colors.transparent,
-                    builder: (_) => const AddEditTodoSheet(),
+                    builder: (_) => AddEditTodoSheet(initialDueDate: startOfDay(DateTime.now())),
                   );
                 },
               ),

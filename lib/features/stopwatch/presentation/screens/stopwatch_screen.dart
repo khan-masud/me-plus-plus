@@ -1,14 +1,13 @@
 import 'dart:async';
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/database/app_database.dart';
-import '../../../../core/database/database_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../pomodoro/data/focus_timer.dart' show clockProvider;
+import '../../data/stopwatch_provider.dart';
 
 class StopwatchScreen extends ConsumerStatefulWidget {
   const StopwatchScreen({super.key});
@@ -18,63 +17,21 @@ class StopwatchScreen extends ConsumerStatefulWidget {
 }
 
 class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
-  final Stopwatch _stopwatch = Stopwatch();
-  Timer? _timer;
-  final List<Duration> _laps = [];
-  Duration _displayed = Duration.zero;
-  DateTime? _sessionStart;
-
-  bool get _isRunning => _stopwatch.isRunning;
+  Timer? _ticker;
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _ticker?.cancel();
     super.dispose();
   }
 
-  void _start() {
-    _sessionStart ??= DateTime.now();
-    _stopwatch.start();
-    _timer = Timer.periodic(const Duration(milliseconds: 30), (_) {
-      setState(() => _displayed = _stopwatch.elapsed);
-    });
-    setState(() {});
-  }
-
-  void _stop() {
-    _stopwatch.stop();
-    _timer?.cancel();
-    _saveSession();
-    setState(() => _displayed = _stopwatch.elapsed);
-  }
-
-  void _saveSession() {
-    final elapsed = _displayed;
-    if (elapsed.inSeconds < 1 || _sessionStart == null) return;
-
-    ref.read(databaseProvider).addFocusSession(
-          FocusSessionsCompanion(
-            sessionType: const Value('stopwatch'),
-            durationSeconds: Value(elapsed.inSeconds),
-            startTime: Value(_sessionStart!),
-            endTime: Value(DateTime.now()),
-          ),
-        );
-    _sessionStart = null;
-  }
-
-  void _reset() {
-    _stopwatch.reset();
-    _timer?.cancel();
-    setState(() {
-      _displayed = Duration.zero;
-      _laps.clear();
-      _sessionStart = null;
-    });
-  }
-
-  void _lap() {
-    setState(() => _laps.insert(0, _stopwatch.elapsed));
+  void _tickWhile(bool running) {
+    if (!running) {
+      _ticker?.cancel();
+      _ticker = null;
+    } else {
+      _ticker ??= Timer.periodic(const Duration(milliseconds: 50), (_) => setState(() {}));
+    }
   }
 
   String _formatDuration(Duration d) {
@@ -91,6 +48,11 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final watch = ref.watch(stopwatchProvider).valueOrNull ?? const StopwatchState();
+    final notifier = ref.read(stopwatchProvider.notifier);
+    _tickWhile(watch.isRunning);
+    final displayed = watch.elapsed(ref.read(clockProvider)());
+    final laps = watch.laps;
 
     return Scaffold(
       appBar: AppBar(
@@ -111,21 +73,21 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  (_isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.08),
-                  (_isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.02),
+                  (watch.isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.08),
+                  (watch.isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.02),
                 ],
               ),
               border: Border.all(
-                color: (_isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.3),
+                color: (watch.isRunning ? AppColors.success : AppColors.primary).withValues(alpha: 0.3),
                 width: 3,
               ),
             ),
             child: Center(
               child: Text(
-                _formatDuration(_displayed),
+                _formatDuration(displayed),
                 style: AppTypography.displayLarge.copyWith(
                   color: theme.colorScheme.onSurface,
-                  fontSize: _displayed.inHours > 0 ? 32 : 38,
+                  fontSize: displayed.inHours > 0 ? 32 : 38,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 2,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -142,34 +104,24 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
             children: [
               // Reset / Lap
               _ControlButton(
-                icon: _isRunning ? Icons.flag_rounded : Icons.refresh_rounded,
-                label: _isRunning ? 'Lap' : 'Reset',
+                icon: watch.isRunning ? Icons.flag_rounded : Icons.refresh_rounded,
+                label: watch.isRunning ? 'Lap' : 'Reset',
                 color: theme.colorScheme.onSurfaceVariant,
                 bgColor: theme.colorScheme.surface,
-                onTap: _isRunning
-                    ? _lap
-                    : (_displayed > Duration.zero ? _reset : null),
-                enabled: _isRunning || _displayed > Duration.zero,
+                onTap: watch.isRunning
+                    ? notifier.lap
+                    : (displayed > Duration.zero ? notifier.reset : null),
+                enabled: watch.isRunning || displayed > Duration.zero,
               ),
               const SizedBox(width: 24),
               // Start / Stop
               _ControlButton(
-                icon: _isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                label: _isRunning ? 'Stop' : 'Start',
+                icon: watch.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                label: watch.isRunning ? 'Stop' : 'Start',
                 color: Colors.white,
-                bgColor: _isRunning ? AppColors.error : AppColors.success,
-                onTap: _isRunning ? _stop : _start,
+                bgColor: watch.isRunning ? AppColors.error : AppColors.success,
+                onTap: watch.isRunning ? notifier.stop : notifier.start,
                 large: true,
-              ),
-              const SizedBox(width: 24),
-              // Lap (when running) or empty space
-              _ControlButton(
-                icon: Icons.flag_rounded,
-                label: 'Lap',
-                color: theme.colorScheme.onSurfaceVariant,
-                bgColor: theme.colorScheme.surface,
-                onTap: _isRunning ? _lap : null,
-                enabled: _isRunning,
               ),
             ],
           ),
@@ -177,14 +129,14 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
           const Spacer(flex: 1),
 
           // Laps list
-          if (_laps.isNotEmpty) ...[
+          if (laps.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
                   Text('Laps', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
                   const Spacer(),
-                  Text('${_laps.length} laps', style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  Text('${laps.length} laps', style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -194,19 +146,19 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 physics: const BouncingScrollPhysics(),
-                itemCount: _laps.length,
+                itemCount: laps.length,
                 itemBuilder: (context, i) {
-                  final lapDuration = i == _laps.length - 1
-                      ? _laps[i]
-                      : _laps[i] - _laps[i + 1];
+                  final lapDuration = i == laps.length - 1
+                      ? laps[i]
+                      : laps[i] - laps[i + 1];
 
                   // Find best/worst
                   Duration? bestLap;
                   Duration? worstLap;
-                  if (_laps.length > 2) {
+                  if (laps.length > 2) {
                     final diffs = <Duration>[];
-                    for (int j = 0; j < _laps.length; j++) {
-                      diffs.add(j == _laps.length - 1 ? _laps[j] : _laps[j] - _laps[j + 1]);
+                    for (int j = 0; j < laps.length; j++) {
+                      diffs.add(j == laps.length - 1 ? laps[j] : laps[j] - laps[j + 1]);
                     }
                     diffs.sort();
                     bestLap = diffs.first;
@@ -229,7 +181,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                           ),
                           child: Center(
                             child: Text(
-                              '${_laps.length - i}',
+                              '${laps.length - i}',
                               style: AppTypography.labelMedium.copyWith(
                                 color: isBest ? AppColors.success : isWorst ? AppColors.error : AppColors.primary,
                               ),
@@ -248,7 +200,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                                 ),
                               ),
                               Text(
-                                'Total: ${_formatDuration(_laps[i])}',
+                                'Total: ${_formatDuration(laps[i])}',
                                 style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                               ),
                             ],
@@ -261,7 +213,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                               color: AppColors.success.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                             ),
-                            child: Text('Best', style: AppTypography.labelSmall.copyWith(color: AppColors.success)),
+                            child: Text('Fastest', style: AppTypography.labelSmall.copyWith(color: AppColors.success)),
                           ),
                         if (isWorst)
                           Container(
@@ -270,7 +222,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
                               color: AppColors.error.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                             ),
-                            child: Text('Worst', style: AppTypography.labelSmall.copyWith(color: AppColors.error)),
+                            child: Text('Slowest', style: AppTypography.labelSmall.copyWith(color: AppColors.error)),
                           ),
                       ],
                     ),

@@ -10,15 +10,34 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
+import '../../../../core/utils/recurrence.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/notice.dart';
+import '../../../../core/widgets/task_checkbox.dart';
+import '../../data/due.dart';
 import '../../data/todo_provider.dart';
-import 'todo_timer_dialog.dart';
+import '../../../pomodoro/data/focus_timer.dart';
+import '../../../pomodoro/presentation/screens/pomodoro_screen.dart';
 import 'package:flutter/services.dart';
 
-class TodoScreen extends ConsumerWidget {
+class TodoScreen extends ConsumerStatefulWidget {
   const TodoScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TodoScreen> createState() => _TodoScreenState();
+}
+
+class _TodoScreenState extends ConsumerState<TodoScreen> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final filter = ref.watch(todoFilterProvider);
@@ -51,7 +70,7 @@ class TodoScreen extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         counts != null
-                            ? '${counts.today} due today • ${counts.completed} completed'
+                            ? '${counts.today} for today • ${counts.completed} completed'
                             : 'Organize your focus & commitments',
                         style: AppTypography.bodySmall.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -128,6 +147,7 @@ class TodoScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: TextField(
+                controller: _search,
                 onChanged: (val) => ref.read(todoSearchProvider.notifier).state = val,
                 style: AppTypography.bodyMedium,
                 decoration: InputDecoration(
@@ -140,7 +160,9 @@ class TodoScreen extends ConsumerWidget {
                   suffixIcon: searchQuery.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.clear_rounded, size: 18),
+                          tooltip: 'Clear search',
                           onPressed: () {
+                            _search.clear();
                             ref.read(todoSearchProvider.notifier).state = '';
                           },
                         )
@@ -174,9 +196,7 @@ class TodoScreen extends ConsumerWidget {
             // ── Todo List ──
             Expanded(
               child: todosAsync.when(
-                data: (allTodos) {
-                  final todos = allTodos;
-
+                data: (todos) {
                   if (todos.isEmpty) {
                     return _EmptyState(filter: filter, searchQuery: searchQuery);
                   }
@@ -187,28 +207,19 @@ class TodoScreen extends ConsumerWidget {
                     itemCount: todos.length,
                     buildDefaultDragHandles: false,
                     onReorderItem: (oldIndex, newIndex) {
-                      if (searchQuery.isNotEmpty) return;
-                      final item = todos[oldIndex];
-                      final priority = item.priority;
-
-                      final firstIndex = todos.indexWhere((t) => t.priority == priority);
-                      final lastIndex = todos.lastIndexWhere((t) => t.priority == priority);
-
-                      if (newIndex < firstIndex || newIndex > lastIndex) {
+                      if (oldIndex == newIndex) return;
+                      final moved = todos[oldIndex];
+                      final target = todos[newIndex];
+                      if (moved.priority != target.priority) {
+                        showNotice(context, 'Tasks are sorted by priority. Change the priority to move it further.',
+                            error: false);
                         return;
                       }
-
-                      final updated = List<Todo>.from(todos);
-                      final removed = updated.removeAt(oldIndex);
-                      updated.insert(newIndex, removed);
-
-                      final db = ref.read(databaseProvider);
-                      db.updateTodoSortOrders(
-                        updated.asMap().entries.map((e) => (
-                          id: e.value.id,
-                          sortOrder: e.key,
-                        )).toList(),
-                      );
+                      final all = ref.read(allTodosStreamProvider).valueOrNull ?? const [];
+                      ref.read(databaseProvider).updateTodoSortOrders([
+                        for (final (i, id) in reorderTodos(all, moved, target, after: newIndex > oldIndex).indexed)
+                          (id: id, sortOrder: i),
+                      ]);
                     },
                     itemBuilder: (context, i) {
                       final todo = todos[i];
@@ -234,16 +245,17 @@ class TodoScreen extends ConsumerWidget {
                           }
                         },
                         onDelete: () => deleteWithUndo(
-        context,
-        ref,
-        type: 'todo',
-        id: todo.id, entityType: 'task',
-        title: todo.title,
-        message: 'Task deleted',
-        delete: (db) => db.deleteTodo(todo.id),
-      ),
+                          context,
+                          ref,
+                          type: 'todo',
+                          id: todo.id,
+                          entityType: 'task',
+                          title: todo.title,
+                          message: 'Task deleted',
+                          delete: (db) => db.deleteTodo(todo.id),
+                        ),
                         onEdit: () => _showAddEditSheet(context, ref, todo: todo),
-                        reorderIndex: i,
+                        reorderIndex: searchQuery.isEmpty && filter != TodoFilter.completed ? i : null,
                       );
                     },
                   );
@@ -281,11 +293,11 @@ class TodoScreen extends ConsumerWidget {
   }
 
   void _showAddEditSheet(BuildContext context, WidgetRef ref, {Todo? todo}) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AddEditTodoSheet(todo: todo),
+    // A new task should show up in the list it was added from.
+    final forToday = todo == null && ref.read(todoFilterProvider) == TodoFilter.today;
+    showFormSheet<void>(
+      context,
+      AddEditTodoSheet(todo: todo, initialDueDate: forToday ? startOfDay(DateTime.now()) : null),
     );
   }
 }
@@ -297,7 +309,8 @@ class _TodoCard extends ConsumerWidget {
   final VoidCallback onToggle;
   final VoidCallback onDelete;
   final VoidCallback onEdit;
-  final int reorderIndex;
+  /// Null when the list cannot be sorted by hand.
+  final int? reorderIndex;
 
   const _TodoCard({
     super.key,
@@ -374,9 +387,8 @@ class _TodoCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final isOverdue = todo.dueDate != null &&
-        todo.dueDate!.isBefore(DateTime.now()) &&
-        !todo.isCompleted;
+    final now = DateTime.now();
+    final overdue = isOverdue(todo, now);
 
     final subTasksAsync = ref.watch(subTasksProvider(todo.id));
     final subTasks = subTasksAsync.valueOrNull ?? [];
@@ -402,24 +414,6 @@ class _TodoCard extends ConsumerWidget {
         ),
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 24),
       ),
-      confirmDismiss: (direction) async {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Delete task?'),
-            content: Text('Delete "${todo.title}"?'),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
-        );
-        return confirmed ?? false;
-      },
       onDismissed: (_) => onDelete(),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
@@ -459,25 +453,7 @@ class _TodoCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // 1-Tap Round-Squircle Checkbox
-                      GestureDetector(
-                        onTap: onToggle,
-                        child: Container(
-                          margin: const EdgeInsets.only(right: 12, top: 1),
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: todo.isCompleted ? AppColors.success : Colors.transparent,
-                            border: Border.all(
-                              color: todo.isCompleted ? AppColors.success : theme.colorScheme.outline,
-                              width: 1.8,
-                            ),
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          child: todo.isCompleted
-                              ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
-                              : null,
-                        ),
-                      ),
+                      TaskCheckbox(checked: todo.isCompleted, label: todo.title, onTap: onToggle),
 
                       // Title + Description
                       Expanded(
@@ -550,10 +526,10 @@ class _TodoCard extends ConsumerWidget {
                         // Due Date Badge
                         if (todo.dueDate != null)
                           _MetaBadge(
-                            icon: isOverdue ? Icons.warning_amber_rounded : Icons.calendar_today_rounded,
-                            label: DateFormat('MMM d, h:mm a').format(todo.dueDate!),
-                            color: isOverdue ? AppColors.error : theme.colorScheme.onSurfaceVariant,
-                            isAlert: isOverdue,
+                            icon: overdue ? Icons.warning_amber_rounded : Icons.calendar_today_rounded,
+                            label: dueLabel(todo.dueDate!, now),
+                            color: overdue ? AppColors.error : theme.colorScheme.onSurfaceVariant,
+                            isAlert: overdue,
                           ),
 
                         // Reminder Badge
@@ -614,12 +590,7 @@ class _TodoCard extends ConsumerWidget {
                         tooltip: 'Start Focus Session',
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (context) => TodoTimerDialog(todo: todo),
-                          );
-                        },
+                        onPressed: () => openFocusTimer(context, FocusTarget(title: todo.title, todoId: todo.id)),
                       ),
                       // Edit Action
                       IconButton(
@@ -637,39 +608,22 @@ class _TodoCard extends ConsumerWidget {
                         tooltip: 'Delete Task',
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('Delete task?'),
-                              content: Text('Delete "${todo.title}"?'),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-                                FilledButton(
-                                  style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-                                  onPressed: () {
-                                    Navigator.pop(ctx);
-                                    onDelete();
-                                  },
-                                  child: const Text('Delete'),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
+                        onPressed: onDelete,
                       ),
                       // Drag Reorder Handle
-                      ReorderableDragStartListener(
-                        index: reorderIndex,
-                        child: IconButton(
-                          icon: const Icon(Icons.drag_indicator_rounded),
-                          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                          tooltip: 'Drag to reorder',
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 18,
-                          onPressed: () {},
+                      if (reorderIndex != null)
+                        ReorderableDragStartListener(
+                          index: reorderIndex!,
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Icon(
+                              Icons.drag_indicator_rounded,
+                              size: 20,
+                              semanticLabel: 'Drag to reorder',
+                              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                            ),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ],
@@ -1077,6 +1031,17 @@ class AddEditTodoSheet extends ConsumerStatefulWidget {
   ConsumerState<AddEditTodoSheet> createState() => _AddEditTodoSheetState();
 }
 
+class _SubTaskDraft {
+  _SubTaskDraft([SubTask? saved])
+      : id = saved?.id,
+        done = saved?.isCompleted ?? false,
+        title = TextEditingController(text: saved?.title);
+
+  final int? id;
+  final bool done;
+  final TextEditingController title;
+}
+
 class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
@@ -1089,7 +1054,8 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
   List<String> _tags = [];
   bool _isRecurring = false;
   String? _recurringPattern = 'daily';
-  final List<Map<String, dynamic>> _subTasks = [];
+  final List<_SubTaskDraft> _subTasks = [];
+  bool _saving = false;
 
   @override
   void initState() {
@@ -1137,13 +1103,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
     final existing = await db.watchSubTasks(widget.todo!.id).first;
     if (mounted) {
       setState(() {
-        for (var st in existing) {
-          _subTasks.add({
-            'title': st.title,
-            'isCompleted': st.isCompleted,
-            'id': st.id,
-          });
-        }
+        _subTasks.insertAll(0, [for (final st in existing) _SubTaskDraft(st)]);
       });
     }
   }
@@ -1153,11 +1113,16 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
     _titleController.dispose();
     _descController.dispose();
     _tagController.dispose();
+    for (final draft in _subTasks) {
+      draft.title.dispose();
+    }
     super.dispose();
   }
 
-  void _save() async {
-    if (_titleController.text.trim().isEmpty) return;
+  Future<void> _save() async {
+    if (_saving) return;
+    if (_titleController.text.trim().isEmpty) return showNotice(context, 'Enter a title');
+    _saving = true;
 
     if (_tagController.text.trim().isNotEmpty) {
       _addTag(_tagController.text);
@@ -1200,23 +1165,24 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
         entityTitle: _titleController.text.trim(),
       );
 
-      final currentSubTasks = await db.watchSubTasks(todoId).first;
-      for (var st in currentSubTasks) {
-        await db.deleteSubTask(st.id);
+      final kept = {for (final d in _subTasks) if (d.title.text.trim().isNotEmpty) d.id};
+      for (final st in await db.watchSubTasks(todoId).first) {
+        if (!kept.contains(st.id)) await db.deleteSubTask(st.id);
       }
     }
 
-    for (int i = 0; i < _subTasks.length; i++) {
-      if (_subTasks[i]['title'].trim().isNotEmpty) {
-        await db.addSubTask(
-          SubTasksCompanion(
-            todoId: Value(todoId),
-            title: Value(_subTasks[i]['title']),
-            isCompleted: Value(_subTasks[i]['isCompleted'] ?? false),
-            sortOrder: Value(i),
-            createdAt: Value(DateTime.now()),
-          ),
-        );
+    for (final (i, draft) in _subTasks.indexed) {
+      final title = draft.title.text.trim();
+      if (title.isEmpty) continue;
+      if (draft.id == null) {
+        await db.addSubTask(SubTasksCompanion.insert(
+          todoId: todoId,
+          title: title,
+          sortOrder: Value(i),
+          createdAt: DateTime.now(),
+        ));
+      } else {
+        await db.updateSubTask(SubTasksCompanion(id: Value(draft.id!), title: Value(title), sortOrder: Value(i)));
       }
     }
 
@@ -1225,22 +1191,55 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
     }
   }
 
-  void _addSubTask() {
-    setState(() {
-      _subTasks.add({'title': '', 'isCompleted': false});
-    });
+  void _addSubTask() => setState(() => _subTasks.add(_SubTaskDraft()));
+
+  void _removeSubTask(_SubTaskDraft draft) => setState(() => _subTasks.remove(draft));
+
+  static DateTime _withTime(DateTime day, TimeOfDay time) =>
+      DateTime(day.year, day.month, day.day, time.hour, time.minute);
+
+  Future<DateTime?> _pickDay(DateTime? initial, {bool futureOnly = false}) {
+    final today = startOfDay(DateTime.now());
+    final first = futureOnly ? today : DateTime(2000);
+    return showDatePicker(
+      context: context,
+      initialDate: initial == null || initial.isBefore(first) ? today : initial,
+      firstDate: first,
+      lastDate: DateTime(today.year + 20),
+    );
   }
 
-  void _updateSubTask(int index, String title, bool isCompleted) {
-    setState(() {
-      _subTasks[index] = {'title': title, 'isCompleted': isCompleted};
-    });
+  Future<void> _pickDueDate() async {
+    final old = _dueDate;
+    final day = await _pickDay(old);
+    if (day == null) return;
+    setState(() => _dueDate = old == null || isAllDay(old) ? day : _withTime(day, TimeOfDay.fromDateTime(old)));
   }
 
-  void _removeSubTask(int index) {
-    setState(() {
-      _subTasks.removeAt(index);
-    });
+  Future<void> _pickDueTime() async {
+    final due = _dueDate!;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: isAllDay(due) ? const TimeOfDay(hour: 18, minute: 0) : TimeOfDay.fromDateTime(due),
+    );
+    if (time != null) setState(() => _dueDate = _withTime(due, time));
+  }
+
+  Future<void> _pickReminder() async {
+    final now = DateTime.now();
+    final suggestion = _remindAt ?? _dueDate;
+    final day = await _pickDay(suggestion, futureOnly: true);
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: suggestion == null || isAllDay(suggestion)
+          ? TimeOfDay(hour: (now.hour + 1) % 24, minute: 0)
+          : TimeOfDay.fromDateTime(suggestion),
+    );
+    if (time == null || !mounted) return;
+    final at = _withTime(day, time);
+    if (!at.isAfter(now)) return showNotice(context, 'That time has already passed');
+    setState(() => _remindAt = at);
   }
 
   @override
@@ -1368,27 +1367,9 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                     child: _DateTile(
                       icon: Icons.calendar_today_rounded,
                       color: AppColors.primary,
-                      title: _dueDate == null ? 'Set Due Date' : DateFormat('MMM d, h:mm a').format(_dueDate!),
+                      title: _dueDate == null ? 'Set Due Date' : dueLabel(startOfDay(_dueDate!), DateTime.now()),
                       isSelected: _dueDate != null,
-                      onTap: () async {
-                        final date = await showDatePicker(
-                          context: context,
-                          initialDate: _dueDate ?? DateTime.now(),
-                          firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                          lastDate: DateTime.now().add(const Duration(days: 3650)),
-                        );
-                        if (date != null && context.mounted) {
-                          final time = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay.now(),
-                          );
-                          if (time != null) {
-                            setState(() {
-                              _dueDate = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-                            });
-                          }
-                        }
-                      },
+                      onTap: _pickDueDate,
                       onClear: _dueDate != null ? () => setState(() => _dueDate = null) : null,
                     ),
                   ),
@@ -1399,32 +1380,33 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                     child: _DateTile(
                       icon: Icons.notifications_active_outlined,
                       color: AppColors.warning,
-                      title: _remindAt == null ? 'Set Reminder' : DateFormat('MMM d, h:mm a').format(_remindAt!),
+                      title: _remindAt == null ? 'Set Reminder' : dueLabel(_remindAt!, DateTime.now()),
                       isSelected: _remindAt != null,
-                      onTap: () async {
-                        final date = await showDatePicker(
-                          context: context,
-                          initialDate: _remindAt ?? DateTime.now(),
-                          firstDate: DateTime.now(),
-                          lastDate: DateTime.now().add(const Duration(days: 3650)),
-                        );
-                        if (date != null && context.mounted) {
-                          final time = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay.now(),
-                          );
-                          if (time != null) {
-                            setState(() {
-                              _remindAt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-                            });
-                          }
-                        }
-                      },
+                      onTap: _pickReminder,
                       onClear: _remindAt != null ? () => setState(() => _remindAt = null) : null,
                     ),
                   ),
                 ],
               ),
+              if (_dueDate != null)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    InputChip(
+                      avatar: const Icon(Icons.schedule_rounded, size: 16),
+                      label: Text(isAllDay(_dueDate!) ? 'Add a time' : DateFormat.jm().format(_dueDate!)),
+                      onPressed: _pickDueTime,
+                      onDeleted: isAllDay(_dueDate!) ? null : () => setState(() => _dueDate = startOfDay(_dueDate!)),
+                      deleteButtonTooltipMessage: 'Remove the time',
+                    ),
+                    if (_remindAt == null && !isAllDay(_dueDate!) && _dueDate!.isAfter(DateTime.now()))
+                      ActionChip(
+                        avatar: const Icon(Icons.notifications_none_rounded, size: 16),
+                        label: const Text('Remind when due'),
+                        onPressed: () => setState(() => _remindAt = _dueDate),
+                      ),
+                  ],
+                ),
 
               const SizedBox(height: 14),
 
@@ -1580,39 +1562,37 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
               ),
               if (_subTasks.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                ...List.generate(_subTasks.length, (index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6.0),
+                for (final draft in _subTasks)
+                  Padding(
+                    key: ObjectKey(draft),
+                    padding: const EdgeInsets.only(bottom: 6),
                     child: Row(
                       children: [
-                        Icon(Icons.drag_indicator_rounded, size: 16, color: theme.colorScheme.outline),
-                        const SizedBox(width: 6),
+                        Icon(
+                          draft.done ? Icons.check_circle_rounded : Icons.circle_outlined,
+                          size: 16,
+                          color: draft.done ? AppColors.success : theme.colorScheme.outline,
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
-                          child: TextFormField(
-                            initialValue: _subTasks[index]['title'],
-                            onChanged: (val) => _updateSubTask(index, val, _subTasks[index]['isCompleted'] ?? false),
+                          child: TextField(
+                            controller: draft.title,
+                            autofocus: draft.id == null,
+                            textInputAction: TextInputAction.next,
+                            onSubmitted: (_) => _addSubTask(),
                             style: AppTypography.bodyMedium,
-                            decoration: InputDecoration(
-                              hintText: 'Subtask item...',
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-                              ),
-                            ),
+                            decoration: const InputDecoration(hintText: 'Subtask item...', isDense: true),
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 16),
+                          icon: const Icon(Icons.close_rounded, size: 18),
                           color: AppColors.error,
-                          onPressed: () => _removeSubTask(index),
-                          visualDensity: VisualDensity.compact,
+                          tooltip: 'Remove subtask',
+                          onPressed: () => _removeSubTask(draft),
                         ),
                       ],
                     ),
-                  );
-                }),
+                  ),
               ],
 
               const SizedBox(height: 14),

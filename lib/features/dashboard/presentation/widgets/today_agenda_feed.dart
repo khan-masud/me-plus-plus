@@ -4,7 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/providers/today_provider.dart';
 import '../../../../core/utils/phone.dart';
+import '../../../../core/utils/recurrence.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/task_checkbox.dart';
+import '../../../todo/data/due.dart';
+import '../../../todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
 import '../../../../core/widgets/main_shell.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/database/app_database.dart';
@@ -19,26 +25,21 @@ class TodayAgendaFeed extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    ref.watch(todayProvider);
     final now = DateTime.now();
 
     final allTodosAsync = ref.watch(allTodosStreamProvider);
-    final routinesAsync = ref.watch(todayRoutinesProvider);
-    final completionsAsync = ref.watch(todayCompletionsProvider);
     final birthdaysAsync = ref.watch(birthdaysProvider);
 
-    // Filter today's pending todos (top 3)
-    final pendingTodos = allTodosAsync.valueOrNull?.where((t) {
-          if (t.isCompleted) return false;
-          if (t.dueDate == null) return true;
-          return t.dueDate!.year == now.year &&
-              t.dueDate!.month == now.month &&
-              t.dueDate!.day == now.day;
-        }).take(3).toList() ??
-        [];
+    // Overdue and due today first, then tasks without a date.
+    final open = allTodosAsync.valueOrNull?.where((t) => !t.isCompleted).toList() ?? const [];
+    final due = open.where((t) => isDueByToday(t, now)).toList()
+      ..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
+    final pendingTodos = [...due, ...open.where((t) => t.dueDate == null)].take(5).toList();
 
     // Check if any birthday today
     final todayBirthdays = birthdaysAsync.valueOrNull?.where((b) {
-          return b.dateOfBirth.month == now.month && b.dateOfBirth.day == now.day;
+          return isSameDay(nextBirthday(b.dateOfBirth, now), now);
         }).toList() ??
         [];
 
@@ -172,7 +173,7 @@ class TodayAgendaFeed extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'No pending priority tasks remaining.',
+                        'Nothing is due or overdue.',
                         style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ],
@@ -219,12 +220,10 @@ class TodayAgendaFeed extends ConsumerWidget {
         const SizedBox(height: 12),
 
         // ── Habits & Routines Overview Row ──
-        routinesAsync.when(
-          data: (routines) {
-            if (routines.isEmpty) return const SizedBox.shrink();
-
-            final totalRoutines = routines.length;
-            final completedCount = completionsAsync.valueOrNull?.length ?? 0;
+        Builder(
+          builder: (context) {
+            final steps = ref.watch(todayRoutineProgressProvider).valueOrNull;
+            if (steps == null || steps.total == 0) return const SizedBox.shrink();
 
             return Material(
               color: Colors.transparent,
@@ -256,14 +255,14 @@ class TodayAgendaFeed extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Today's Routines & Habits",
+                              "Today's Routines",
                               style: AppTypography.labelMedium.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: theme.colorScheme.onSurface,
                               ),
                             ),
                             Text(
-                              "$completedCount of $totalRoutines routine items completed",
+                              "${steps.done} of ${steps.total} steps done",
                               style: AppTypography.bodySmall.copyWith(
                                 fontSize: 11,
                                 color: theme.colorScheme.onSurfaceVariant,
@@ -283,8 +282,6 @@ class TodayAgendaFeed extends ConsumerWidget {
               ),
             );
           },
-          loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
         ),
       ],
     );
@@ -302,25 +299,21 @@ class _InteractiveTaskTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
+    final now = DateTime.now();
+    final late = isOverdue(todo, now);
+    Future<void> toggle() async {
+      HapticFeedback.mediumImpact();
+      await ref.read(databaseProvider).toggleTodo(todo.id, !todo.isCompleted);
+    }
+
     return InkWell(
-      onTap: () async {
-        HapticFeedback.mediumImpact();
-        final db = ref.read(databaseProvider);
-        await db.toggleTodo(todo.id, !todo.isCompleted);
-        ref.invalidate(allTodosStreamProvider);
-        ref.invalidate(todoStatsProvider);
-      },
+      onTap: () => showFormSheet<void>(context, AddEditTodoSheet(todo: todo)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
         child: Row(
           children: [
-            // Circular Completion Checkbox
-            Icon(
-              todo.isCompleted ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-              color: todo.isCompleted ? AppColors.primary : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-              size: 22,
-            ),
-            const SizedBox(width: 12),
+            TaskCheckbox(checked: todo.isCompleted, label: todo.title, onTap: toggle),
+            const SizedBox(width: 4),
 
             // Title & Priority Pill
             Expanded(
@@ -337,22 +330,19 @@ class _InteractiveTaskTile extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (todo.description != null && todo.description!.isNotEmpty)
+                  if (todo.dueDate != null)
                     Text(
-                      todo.description!,
+                      late ? 'Overdue, ${dueLabel(todo.dueDate!, now)}' : dueLabel(todo.dueDate!, now),
                       style: AppTypography.bodySmall.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 11,
+                        color: late ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                 ],
               ),
             ),
 
             // Priority Indicator
-            if (todo.priority == 2) // High
+            if (todo.priority == 3)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(

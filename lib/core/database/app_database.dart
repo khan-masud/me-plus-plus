@@ -569,6 +569,11 @@ class AppDatabase extends _$AppDatabase {
         final item = await (select(trashItems)..where((t) => t.id.equals(trashId))).getSingleOrNull();
         if (item == null) return false;
         final payload = jsonDecode(item.payload) as Map<String, dynamic>;
+        if (item.entityType == 'routine_item') {
+          final routineId = ((payload['routine_items'] as List).first as Map)['routine_id'] as int;
+          final parent = await (select(routines)..where((r) => r.id.equals(routineId))).getSingleOrNull();
+          if (parent == null) return false;
+        }
         for (final e in payload.entries) {
           for (final raw in e.value as List) {
             final row = Map<String, Object?>.from(raw as Map);
@@ -618,6 +623,8 @@ class AppDatabase extends _$AppDatabase {
       .go();
 
   // === TODO QUERIES ===
+  Future<Todo?> getTodo(int id) => (select(todos)..where((t) => t.id.equals(id))).getSingleOrNull();
+
   Stream<List<Todo>> watchAllTodos({bool? completed, int? priority}) {
     final query = select(todos)..orderBy([
       (t) => OrderingTerm.asc(t.isCompleted),
@@ -801,6 +808,18 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // === NOTES QUERIES ===
+  /// Every text that can name an image file of the app.
+  Future<List<String>> textsWithImages() async => [
+        for (final r in await customSelect(
+          'SELECT content AS t FROM notes UNION ALL SELECT content FROM note_versions '
+          'UNION ALL SELECT payload FROM trash_items '
+          'UNION ALL SELECT receipt_path FROM transactions WHERE receipt_path IS NOT NULL',
+        ).get())
+          r.read<String>('t'),
+      ];
+
+  Future<Note?> getNote(int id) => (select(notes)..where((n) => n.id.equals(id))).getSingleOrNull();
+
   Stream<List<Note>> watchAllNotes({String? folder}) {
     final query = select(notes)..orderBy([
       (n) => OrderingTerm.desc(n.isPinned),
@@ -965,12 +984,24 @@ class AppDatabase extends _$AppDatabase {
           (ri) => OrderingTerm.asc(ri.id),
         ])).watch();
 
+  Future<RoutineItem?> getRoutineItem(int id) =>
+      (select(routineItems)..where((ri) => ri.id.equals(id))).getSingleOrNull();
+
   Future<int> addRoutineItem(RoutineItemsCompanion entry) => into(routineItems).insert(entry);
 
   Future<bool> updateRoutineItem(RoutineItemsCompanion entry) =>
       (update(routineItems)..where((ri) => ri.id.equals(entry.id.value))).write(entry).then((rows) => rows > 0);
 
-  Future<int> deleteRoutineItem(int id) => transaction(() => _removeRoutineItem(id));
+  Future<int> deleteRoutineItem(int id) => transaction(() async {
+        final item = await (select(routineItems)..where((ri) => ri.id.equals(id))).getSingleOrNull();
+        if (item == null) return 0;
+        await _trash('routine_item', id, item.title, {
+          'routine_items': 'id = $id',
+          'routine_sub_tasks': 'routine_item_id = $id',
+          'routine_completions': 'routine_item_id = $id',
+        });
+        return _removeRoutineItem(id);
+      });
 
   Future<void> updateRoutineItemSortOrders(List<int> orderedIds) => batch((b) {
         for (final (index, id) in orderedIds.indexed) {
@@ -1062,43 +1093,13 @@ class AppDatabase extends _$AppDatabase {
     ).go();
   }
 
-  Future<List<RoutineCompletion>> getRoutineCompletions(int routineId) {
+  Stream<List<RoutineCompletion>> watchRoutineCompletions(int routineId) {
     final query = select(routineCompletions).join([
       innerJoin(routineItems, routineItems.id.equalsExp(routineCompletions.routineItemId))
     ])
       ..where(routineItems.routineId.equals(routineId))
       ..orderBy([OrderingTerm.desc(routineCompletions.completedDate)]);
-      
-    return query.map((row) => row.readTable(routineCompletions)).get();
-  }
-
-  Future<Map<DateTime, double>> getMonthlyRoutineCompletions(int routineId, int year, int month) async {
-    final start = DateTime(year, month, 1);
-    final end = (month == 12) ? DateTime(year + 1, 1, 1) : DateTime(year, month + 1, 1);
-
-    final items = await (select(routineItems)..where((ri) => ri.routineId.equals(routineId))).get();
-    if (items.isEmpty) return {};
-
-    final itemIds = items.map((i) => i.id).toSet();
-    final totalItems = items.length;
-
-    final completions = await (select(routineCompletions)
-      ..where((c) => c.routineItemId.isIn(itemIds) &
-          c.completedDate.isBiggerOrEqualValue(start) &
-          c.completedDate.isSmallerThanValue(end))
-    ).get();
-
-    final Map<DateTime, Set<int>> dayCompletedItemIds = {};
-    for (final c in completions) {
-      final day = DateTime(c.completedDate.year, c.completedDate.month, c.completedDate.day);
-      dayCompletedItemIds.putIfAbsent(day, () => <int>{}).add(c.routineItemId);
-    }
-
-    final Map<DateTime, double> rates = {};
-    for (final entry in dayCompletedItemIds.entries) {
-      rates[entry.key] = (entry.value.length / totalItems).clamp(0.0, 1.0);
-    }
-    return rates;
+    return query.map((row) => row.readTable(routineCompletions)).watch();
   }
 
   // === TRANSACTION QUERIES ===
@@ -1602,42 +1603,6 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Get streak count for a habit (consecutive days completed up to today)
-  Future<int> getHabitStreak(int habitId) async {
-    final allCompletions = await (select(habitCompletions)
-      ..where((c) => c.habitId.equals(habitId))
-      ..orderBy([(c) => OrderingTerm.desc(c.completedDate)])
-    ).get();
-
-    if (allCompletions.isEmpty) return 0;
-
-    // Get unique dates
-    final dates = allCompletions
-        .map((c) => DateTime(c.completedDate.year, c.completedDate.month, c.completedDate.day))
-        .toSet()
-        .toList()
-      ..sort((a, b) => b.compareTo(a));
-
-    int streak = 0;
-    var checkDate = DateTime.now();
-    checkDate = DateTime(checkDate.year, checkDate.month, checkDate.day);
-
-    // Allow today to not be completed yet
-    if (dates.isNotEmpty && dates.first != checkDate) {
-      checkDate = addDays(checkDate, -1);
-    }
-
-    for (final date in dates) {
-      if (date == checkDate) {
-        streak++;
-        checkDate = addDays(checkDate, -1);
-      } else if (date.isBefore(checkDate)) {
-        break;
-      }
-    }
-
-    return streak;
-  }
-
   // === CALENDAR QUERIES (cross-module) ===
   Future<Map<DateTime, List<Map<String, dynamic>>>> getMonthEvents(int year, int month) async {
     final start = DateTime(year, month, 1);

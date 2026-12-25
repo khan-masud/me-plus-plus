@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/services/reminder_planner.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../providers/profile_provider.dart';
 import '../../../todo/data/todo_provider.dart';
@@ -9,21 +10,13 @@ import '../../../routine/data/routine_provider.dart';
 class GreetingHeader extends ConsumerWidget {
   const GreetingHeader({super.key});
 
-  String _getGreeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good Morning';
-    if (hour < 17) return 'Good Afternoon';
-    if (hour < 21) return 'Good Evening';
-    return 'Good Night';
-  }
-
-  IconData _getGreetingIcon() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return Icons.wb_sunny_outlined;
-    if (hour < 17) return Icons.light_mode_outlined;
-    if (hour < 21) return Icons.wb_twilight_rounded;
-    return Icons.nights_stay_outlined;
-  }
+  static IconData _icon(int hour) => switch (hour) {
+        < 5 => Icons.nights_stay_outlined,
+        < 12 => Icons.wb_sunny_outlined,
+        < 17 => Icons.light_mode_outlined,
+        < 21 => Icons.wb_twilight_rounded,
+        _ => Icons.nights_stay_outlined,
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,29 +29,10 @@ class GreetingHeader extends ConsumerWidget {
     final displayName = profile.name.trim().isEmpty ? 'User' : profile.name.trim();
     final initials = displayName.isEmpty ? 'U' : displayName.substring(0, 1).toUpperCase();
 
-    // Productivity metrics calculation
-    final todoStatsAsync = ref.watch(todoStatsProvider);
-    final routinesAsync = ref.watch(todayRoutinesProvider);
-    final completionsAsync = ref.watch(todayCompletionsProvider);
-
-    int totalTasks = 0;
-    int completedTasks = 0;
-    todoStatsAsync.whenData((stats) {
-      totalTasks = stats.total;
-      completedTasks = stats.completed;
-    });
-
-    int totalRoutines = 0;
-    int completedRoutines = 0;
-    routinesAsync.whenData((routines) {
-      totalRoutines = routines.length;
-    });
-    completionsAsync.whenData((completions) {
-      completedRoutines = completions.length;
-    });
-
-    final totalItems = totalTasks + totalRoutines;
-    final completedItems = completedTasks + completedRoutines;
+    final tasks = ref.watch(todoStatsProvider).valueOrNull?.today;
+    final routines = ref.watch(todayRoutineProgressProvider).valueOrNull;
+    final totalItems = (tasks?.total ?? 0) + (routines?.total ?? 0);
+    final completedItems = (tasks?.done ?? 0) + (routines?.done ?? 0);
     final progressFraction = totalItems > 0 ? (completedItems / totalItems).clamp(0.0, 1.0) : 0.0;
     final progressPercent = (progressFraction * 100).toInt();
 
@@ -103,10 +77,10 @@ class GreetingHeader extends ConsumerWidget {
                       // Greeting Pill with Outline Icon
                       Row(
                         children: [
-                          Icon(_getGreetingIcon(), color: Colors.white70, size: 16),
+                          Icon(_icon(now.hour), color: Colors.white70, size: 16),
                           const SizedBox(width: 6),
                           Text(
-                            _getGreeting(),
+                            greetingFor(now.hour),
                             style: AppTypography.labelMedium.copyWith(
                               color: Colors.white70,
                               fontWeight: FontWeight.w600,
@@ -197,7 +171,7 @@ class GreetingHeader extends ConsumerWidget {
                       ),
                       const Spacer(),
                       Text(
-                        totalItems > 0 ? '$completedItems of $totalItems completed' : 'No tasks scheduled',
+                        totalItems > 0 ? '$completedItems of $totalItems' : 'Nothing planned',
                         style: AppTypography.labelSmall.copyWith(
                           color: Colors.white.withValues(alpha: 0.85),
                           fontWeight: FontWeight.w600,

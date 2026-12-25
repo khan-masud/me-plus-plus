@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../providers/notification_preferences_provider.dart';
 import '../database/app_database.dart';
+import '../../features/todo/data/due.dart';
 import '../utils/recurrence.dart';
 
 enum ReminderKind { todo, routine, habit, digest, birthday, debt, snooze, timer }
@@ -126,7 +127,7 @@ Iterable<PlannedReminder> _todos(ReminderInput input) sync* {
       slot: 0,
       at: at,
       title: todo.title,
-      body: due == null ? 'Task reminder' : 'Due ${DateFormat('EEE, MMM d').add_jm().format(due)}',
+      body: due == null ? 'Task reminder' : 'Due ${dueLabel(due, at)}',
     );
   }
 }

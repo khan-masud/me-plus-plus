@@ -11,6 +11,8 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
 import '../../../../core/providers/activity_log_provider.dart';
+import '../../../../core/services/reminder_planner.dart';
+import '../../../../core/widgets/notice.dart';
 import '../../data/habits_provider.dart';
 import 'package:flutter/services.dart';
 
@@ -21,7 +23,7 @@ class HabitsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final habitsAsync = ref.watch(habitsProvider);
-    final completionsAsync = ref.watch(todayHabitCompletionsProvider);
+    final completionsAsync = ref.watch(habitsDoneTodayProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -33,8 +35,7 @@ class HabitsScreen extends ConsumerWidget {
           final habits = allHabits;
           if (habits.isEmpty) return _emptyState(context);
           return completionsAsync.when(
-            data: (completions) {
-              final completedIds = completions.map((c) => c.habitId).toSet();
+            data: (completedIds) {
               final completedCount = habits.where((h) => completedIds.contains(h.id)).length;
 
               return CustomScrollView(
@@ -103,8 +104,6 @@ class HabitsScreen extends ConsumerWidget {
                                 HapticFeedback.lightImpact();
                                 await db.markHabitCompleted(habit.id);
                               }
-                              // Invalidate streak
-                              ref.invalidate(habitStreakProvider(habit.id));
                             },
                             onDelete: () => deleteWithUndo(
         context,
@@ -225,24 +224,13 @@ class _HabitCard extends ConsumerWidget {
     }
   }
 
-  String? _formatReminder(String? reminderTime) {
-    if (reminderTime == null || !reminderTime.contains(':')) return null;
-    final parts = reminderTime.split(':');
-    if (parts.length != 2) return null;
-    final hour = int.tryParse(parts[0]);
-    final minute = int.tryParse(parts[1]);
-    if (hour == null || minute == null) return null;
-    final period = hour < 12 ? 'AM' : 'PM';
-    final h = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
-    return '🔔 ${h.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')} $period';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final streakAsync = ref.watch(habitStreakProvider(habit.id));
+    final streak = ref.watch(habitStreakProvider(habit));
+    final weekly = habit.targetDaysPerWeek < 7;
     final color = _getHabitColor();
-    final reminderLabel = _formatReminder(habit.reminderTime);
+    final reminder = parseReminderTimes(habit.reminderTime).firstOrNull;
 
     return Dismissible(
       key: ValueKey(habit.id),
@@ -299,13 +287,13 @@ class _HabitCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${habit.targetDaysPerWeek}x per week',
+                      weekly ? '${habit.targetDaysPerWeek}x per week' : 'Every day',
                       style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
-                    if (reminderLabel != null) ...[
+                    if (reminder != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        reminderLabel,
+                        'Reminder ${TimeOfDay(hour: reminder.hour, minute: reminder.minute).format(context)}',
                         style: AppTypography.labelSmall.copyWith(color: AppColors.warning),
                       ),
                     ],
@@ -316,10 +304,11 @@ class _HabitCard extends ConsumerWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  streakAsync.when(
-                    data: (streak) {
-                      if (streak == 0) return const SizedBox.shrink();
-                      return Container(
+                  if (streak > 0)
+                    Semantics(
+                      label: '$streak ${weekly ? 'week' : 'day'} streak',
+                      excludeSemantics: true,
+                      child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: AppColors.warning.withValues(alpha: 0.1),
@@ -328,27 +317,21 @@ class _HabitCard extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text('🔥', style: TextStyle(fontSize: 12)),
-                            const SizedBox(width: 4),
-                            Text('$streak', style: AppTypography.labelMedium.copyWith(color: AppColors.warning)),
+                            const Icon(Icons.local_fire_department_rounded, size: 14, color: AppColors.warning),
+                            const SizedBox(width: 3),
+                            Text(
+                              weekly ? '$streak wk' : '$streak d',
+                              style: AppTypography.labelMedium.copyWith(color: AppColors.warning),
+                            ),
                           ],
                         ),
-                      );
-                    },
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
-                  ),
-                  if (onEdit != null) ...[
-                    const SizedBox(width: 4),
-                    SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: IconButton(
-                        icon: Icon(Icons.edit_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                        onPressed: onEdit,
-                        padding: EdgeInsets.zero,
-                        tooltip: 'Edit habit',
                       ),
+                    ),
+                  if (onEdit != null) ...[
+                    IconButton(
+                      icon: Icon(Icons.edit_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+                      onPressed: onEdit,
+                      tooltip: 'Edit habit',
                     ),
                   ],
                 ],
@@ -411,7 +394,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
   }
 
   Future<void> _save() async {
-    if (_titleCtrl.text.trim().isEmpty) return;
+    if (_titleCtrl.text.trim().isEmpty) return showNotice(context, 'Enter a name');
     final db = ref.read(databaseProvider);
     final reminderTimeStr = _reminderTime != null
         ? '${_reminderTime!.hour.toString().padLeft(2, '0')}:${_reminderTime!.minute.toString().padLeft(2, '0')}'
@@ -605,7 +588,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                     )
                   : null,
               onTap: () async {
-                final time = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+                final time = await showTimePicker(context: context, initialTime: _reminderTime ?? const TimeOfDay(hour: 20, minute: 0));
                 if (time != null && mounted) {
                   setState(() => _reminderTime = time);
                 }
