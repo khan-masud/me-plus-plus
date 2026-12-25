@@ -1,17 +1,22 @@
-import '../../data/mood.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
+
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/widgets/delete_with_undo.dart';
+import '../../../../core/l10n/tr.dart';
+import '../../../../core/providers/today_provider.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/recurrence.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/me_widgets.dart';
 import '../../data/diary_lock.dart';
 import '../../data/diary_provider.dart';
+import '../../data/mood.dart';
+import '../mood_slider.dart';
 import 'diary_editor_screen.dart';
 import 'diary_preview_screen.dart';
-import '../../../../core/l10n/tr.dart';
 
 class DiaryScreen extends ConsumerStatefulWidget {
   const DiaryScreen({super.key});
@@ -22,7 +27,7 @@ class DiaryScreen extends ConsumerStatefulWidget {
 
 class _DiaryScreenState extends ConsumerState<DiaryScreen> {
   bool _isSearching = false;
-  final TextEditingController _searchCtrl = TextEditingController();
+  final _searchCtrl = TextEditingController();
 
   @override
   void dispose() {
@@ -30,19 +35,42 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     super.dispose();
   }
 
+  void _toggleSearch() {
+    setState(() => _isSearching = !_isSearching);
+    if (!_isSearching) {
+      _searchCtrl.clear();
+      ref.read(diarySearchProvider.notifier).state = '';
+    }
+  }
+
+  void _write() => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const DiaryEditorScreen()));
+
+  Future<void> _read(DiaryEntry entry) async {
+    if (!await confirmDiaryAccess(context, ref, entry) || !mounted) return;
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DiaryPreviewScreen(entry: entry)));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final entriesAsync = ref.watch(diaryEntriesProvider);
-    final streakAsync = ref.watch(diaryStreakProvider);
-    final onThisDayAsync = ref.watch(diaryOnThisDayProvider);
-    final allTags = ref.watch(diaryAllTagsProvider);
-    final activeTag = ref.watch(diaryTagFilterProvider);
-    final favoriteOnly = ref.watch(diaryFavoriteOnlyProvider);
+    final me = context.me;
+    final entries = ref.watch(diaryEntriesProvider);
+    final streak = ref.watch(diaryStreakProvider).valueOrNull ?? 0;
+    final memories = ref.watch(diaryOnThisDayProvider).valueOrNull ?? const <DiaryEntry>[];
+    final tags = ref.watch(diaryAllTagsProvider);
+    final tag = ref.watch(diaryTagFilterProvider);
+    final saved = ref.watch(diaryFavoriteOnlyProvider);
     final unlocked = ref.watch(diaryUnlockedProvider);
+    final filtered = _isSearching || tag != null || saved;
+    final empty = !filtered && (entries.valueOrNull?.isEmpty ?? false);
 
-    final totalCount = entriesAsync.valueOrNull?.length ?? 0;
-    final streak = streakAsync.valueOrNull ?? 0;
+    // Months, and the entries under each of them.
+    final rows = <Object>[];
+    for (final entry in entries.valueOrNull ?? const <DiaryEntry>[]) {
+      final month = DateTime(entry.date.year, entry.date.month);
+      final last = rows.lastOrNull;
+      if (last is! DiaryEntry || DateTime(last.date.year, last.date.month) != month) rows.add(month);
+      rows.add(entry);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -50,325 +78,178 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
             ? TextField(
                 controller: _searchCtrl,
                 autofocus: true,
-                style: AppTypography.bodyMedium,
-                decoration: InputDecoration(
-                  hintText: tr('Search diary entries, tags, locations...'),
-                  hintStyle: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  border: InputBorder.none,
-                  filled: false,
-                ),
+                decoration: InputDecoration(hintText: tr('Search your diary')),
                 onChanged: (v) => ref.read(diarySearchProvider.notifier).state = v,
               )
             : Text(tr('Diary')),
         actions: [
-          // Search Toggle
           IconButton(
             icon: Icon(_isSearching ? Icons.close_rounded : Icons.search_rounded),
             tooltip: _isSearching ? tr('Close Search') : tr('Search Diary'),
-            onPressed: () {
-              setState(() {
-                _isSearching = !_isSearching;
-                if (!_isSearching) {
-                  _searchCtrl.clear();
-                  ref.read(diarySearchProvider.notifier).state = '';
-                }
-              });
-            },
+            onPressed: _toggleSearch,
           ),
-
-          // Favorite Filter Toggle
-          IconButton(
-            icon: Icon(
-              favoriteOnly ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: favoriteOnly ? context.me.accent : theme.colorScheme.onSurfaceVariant,
-            ),
-            tooltip: favoriteOnly ? tr('Show All') : tr('Bookmarks Only'),
-            onPressed: () => ref.read(diaryFavoriteOnlyProvider.notifier).state = !favoriteOnly,
-          ),
-
-          // Stats & Analytics Button
-          IconButton(
-            icon: const Icon(Icons.analytics_outlined),
-            tooltip: tr('Journal Insights'),
-            onPressed: () => _showStatsModal(context, ref),
-          ),
+          const SizedBox(width: 8),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (totalCount > 0 && !_isSearching)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                streak > 1 ? tr('{0} entries, {1} days in a row', [totalCount, streak]) : (totalCount == 1 ? tr('1 entry') : tr('{0} entries', [totalCount])),
-                style: AppTypography.bodyMedium.copyWith(color: context.me.mute),
-              ),
-            ),
-          // ── "On This Day" Memory Recall Card ──
-          onThisDayAsync.when(
-            data: (memories) {
-              if (memories.isEmpty || _isSearching) return const SizedBox.shrink();
-              final memory = memories.first;
-              final yearsAgo = DateTime.now().year - memory.date.year;
-              return Container(
-                margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: context.me.soft,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: context.me.soft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(Icons.history_rounded, size: 20, color: context.me.accent),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            yearsAgo == 1 ? tr('A year ago today') : tr('{0} years ago today', [yearsAgo]),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: context.me.accent.withValues(alpha: 0.9),
+      body: empty
+          ? EmptyNote(
+              title: tr('Your diary is empty'),
+              text: tr('One line about today is enough to start.'),
+              action: tr('Write'),
+              onAction: _write,
+            )
+          : CustomScrollView(
+              slivers: [
+                if (!_isSearching)
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(pagePadding, 4, pagePadding, 16),
+                          child: _MoodStrip(
+                            streak: streak,
+                            onTap: () => showFormSheet<void>(context, const _InsightsSheet()),
+                          ),
+                        ),
+                        if (memories.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 16),
+                            child: _Memory(
+                              entry: memories.first,
+                              hidden: memories.first.isLocked && !unlocked,
+                              onTap: () => _read(memories.first),
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            memory.isLocked && !unlocked ? memory.publicTitle : memory.title ?? memory.content,
-                            style: AppTypography.labelMedium.copyWith(fontWeight: FontWeight.w700),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
+                        ChipStrip(
+                          chips: [
+                            (
+                              label: tr('All'),
+                              selected: tag == null && !saved,
+                              onTap: () {
+                                ref.read(diaryTagFilterProvider.notifier).state = null;
+                                ref.read(diaryFavoriteOnlyProvider.notifier).state = false;
+                              },
+                            ),
+                            (
+                              label: tr('Bookmarks'),
+                              selected: saved,
+                              onTap: () => ref.read(diaryFavoriteOnlyProvider.notifier).state = !saved,
+                            ),
+                            for (final t in tags)
+                              (
+                                label: '#$t',
+                                selected: tag == t,
+                                onTap: () => ref.read(diaryTagFilterProvider.notifier).state = tag == t ? null : t,
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        foregroundColor: context.me.accent,
-                      ),
-                      onPressed: () => _openReader(memory),
-                      child: Text(tr('View'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    ),
-                  ],
-                ),
-              );
-            },
-            loading: () => const SizedBox.shrink(),
-            error: (_, __) => const SizedBox.shrink(),
-          ),
-
-          // ── Tag Filter Strip ──
-          if (allTags.isNotEmpty)
-            SizedBox(
-              height: 38,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  _TagPill(
-                    label: tr('All Entries'),
-                    isActive: activeTag == null,
-                    onTap: () => ref.read(diaryTagFilterProvider.notifier).state = null,
                   ),
-                  ...allTags.map((tag) => _TagPill(
-                        label: '#$tag',
-                        isActive: activeTag == tag,
-                        onTap: () => ref.read(diaryTagFilterProvider.notifier).state = activeTag == tag ? null : tag,
-                      )),
-                ],
-              ),
-            ),
-
-          const SizedBox(height: 6),
-
-          // ── Timeline Stream ──
-          Expanded(
-            child: entriesAsync.when(
-              data: (entries) {
-                if (entries.isEmpty) {
-                  return _emptyState(context, isSearching: _isSearching);
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: entries.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, i) {
-                    final entry = entries[i];
-                    return _ExecutiveJournalCard(
-                      entry: entry,
-                      hidden: entry.isLocked && !unlocked,
-                      onTap: () => _openReader(entry),
-                      onEdit: () => _openEditor(entry: entry),
-                      onToggleFavorite: () => ref.read(databaseProvider).toggleDiaryFavorite(entry.id, !entry.isFavorite),
-                      onDelete: () => _deleteEntry(context, ref, entry),
-                    );
-                  },
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => Center(child: Text(tr('Could not load journal entries'))),
-            ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'diary_fab',
-        onPressed: () => _openEditor(),
-        icon: const Icon(Icons.menu_book_rounded),
-        label: Text(tr('Write Diary'), style: TextStyle(fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
-
-  Future<void> _openEditor({DiaryEntry? entry}) async {
-    if (entry != null && !await confirmDiaryAccess(context, ref, entry)) return;
-    if (!mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => DiaryEditorScreen(entry: entry)),
-    );
-  }
-
-  Future<void> _openReader(DiaryEntry entry) async {
-    if (!await confirmDiaryAccess(context, ref, entry) || !mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => DiaryPreviewScreen(entry: entry)),
-    );
-  }
-
-  void _deleteEntry(BuildContext context, WidgetRef ref, DiaryEntry entry) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('Delete Diary Entry?')),
-        content: Text(tr('Delete diary entry for {0}?', [DateFormat.yMMMMd().format(entry.date)])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: context.me.bad),
-            onPressed: () {
-              Navigator.pop(ctx);
-              deleteWithUndo(
-                context,
-                ref,
-                type: 'diary',
-                id: entry.id,
-                message: tr('Diary entry deleted'),
-                delete: (db) => db.deleteDiaryEntry(entry.id),
-              );
-            },
-            child: Text(tr('Delete')),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showStatsModal(BuildContext context, WidgetRef ref) async {
-    final stats = await ref.read(databaseProvider).getDiaryStats();
-    final moods = stats['moods'] as Map<int, int>;
-    if (!context.mounted) return;
-
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: Theme.of(ctx).colorScheme.outline.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(tr('Diary Insights & Metrics'), style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                _StatTile(title: tr('Total Entries'), value: '${stats['totalEntries']}', icon: Icons.book_outlined, color: context.me.accent),
-                const SizedBox(width: 12),
-                _StatTile(title: tr('Words Written'), value: '${stats['totalWords']}', icon: Icons.notes_rounded, color: context.me.accent),
-                const SizedBox(width: 12),
-                _StatTile(title: tr('Active Streak'), value: tr('{0} Days', [stats['streak']]), icon: Icons.bolt_rounded, color: context.me.accent),
+                if (entries.hasError)
+                  SliverFillRemaining(hasScrollBody: false, child: EmptyNote(title: tr('Could not load journal entries')))
+                else if (!entries.hasValue)
+                  const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))
+                else if (rows.isEmpty)
+                  SliverFillRemaining(hasScrollBody: false, child: EmptyNote(title: tr('No matching diary entries')))
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(pagePadding, 8, pagePadding, 100),
+                    sliver: SliverList.builder(
+                      itemCount: rows.length,
+                      itemBuilder: (context, i) => switch (rows[i]) {
+                        final DiaryEntry entry => _EntryRow(
+                            entry: entry,
+                            hidden: entry.isLocked && !unlocked,
+                            onTap: () => _read(entry),
+                            onSave: () => ref.read(databaseProvider).toggleDiaryFavorite(entry.id, !entry.isFavorite),
+                          ),
+                        final DateTime month => Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: SectionHead(DateFormat.yMMMM().format(month)),
+                          ),
+                        _ => const SizedBox.shrink(),
+                      },
+                    ),
+                  ),
               ],
             ),
-            if (moods.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Text(tr('Mood, last 30 days'), style: AppTypography.labelLarge),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'diary_fab',
+        tooltip: tr('Write Diary'),
+        onPressed: _write,
+        backgroundColor: me.accent,
+        child: const Icon(Icons.edit_rounded),
+      ),
+    );
+  }
+}
+
+/// Two weeks of days. The better the day, the higher the bar.
+class _MoodStrip extends ConsumerWidget {
+  const _MoodStrip({required this.streak, required this.onTap});
+
+  final int streak;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = context.me;
+    final today = ref.watch(todayProvider);
+    final unlocked = ref.watch(diaryUnlockedProvider);
+    final byDay = <DateTime, DiaryEntry>{};
+    for (final e in ref.watch(allDiaryEntriesProvider).valueOrNull ?? const <DiaryEntry>[]) {
+      final day = startOfDay(e.date);
+      if (byDay[day]?.mood == null) byDay[day] = e;
+    }
+    Widget bar(DateTime day) {
+      final entry = byDay[day];
+      final mood = entry == null || (entry.isLocked && !unlocked) ? null : entry.mood;
+      return Container(
+        height: mood == null ? 8 : 8 + mood * 10,
+        decoration: BoxDecoration(
+          color: entry == null ? me.dot : (mood == null ? me.bar : me.accent),
+          borderRadius: BorderRadius.circular(4),
+        ),
+      );
+    }
+
+    return Semantics(
+      button: true,
+      child: Tile(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(tr('Last two weeks'), style: AppTypography.labelLarge.copyWith(color: me.ink)),
+                ),
+                if (streak > 1)
+                  Text(
+                    tr('{0} days in a row', [streak]),
+                    style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.mute),
+                  ),
+                Icon(Icons.chevron_right_rounded, color: me.mute),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 58,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  for (final m in Mood.values)
-                    MergeSemantics(
-                      child: Column(
-                        children: [
-                          Icon(m.icon, color: m.color, size: 26),
-                          Text('${moods[m.value] ?? 0}', style: AppTypography.labelLarge),
-                          Text(m.label, style: AppTypography.labelSmall),
-                        ],
+                  for (var i = 13; i >= 0; i--)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: i == 0 ? 0 : 5),
+                        child: bar(addDays(today, -i)),
                       ),
                     ),
                 ],
               ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _emptyState(BuildContext context, {required bool isSearching}) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isSearching ? Icons.search_off_rounded : Icons.menu_book_rounded,
-                size: 48,
-                color: theme.colorScheme.primary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              isSearching ? tr('No matching diary entries') : tr('Your diary is empty'),
-              style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              isSearching
-                  ? tr('Try searching by a different keyword, tag, or location.')
-                  : tr('Start writing your personal thoughts, daily events, and memories in your diary.'),
-              textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -377,39 +258,35 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
   }
 }
 
-// ────────────────── STAT TILE ──────────────────
+class _Memory extends StatelessWidget {
+  const _Memory({required this.entry, required this.hidden, required this.onTap});
 
-class _StatTile extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  const _StatTile({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
+  final DiaryEntry entry;
+  final bool hidden;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-        ),
+    final me = context.me;
+    final years = DateTime.now().year - entry.date.year;
+    return Tile(
+      color: me.soft,
+      onTap: onTap,
+      child: SizedBox(
+        width: double.infinity,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 20, color: color),
-            const SizedBox(height: 8),
-            Text(value, style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 2),
-            Text(title, style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12)),
+            Text(
+              years == 1 ? tr('A year ago today') : tr('{0} years ago today', [years]),
+              style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.onSoft),
+            ),
+            Text(
+              hidden ? entry.publicTitle : entry.title ?? entry.content,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelLarge.copyWith(color: me.onSoft),
+            ),
           ],
         ),
       ),
@@ -417,251 +294,178 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-// ────────────────── TAG PILL ──────────────────
+class _EntryRow extends StatelessWidget {
+  const _EntryRow({required this.entry, required this.hidden, required this.onTap, required this.onSave});
 
-class _TagPill extends StatelessWidget {
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const _TagPill({
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isActive ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-            color: isActive ? context.me.onAccent : theme.colorScheme.onSurface,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ────────────────── EXECUTIVE JOURNAL CARD ──────────────────
-
-class _ExecutiveJournalCard extends StatelessWidget {
   final DiaryEntry entry;
 
   /// Shows only that a locked entry exists.
   final bool hidden;
   final VoidCallback onTap;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback onToggleFavorite;
+  final VoidCallback onSave;
 
-  const _ExecutiveJournalCard({
-    required this.entry,
-    required this.hidden,
-    required this.onTap,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onToggleFavorite,
-  });
+  static String _plain(String text) => text
+      .replaceAll(RegExp(r'#{1,6}\s'), '')
+      .replaceAll(RegExp(r'\*\*|\*|__|_|`|>|- \[ \]|-\s'), '')
+      .replaceAll('\n', ' ')
+      .trim();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final me = context.me;
+    final small = AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.mute);
+    final title = entry.title?.trim() ?? '';
+    final text = _plain(entry.content);
+    final mood = hidden ? null : Mood.of(entry.mood);
+    final about = [
+      if (!hidden && (entry.location ?? '').isNotEmpty) entry.location!,
+      if (!hidden)
+        for (final t in (entry.tags ?? '').split(','))
+          if (t.trim().isNotEmpty) '#${t.trim().replaceAll('#', '')}',
+    ].join('  ');
 
-    final date = entry.date;
-    final dayNum = DateFormat('dd').format(date);
-    final dayName = DateFormat('EEE').format(date).toUpperCase();
-    final monthName = DateFormat('MMM').format(date).toUpperCase();
-
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Left Date Badge Column
-                Container(
-                  width: 48,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        dayName,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.primary,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        dayNum,
-                        style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.w800, height: 1.1),
-                      ),
-                      const SizedBox(height: 1),
-                      FittedBox(
-                        child: Text(
-                        monthName,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      ),
-                    ],
-                  ),
+    return LineRow(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 46,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${entry.date.day}', style: AppTypography.headingLarge.copyWith(color: me.ink, height: 1.1)),
+                    Text(DateFormat.E().format(entry.date), style: small),
+                  ],
                 ),
-                const SizedBox(width: 14),
-
-                // Right Content Body
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header: Location + Word Count + Bookmark
-                      Row(
-                        children: [
-                          if (!hidden && entry.location != null && entry.location!.isNotEmpty) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.location_on_outlined, size: 10, color: context.me.bad),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    entry.location!,
-                                    style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          if (!hidden)
-                            if (Mood.of(entry.mood) case final mood?) ...[
-                              Icon(mood.icon, size: 16, color: mood.color, semanticLabel: mood.label),
-                              const SizedBox(width: 6),
-                            ],
-                          Text(
-                            tr('{0} words', [entry.wordCount]),
-                            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
-                          ),
-                          const Spacer(),
-                          if (entry.isLocked)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: Icon(Icons.lock_outline_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                          Semantics(button: true, label: entry.isFavorite ? tr('Remove bookmark') : tr('Bookmark'), child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: onToggleFavorite,
-                            child: SizedBox.square(
-                              dimension: 40,
-                              child: Icon(
-                                entry.isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                                size: 20,
-                                color: entry.isFavorite ? context.me.accent : theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          )),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-
-                      // Title
-                      Text(
-                        hidden ? entry.publicTitle : entry.title != null && entry.title!.isNotEmpty ? entry.title! : tr('Diary entry'),
-                        style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.w700),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-
-                      // A day with only a mood has no text.
-                      if (hidden || entry.content.trim().isNotEmpty) Text(
-                        hidden ? tr('Enter your PIN to read it') : _stripMarkdown(entry.content),
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          height: 1.35,
-                          fontSize: 12,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-
-                      // Tags
-                      if (!hidden && entry.tags != null && entry.tags!.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          children: entry.tags!
-                              .split(',')
-                              .take(3)
-                              .map((t) => Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      '#${t.trim().replaceAll('#', '')}',
-                                      style: TextStyle(fontSize: 12, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
-                                    ),
-                                  ))
-                              .toList(),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (hidden || title.isNotEmpty || text.isEmpty)
+                    Text(
+                      hidden ? entry.publicTitle : (title.isEmpty ? (mood?.label ?? tr('Diary entry')) : title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, color: me.ink),
+                    ),
+                  if (hidden)
+                    Text(tr('Enter your PIN to read it'), style: small)
+                  else if (text.isNotEmpty)
+                    Text(
+                      text,
+                      maxLines: title.isEmpty ? 3 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyMedium.copyWith(color: title.isEmpty ? me.ink : me.mute),
+                    ),
+                  if (about.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(about, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                    ),
+                ],
+              ),
+            ),
+            if (mood != null) Padding(padding: const EdgeInsets.fromLTRB(8, 6, 0, 0), child: MoodFace(mood)),
+            if (hidden)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 0, 0),
+                child: Icon(Icons.lock_outline_rounded, size: 20, color: me.mute),
+              ),
+            Transform.translate(
+              offset: const Offset(8, 0),
+              child: IconButton(
+                tooltip: entry.isFavorite ? tr('Remove bookmark') : tr('Bookmark'),
+                icon: Icon(
+                  entry.isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                  size: 22,
+                  color: entry.isFavorite ? me.accent : me.dot,
+                ),
+                constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                padding: EdgeInsets.zero,
+                onPressed: onSave,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  String _stripMarkdown(String md) {
-    return md
-        .replaceAll(RegExp(r'#{1,6}\s'), '')
-        .replaceAll(RegExp(r'\*\*|\*|__|_|`|>|- \[ \]|-\s'), '')
-        .replaceAll('\n', ' ')
-        .trim();
+class _InsightsSheet extends ConsumerWidget {
+  const _InsightsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = context.me;
+    final stats = ref.watch(diaryStatsProvider).valueOrNull;
+    final moods = stats?['moods'] as Map<int, int>? ?? const {};
+    final most = moods.values.fold(0, (a, b) => a > b ? a : b);
+    Widget number(Object? value, String label) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('${value ?? 0}', style: AppTypography.headingLarge.copyWith(color: me.ink)),
+              ),
+              Text(label, style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.mute)),
+            ],
+          ),
+        );
+    return FormSheet(
+      title: tr('Your diary so far'),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            number(stats?['totalEntries'], tr('entries')),
+            number(stats?['totalWords'], tr('words')),
+            number(stats?['streak'], tr('days in a row')),
+          ],
+        ),
+        if (moods.isNotEmpty) ...[
+          SheetLabel(tr('Mood, last 30 days')),
+          for (final m in Mood.values.reversed)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: MergeSemantics(
+                child: Row(
+                  children: [
+                    MoodFace(m, size: 30),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: ((moods[m.value] ?? 0) / most).clamp(.02, 1.0),
+                          child: Container(
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: (moods[m.value] ?? 0) == 0 ? me.dot : me.accent,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text('${moods[m.value] ?? 0}', style: AppTypography.labelLarge.copyWith(color: me.ink)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
   }
 }

@@ -9,11 +9,10 @@ import '../../../../core/l10n/tr.dart';
 
 const pinLength = 4;
 
-/// Icon, heading, PIN dots and number pad shared by every PIN screen.
+/// Heading, PIN dots and number pad shared by every PIN screen.
 class PinPadLayout extends StatefulWidget {
   const PinPadLayout({
     super.key,
-    required this.icon,
     required this.title,
     required this.message,
     required this.onCompleted,
@@ -24,7 +23,6 @@ class PinPadLayout extends StatefulWidget {
     this.footer,
   });
 
-  final IconData icon;
   final String title;
   final String message;
   final bool isError;
@@ -81,7 +79,6 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(
@@ -99,7 +96,7 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
                           alignment: AlignmentDirectional.centerStart,
                           child: BackButton(onPressed: widget.onBack),
                         ),
-                      _header(theme, isDark, keySize),
+                      _header(theme),
                       _dots(theme),
                       _pad(theme, keySize),
                       if (widget.footer != null) widget.footer!,
@@ -113,19 +110,9 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
     );
   }
 
-  Widget _header(ThemeData theme, bool isDark, double size) => Column(
+  Widget _header(ThemeData theme) => Column(
         children: [
-          Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: context.me.accent,
-              borderRadius: BorderRadius.circular(size * 0.28),
-            ),
-            child: Icon(widget.icon, color: context.me.onAccent, size: size * 0.46),
-          ),
-          const SizedBox(height: 16),
-          Text(widget.title, style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.w700)),
+          Text(widget.title, textAlign: TextAlign.center, style: AppTypography.displayMedium.copyWith(color: context.me.ink)),
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -134,7 +121,7 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
               child: Text(
                 widget.message,
                 textAlign: TextAlign.center,
-                style: AppTypography.bodyMedium.copyWith(
+                style: AppTypography.bodyLarge.copyWith(
                   color: widget.isError ? context.me.bad : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -209,8 +196,8 @@ class _PinPadLayoutState extends State<PinPadLayout> with SingleTickerProviderSt
   Widget _digit(ThemeData theme, int digit, double size) => SizedBox.square(
         dimension: size,
         child: Material(
-          color: theme.colorScheme.surface.withValues(alpha: widget.enabled ? 1 : 0.4),
-          shape: CircleBorder(side: BorderSide(color: theme.colorScheme.outline)),
+          color: context.me.fill,
+          shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: widget.enabled ? () => _tap(digit) : null,

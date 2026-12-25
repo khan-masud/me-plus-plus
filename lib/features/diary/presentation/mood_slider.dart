@@ -36,10 +36,7 @@ class _MoodSliderState extends State<MoodSlider> {
     return Row(
       children: [
         ExcludeSemantics(
-          child: CustomPaint(
-            size: const Size.square(60),
-            painter: _Face(_at, fill: known ? me.soft : me.fill, line: known ? me.onSoft : me.mute),
-          ),
+          child: _face(context, _at, size: 60, known: known),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -90,6 +87,61 @@ class _MoodSliderState extends State<MoodSlider> {
       ],
     );
   }
+}
+
+Widget _face(BuildContext context, double at, {required double size, bool known = true}) => CustomPaint(
+      size: Size.square(size),
+      painter: _Face(
+        at,
+        fill: known ? context.me.soft : context.me.fill,
+        line: known ? context.me.onSoft : context.me.mute,
+      ),
+    );
+
+/// The small face of a mood.
+class MoodFace extends StatelessWidget {
+  const MoodFace(this.mood, {super.key, this.size = 28});
+
+  final Mood mood;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(label: mood.label, child: _face(context, mood.value.toDouble(), size: size));
+}
+
+/// Tapping the chosen mood again takes it back.
+class MoodPicker extends StatelessWidget {
+  const MoodPicker({super.key, required this.mood, required this.onChanged});
+
+  final Mood? mood;
+  final ValueChanged<Mood?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final m in Mood.values)
+            Semantics(
+              button: true,
+              selected: m == mood,
+              label: m.label,
+              excludeSemantics: true,
+              onTap: () => onChanged(m == mood ? null : m),
+              child: Tooltip(
+                message: m.label,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(m == mood ? null : m),
+                  child: SizedBox.square(
+                    dimension: 44,
+                    child: Center(child: _face(context, m.value.toDouble(), size: m == mood ? 38 : 30, known: m == mood)),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
 }
 
 class _Face extends CustomPainter {

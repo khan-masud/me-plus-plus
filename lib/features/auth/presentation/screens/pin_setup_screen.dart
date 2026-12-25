@@ -52,7 +52,6 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
   Widget build(BuildContext context) {
     final confirming = _first != null;
     return PinPadLayout(
-      icon: confirming ? Icons.verified_user_outlined : Icons.lock_outline_rounded,
       title: confirming ? tr('Confirm your PIN') : tr('Create a PIN'),
       message: _mismatch
           ? tr('The PINs did not match. Start again.')

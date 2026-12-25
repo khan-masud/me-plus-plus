@@ -11,6 +11,10 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/providers/activity_log_provider.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../data/note_colors.dart';
 import '../../data/notes_provider.dart';
 import 'note_version_history_screen.dart';
 import '../../../../core/l10n/tr.dart';
@@ -707,24 +711,43 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final colors = isDark ? _noteColorsDark : _noteColors;
-    final bgColor = _colorIndex < colors.length ? colors[_colorIndex] : Colors.transparent;
-    final isDefaultColor = bgColor == Colors.transparent;
-    final effectiveBg = isDefaultColor ? theme.scaffoldBackgroundColor : bgColor;
+    final me = context.me;
+    final color = noteColor(context, _colorIndex);
+    final hint = color == null ? me.mute : me.ink.withValues(alpha: .6);
+    final line = color == null ? me.line : me.ink.withValues(alpha: .12);
+    InputDecoration plain(String text, TextStyle style) => InputDecoration(
+          hintText: text,
+          hintStyle: style.copyWith(color: hint),
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
+        );
+    final titleStyle = AppTypography.displayMedium.copyWith(fontSize: 26, color: me.ink);
+    final textStyle = AppTypography.noteContent.copyWith(color: me.ink);
 
-    final textColor = isDefaultColor
-        ? theme.colorScheme.onSurface
-        : (isDark ? Colors.white : const Color(0xFF1E2430));
-
-    final hintColor = isDefaultColor
-        ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)
-        : (isDark ? Colors.white.withValues(alpha: 0.45) : const Color(0xFF1E2430).withValues(alpha: 0.45));
-
-    final subtextColor = isDefaultColor
-        ? theme.colorScheme.onSurfaceVariant
-        : (isDark ? Colors.white70 : const Color(0xFF1E2430).withValues(alpha: 0.7));
+    final tools = <(IconData, String, VoidCallback)>[
+      (Icons.add_circle_outline_rounded, tr('Add block'), _showBlockPicker),
+      (Icons.check_box_outlined, tr('Checkbox'), () => _toggleLinePrefix('- [ ] ')),
+      (Icons.task_alt_rounded, tr('Toggle checked state'), _toggleChecklistStateOnCurrentLine),
+      (Icons.format_list_bulleted_rounded, tr('Bullet List'), () => _toggleLinePrefix('- ')),
+      (Icons.format_list_numbered_rounded, tr('Numbered List'), _insertNumberedList),
+      (Icons.format_bold_rounded, tr('Bold'), () => _toggleWrap('**')),
+      (Icons.format_italic_rounded, tr('Italic'), () => _toggleWrap('*')),
+      (Icons.format_strikethrough_rounded, tr('Strikethrough'), () => _toggleWrap('~~')),
+      (Icons.title_rounded, tr('Heading 1'), () => _insertHeading(1)),
+      (Icons.format_quote_rounded, tr('Quote'), _insertQuote),
+      (Icons.horizontal_rule_rounded, tr('Divider'), _insertHorizontalRule),
+      (Icons.link_rounded, tr('Insert URL'), _insertLink),
+      (Icons.format_color_text_rounded, tr('Text color'), _showTextColorPicker),
+      (Icons.format_color_fill_rounded, tr('Text background'), _showBackgroundColorPicker),
+      (Icons.code_rounded, tr('Code block'), _insertCodeBlock),
+      (Icons.code_off_rounded, tr('Inline code'), _insertInlineCode),
+      (Icons.expand_rounded, tr('Toggle list'), _insertToggleList),
+      (Icons.table_chart_outlined, tr('Table'), _insertTable),
+      (Icons.image_outlined, tr('Image'), _insertImage),
+    ];
 
     return PopScope(
       canPop: true,
@@ -732,26 +755,14 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
         if (didPop) _finish();
       },
       child: Scaffold(
-        backgroundColor: effectiveBg,
+        backgroundColor: color ?? me.bg,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-tooltip: tr('Back'),
-            icon: Icon(Icons.arrow_back_rounded, color: textColor),
-            onPressed: () => Navigator.pop(context),
-          ),
           actions: [
-            if (widget.note != null)
-              IconButton(
-                icon: Icon(Icons.history_rounded, color: textColor),
-                tooltip: tr('Version history'),
-                onPressed: _showVersions,
-              ),
             IconButton(
               icon: Icon(
                 _isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                color: _isPinned ? theme.colorScheme.primary : textColor,
+                color: _isPinned ? me.accent : me.ink,
               ),
               tooltip: _isPinned ? tr('Unpin') : tr('Pin'),
               onPressed: () => setState(() {
@@ -759,96 +770,54 @@ tooltip: tr('Back'),
                 _changed();
               }),
             ),
+            IconButton(
+              icon: const Icon(Icons.palette_outlined),
+              tooltip: tr('Color'),
+              onPressed: _showColorPicker,
+            ),
+            if (widget.note != null)
+              IconButton(
+                icon: const Icon(Icons.history_rounded),
+                tooltip: tr('Version history'),
+                onPressed: _showVersions,
+              ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Done'))),
+            ),
           ],
         ),
         body: Column(
           children: [
             Expanded(
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+                padding: const EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 40),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    ActionChip(
+                      label: Text(_folder ?? tr('No folder')),
+                      tooltip: tr('Folder'),
+                      backgroundColor: color == null ? null : me.ink.withValues(alpha: .08),
+                      onPressed: _showFolderPicker,
+                    ),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: _titleCtrl,
                       focusNode: _titleFocus,
-                      cursorColor: theme.colorScheme.primary,
-                      style: AppTypography.noteTitle.copyWith(
-                        color: textColor,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: tr('Title'),
-                        hintStyle: AppTypography.noteTitle.copyWith(
-                          color: hintColor,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          height: 1.3,
-                        ),
-                        filled: false,
-                        fillColor: Colors.transparent,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                        isDense: true,
-                      ),
+                      style: titleStyle,
+                      decoration: plain(tr('Title'), titleStyle),
                       maxLines: null,
                       textCapitalization: TextCapitalization.sentences,
                     ),
-                    if (_folder != null) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isDefaultColor
-                              ? theme.colorScheme.surfaceContainerHighest
-                              : (isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.08)),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.folder_outlined, size: 13, color: subtextColor),
-                            const SizedBox(width: 4),
-                            Text(
-                              _folder!,
-                              style: AppTypography.labelSmall.copyWith(color: subtextColor),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: _contentCtrl,
                       focusNode: _contentFocus,
                       autofocus: widget.note == null,
-                      cursorColor: theme.colorScheme.primary,
-                      style: AppTypography.noteContent.copyWith(
-                        color: textColor,
-                        fontSize: 16,
-                        height: 1.6,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: tr('Write your note...'),
-                        hintStyle: AppTypography.noteContent.copyWith(
-                          color: hintColor,
-                          fontSize: 16,
-                          height: 1.6,
-                        ),
-                        filled: false,
-                        fillColor: Colors.transparent,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                      ),
+                      style: textStyle,
+                      decoration: plain(tr('Write your note...'), textStyle),
+                      minLines: 10,
                       maxLines: null,
                       textCapitalization: TextCapitalization.sentences,
                     ),
@@ -856,152 +825,18 @@ tooltip: tr('Back'),
                 ),
               ),
             ),
-            // Bottom Toolbar (Google Keep style)
-            Container(
-              decoration: BoxDecoration(
-                color: isDefaultColor
-                    ? theme.scaffoldBackgroundColor
-                    : effectiveBg,
-                border: Border(
-                  top: BorderSide(
-                    color: isDefaultColor
-                        ? theme.colorScheme.outline.withValues(alpha: 0.15)
-                        : (isDark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.08)),
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        // Add formatting
-                        IconButton(
-                          icon: Icon(Icons.add_circle_outline_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Add block'),
-                          onPressed: _showBlockPicker,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.check_box_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Checkbox'),
-                          onPressed: () => _toggleLinePrefix('- [ ] '),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.task_alt_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Toggle checked state'),
-                          onPressed: _toggleChecklistStateOnCurrentLine,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.format_list_bulleted_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Bullet List'),
-                          onPressed: () => _toggleLinePrefix('- '),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.format_list_numbered_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Numbered List'),
-                          onPressed: _insertNumberedList,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.format_bold_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Bold'),
-                          onPressed: () => _toggleWrap('**'),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.format_italic_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Italic'),
-                          onPressed: () => _toggleWrap('*'),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.format_strikethrough_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Strikethrough'),
-                          onPressed: () => _toggleWrap('~~'),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.title_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Heading 1'),
-                          onPressed: () => _insertHeading(1),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.format_quote_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Quote'),
-                          onPressed: _insertQuote,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.horizontal_rule_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Divider'),
-                          onPressed: _insertHorizontalRule,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.link_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Insert URL'),
-                          onPressed: _insertLink,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.format_color_text_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Text color'),
-                          onPressed: _showTextColorPicker,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.format_color_fill_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Text background'),
-                          onPressed: _showBackgroundColorPicker,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.code_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Code block'),
-                          onPressed: _insertCodeBlock,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.code_off_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Inline code'),
-                          onPressed: _insertInlineCode,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.expand_rounded, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Toggle list'),
-                          onPressed: _insertToggleList,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.table_chart_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Table'),
-                          onPressed: _insertTable,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.image_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Image'),
-                          onPressed: _insertImage,
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.palette_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Color'),
-                          onPressed: _showColorPicker,
-                        ),
-                        Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: isDefaultColor
-                                ? theme.colorScheme.surfaceContainerHighest
-                                : (isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.08)),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            _folder ?? tr('No folder'),
-                            style: AppTypography.labelSmall.copyWith(color: subtextColor),
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.folder_outlined, color: textColor.withValues(alpha: 0.85)),
-                          tooltip: tr('Folder'),
-                          onPressed: _showFolderPicker,
-                        ),
-                      ],
-                    ),
-                  ),
+            SafeArea(
+              top: false,
+              child: Container(
+                height: 52,
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: line))),
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  children: [
+                    for (final (icon, label, onTap) in tools)
+                      IconButton(icon: Icon(icon, size: 22, color: me.ink), tooltip: label, onPressed: onTap),
+                  ],
                 ),
               ),
             ),
@@ -1012,151 +847,90 @@ tooltip: tr('Back'),
   }
 
   void _showColorPicker() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final colors = isDark ? _noteColorsDark : _noteColors;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: theme.scaffoldBackgroundColor,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(tr('Color'), style: AppTypography.headingSmall),
-              ),
-              const SizedBox(height: 16),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: colors.asMap().entries.map((e) {
-                    final isActive = _colorIndex == e.key;
-                    final isDefault = e.key == 0;
-                    
-                    return Semantics(button: true, selected: isActive, label: isDefault ? tr('No colour') : tr('Colour {0}', [e.key]), child: GestureDetector(
+    final me = context.me;
+    showFormSheet<void>(
+      context,
+      Builder(
+        builder: (ctx) => FormSheet(
+          title: tr('Color'),
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (i, color) in noteColors(context).indexed)
+                  Semantics(
+                    button: true,
+                    selected: _colorIndex == i,
+                    label: i == 0 ? tr('No colour') : tr('Colour {0}', [i]),
+                    child: GestureDetector(
                       onTap: () {
-                        setState(() { _colorIndex = e.key; _changed(); });
+                        setState(() {
+                          _colorIndex = i;
+                          _changed();
+                        });
                         Navigator.pop(ctx);
                       },
                       child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 8),
-                        width: 48, height: 48,
+                        width: 48,
+                        height: 48,
                         decoration: BoxDecoration(
-                          color: isDefault ? theme.scaffoldBackgroundColor : e.value,
-                          shape: BoxShape.circle,
+                          color: i == 0 ? me.fill : color,
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: isActive 
-                            ? Icon(Icons.check, size: 24, color: isDefault ? theme.colorScheme.onSurface : (isDark ? Colors.white : Colors.black87)) 
-                            : (isDefault ? Icon(Icons.format_color_reset_outlined, color: theme.colorScheme.onSurfaceVariant) : null),
+                        child: _colorIndex == i
+                            ? Icon(Icons.check_rounded, color: me.ink)
+                            : i == 0
+                                ? Icon(Icons.format_color_reset_outlined, color: me.mute)
+                                : null,
                       ),
-                    ));
-                  }).toList(),
-                ),
-              ),
-            ],
-          ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
   void _showFolderPicker() {
-    final TextEditingController newFolderCtrl = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) {
-        final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, bottomInset + 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(tr('Assign Folder'), style: AppTypography.headingSmall),
-              const SizedBox(height: 16),
-              TextField(
-                controller: newFolderCtrl,
-                decoration: InputDecoration(
-                  hintText: tr('New folder name...'),
-                  prefixIcon: Icon(Icons.create_new_folder_outlined),
-                ),
-                onSubmitted: (val) {
-                  if (val.trim().isNotEmpty) {
-                    setState(() { _folder = val.trim(); _changed(); });
-                    Navigator.pop(ctx);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              Consumer(
-                builder: (_, ref, __) => Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final folder in ref.watch(noteFoldersProvider).valueOrNull ?? const <String>[])
-                      ChoiceChip(
-                        label: Text(folder),
-                        selected: folder == _folder,
-                        onSelected: (_) {
-                          setState(() {
-                            _folder = folder;
-                            _changed();
-                          });
-                          Navigator.pop(ctx);
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () {
-                  setState(() { _folder = null; _changed(); });
-                  Navigator.pop(ctx);
-                },
-                child: Text(tr('Clear Folder')),
-              ),
-            ],
-          ),
-        );
-      },
+    void pick(BuildContext sheet, String? folder) {
+      setState(() {
+        _folder = folder;
+        _changed();
+      });
+      Navigator.pop(sheet);
+    }
+
+    showFormSheet<void>(
+      context,
+      Consumer(
+        builder: (ctx, ref, _) => FormSheet(
+          title: tr('Folder'),
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final folder in <String?>[null, ...ref.watch(noteFoldersProvider).valueOrNull ?? const <String>[]])
+                  ChoiceChip(
+                    label: Text(folder ?? tr('No folder')),
+                    selected: folder == _folder,
+                    onSelected: (_) => pick(ctx, folder),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              decoration: InputDecoration(hintText: tr('New folder')),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (name) {
+                if (name.trim().isNotEmpty) pick(ctx, name.trim());
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
-
-// Keep-style colors
-const _noteColors = [
-  Colors.transparent, // 0 = default
-  Color(0xFFF28B82), // 1 = red
-  Color(0xFFFBBC04), // 2 = orange
-  Color(0xFFFFF475), // 3 = yellow
-  Color(0xFFCCFF90), // 4 = green
-  Color(0xFFA7FFEB), // 5 = teal
-  Color(0xFFCBF0F8), // 6 = blue
-  Color(0xFFAECBFA), // 7 = dark blue
-  Color(0xFFD7AEFB), // 8 = purple
-  Color(0xFFFDCFE8), // 9 = pink
-  Color(0xFFE6C9A8), // 10 = brown
-  Color(0xFFE8EAED), // 11 = grey
-];
-
-const _noteColorsDark = [
-  Colors.transparent,
-  Color(0xFF5C2B29),
-  Color(0xFF614A19),
-  Color(0xFF635D19),
-  Color(0xFF345920),
-  Color(0xFF16504B),
-  Color(0xFF2D555E),
-  Color(0xFF1E3A5F),
-  Color(0xFF42275E),
-  Color(0xFF5B2245),
-  Color(0xFF442F19),
-  Color(0xFF3C3F43),
-];

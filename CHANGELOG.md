@@ -8,6 +8,8 @@
 - Tasks are grouped by day, and steps open under their task.
 - Money shows what you can still spend each day, what is coming up, and a mark in every budget for where you should be today.
 - Expenses you add often are one tap away.
+- Habits show the last seven days, and a day you forgot can still be ticked.
+- Every page, sheet and the lock screen in the same new design.
 - New fonts: Geist, and Anek Bangla for Bangla.
 - The whole app in Bangla. Choose the language in Settings.
 - Search in everything at once, from the Today screen.

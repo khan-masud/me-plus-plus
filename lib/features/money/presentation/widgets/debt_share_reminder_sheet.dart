@@ -5,10 +5,13 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/database/app_database.dart';
-import '../../../../core/database/database_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/phone.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../../../core/widgets/notice.dart';
+import '../../../contacts/presentation/pick_contact.dart';
 import '../../data/money_provider.dart';
 import '../../../../core/l10n/tr.dart';
 
@@ -144,334 +147,79 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
     final text = _messageCtrl.text.trim();
     if (text.isEmpty) return;
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(tr('Message copied to clipboard')),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    showNotice(context, tr('Message copied to clipboard'), error: false);
   }
 
-  void _pickContact() async {
-    final db = ref.read(databaseProvider);
-    final contacts = await db.select(db.contactEntries).get();
-
-    if (!mounted) return;
-
-    if (contacts.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('No saved contacts found'))),
-      );
-      return;
-    }
-
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => SizedBox(
-        height: MediaQuery.of(ctx).size.height * 0.55,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-              child: Text(tr('Select Contact'), style: AppTypography.headingSmall),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView.builder(
-                itemCount: contacts.length,
-                itemBuilder: (ctx, i) {
-                  final c = contacts[i];
-                  return ListTile(
-                    leading: CircleAvatar(child: Text(c.displayName.isNotEmpty ? c.displayName[0].toUpperCase() : 'C')),
-                    title: Text(c.displayName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(c.phone),
-                    onTap: () {
-                      setState(() => _phoneCtrl.text = c.phone);
-                      Navigator.pop(ctx);
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _pickContact() async {
+    final contact = await pickContact(context, ref);
+    if (contact != null && mounted) setState(() => _phoneCtrl.text = contact.phone);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final isGiven = widget.debt.type == 'given';
-    final remaining = widget.debt.amount - widget.debt.paidAmount;
-    final accentColor = isGiven ? context.me.bad : context.me.accent;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag handle
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4.5,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
+    final me = context.me;
+    final debt = widget.debt;
+    return FormSheet(
+      title: debt.type == 'given' ? tr('Payment reminder') : tr('Payment acknowledgement'),
+      subtitle: tr('{0}, {1} left', [debt.personName, formatMoney(debt.amount - debt.paidAmount)]),
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (template, label) in [
+              (ReminderTemplate.urgent, tr('Urgent')),
+              (ReminderTemplate.friendly, tr('Friendly')),
+              (ReminderTemplate.formal, tr('Statement')),
+              (ReminderTemplate.short, tr('Quick')),
+              (ReminderTemplate.custom, tr('Custom')),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: _selectedTemplate == template,
+                onSelected: (_) => _onTemplateChanged(template),
               ),
-              const SizedBox(height: 16),
-
-              // Title Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: isDark ? 0.2 : 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(Icons.share_rounded, color: accentColor, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isGiven ? tr('Payment Reminder') : tr('Payment Acknowledgement'),
-                          style: AppTypography.headingSmall.copyWith(
-                            color: theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          tr('{0} • Due: {1}', [widget.debt.personName, formatMoney(remaining)]),
-                          style: AppTypography.bodySmall.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    tooltip: tr('Close'),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-
-              // Template Selection Section
-              Row(
-                children: [
-                  Icon(Icons.auto_awesome_rounded, size: 14, color: theme.colorScheme.primary),
-                  const SizedBox(width: 6),
-                  Text(
-                    tr('Select Template'),
-                    style: AppTypography.labelMedium.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 40,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
-                  children: [
-                    _templateChip(tr('Urgent'), ReminderTemplate.urgent),
-                    _templateChip(tr('Friendly'), ReminderTemplate.friendly),
-                    _templateChip(tr('Statement'), ReminderTemplate.formal),
-                    _templateChip(tr('Quick'), ReminderTemplate.short),
-                    _templateChip(tr('Custom'), ReminderTemplate.custom),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Editable Message Area
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.edit_note_rounded, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                      const SizedBox(width: 6),
-                      Text(
-                        tr('Message Preview & Edit'),
-                        style: AppTypography.labelMedium.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  InkWell(
-                    onTap: _copyToClipboard,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.copy_rounded, size: 13, color: theme.colorScheme.primary),
-                          const SizedBox(width: 4),
-                          Text(
-                            tr('Copy'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _messageCtrl,
-                maxLines: 4,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  height: 1.4,
-                ),
-                decoration: InputDecoration(
-                  hintText: tr('Type reminder message...'),
-                  alignLabelWithHint: true,
-                  filled: true,
-                  fillColor: isDark
-                      ? theme.colorScheme.surfaceContainerHighest
-                      : theme.colorScheme.surfaceContainerHighest,
-                  contentPadding: const EdgeInsets.all(14),
-                ),
-                onChanged: (_) {
-                  if (_selectedTemplate != ReminderTemplate.custom) {
-                    setState(() => _selectedTemplate = ReminderTemplate.custom);
-                  }
-                },
-              ),
-              const SizedBox(height: 14),
-
-              // Recipient Phone Number
-              TextField(
-                controller: _phoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: tr('Recipient Phone (Optional for Direct Apps)'),
-                  hintText: 'e.g. +8801700000000',
-                  prefixIcon: const Icon(Icons.phone_outlined),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.contacts_rounded),
-                    tooltip: tr('Pick from Contacts'),
-                    onPressed: _pickContact,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Direct Channel Action Buttons
-              Row(
-                children: [
-                  // WhatsApp Direct
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _sendWhatsApp,
-                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
-                      label: const Text('WhatsApp', style: TextStyle(fontWeight: FontWeight.bold)),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF25D366),
-                        foregroundColor: context.me.onAccent,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  // SMS Direct
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _sendSMS,
-                      icon: const Icon(Icons.sms_outlined, size: 17),
-                      label: const Text('SMS', style: TextStyle(fontWeight: FontWeight.bold)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Share to any app
-                  IconButton.filledTonal(
-                    onPressed: _shareAny,
-                    icon: const Icon(Icons.share_outlined, size: 18),
-                    tooltip: tr('Share via Other Apps'),
-                    style: IconButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.all(12),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          ],
+        ),
+        SheetLabel(
+          tr('Message'),
+          trailing: TextButton(onPressed: _copyToClipboard, child: Text(tr('Copy'))),
+        ),
+        TextField(
+          controller: _messageCtrl,
+          minLines: 4,
+          maxLines: 9,
+          style: AppTypography.bodyLarge.copyWith(color: me.ink),
+          decoration: InputDecoration(hintText: tr('Type reminder message...')),
+          onChanged: (_) {
+            if (_selectedTemplate != ReminderTemplate.custom) {
+              setState(() => _selectedTemplate = ReminderTemplate.custom);
+            }
+          },
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _phoneCtrl,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(
+            hintText: tr('Phone (optional)'),
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.contacts_outlined),
+              tooltip: tr('Pick from contacts'),
+              onPressed: _pickContact,
+            ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _templateChip(String label, ReminderTemplate template) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final isSelected = _selectedTemplate == template;
-    return GestureDetector(
-      onTap: () => _onTemplateChanged(template),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark
-                  ? theme.colorScheme.primary.withValues(alpha: 0.22)
-                  : theme.colorScheme.primary.withValues(alpha: 0.14))
-              : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(child: FilledButton(onPressed: _sendWhatsApp, child: const FittedBox(child: Text('WhatsApp')))),
+            const SizedBox(width: 10),
+            Expanded(child: OutlinedButton(onPressed: _sendSMS, child: const Text('SMS'))),
+            const SizedBox(width: 10),
+            RoundButton(icon: Icons.share_outlined, label: tr('Share via other apps'), onTap: _shareAny),
+          ],
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
+      ],
     );
   }
 }

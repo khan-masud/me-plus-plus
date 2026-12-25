@@ -12,6 +12,13 @@ import 'package:tod/core/theme/app_theme.dart';
 import 'package:tod/core/widgets/main_shell.dart';
 import 'package:tod/features/birthday/presentation/screens/birthday_calendar_screen.dart';
 import 'package:tod/features/calendar/presentation/screens/calendar_screen.dart';
+import 'package:tod/features/contacts/presentation/screens/contact_list_screen.dart';
+import 'package:tod/features/auth/presentation/screens/pin_setup_screen.dart';
+import 'package:tod/features/notes/presentation/screens/note_preview_screen.dart';
+import 'package:tod/features/money/presentation/widgets/calculator_dialog.dart';
+import 'package:tod/features/money/presentation/widgets/category_budget_sheet.dart';
+import 'package:tod/features/money/presentation/widgets/debt_share_reminder_sheet.dart';
+import 'package:tod/features/money/presentation/widgets/manage_wallets_sheet.dart';
 import 'package:tod/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:tod/features/diary/presentation/screens/diary_editor_screen.dart';
 import 'package:tod/features/diary/presentation/screens/diary_screen.dart';
@@ -68,7 +75,53 @@ final Map<String, Widget Function()> _screens = {
   'add expense': () => _sheet(const AddSheet(kind: AddKind.expense)),
   'add task': () => _sheet(const AddEditTodoSheet()),
   'add routine': () => _sheet(const RoutineSheet()),
+  'contacts': () => const ContactListScreen(),
+  'note': () => NotePreviewScreen(note: _note),
+  'pin': () => const PinSetupScreen(),
+  'wallets': () => _sheet(const ManageWalletsSheet()),
+  'add wallet': () => _sheet(const AddEditWalletSheet()),
+  'budgets': () => _sheet(const CategoryBudgetSheet()),
+  'calculator': () => _sheet(const CalculatorDialog()),
+  'debt reminder': () => _sheet(DebtShareReminderSheet(debt: _debt)),
+  'debt': () => const _Opens(DebtsScreen(), 'Rahim Uddin Chowdhury'),
+  'add debt': () => const _Opens(DebtsScreen(), null),
+  'contact': () => const _Opens(ContactListScreen(), 'Amma'),
 };
+
+/// A screen together with what a tap on [text], or on its main button, opens.
+class _Opens extends StatelessWidget {
+  const _Opens(this.screen, this.text);
+
+  final Widget screen;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) => screen;
+}
+
+final _debt = Debt(
+  id: 9,
+  personName: 'Rahim Uddin Chowdhury',
+  amount: 5000,
+  paidAmount: 1500,
+  type: 'given',
+  isSettled: false,
+  linkedToWallet: false,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
+final _note = Note(
+  id: 9,
+  title: 'Project ideas for the coming year',
+  content: '# Garden\n\nPlant **tomatoes** and beans.\n\n- [x] Seeds\n- [ ] Soil\n\n'
+      '## Costs\n\n| What | Price |\n| --- | --- |\n| Soil | 300 |\n\n> Start small.\n\n`npm run dig`',
+  colorIndex: 0,
+  isPinned: true,
+  folder: 'Work',
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
 
 const _shards = 4;
 
@@ -158,6 +211,43 @@ Future<AppDatabase> _seed() async {
       title: 'Flutter documentation', url: 'https://docs.flutter.dev', createdAt: now));
   await db.addBirthday(BirthdaysCompanion.insert(
       personName: 'Karim', dateOfBirth: DateTime(1990, now.month, now.day), createdAt: now, updatedAt: now));
+  for (var ago = 1; ago < 30; ago++) {
+    final day = DateTime(now.year, now.month, now.day - ago, 20);
+    if (ago % 5 != 0) await db.setHabitDone(1, day, true);
+    if (ago % 3 == 0) await db.setHabitDone(2, day, true);
+    if (ago % 4 == 0 || ago == 1) {
+      await db.addDiaryEntry(DiaryEntriesCompanion.insert(
+          date: day,
+          title: Value(ago == 8 ? null : 'Day with the family'),
+          content: 'We cooked together and talked for a long time about the plans for next year.',
+          mood: Value(1 + ago % 5),
+          tags: const Value('family'),
+          location: Value(ago == 4 ? 'Dhaka' : null),
+          createdAt: day,
+          updatedAt: day));
+    }
+  }
+  for (final (i, title) in ['Drink a glass of water', 'Stretch', 'Plan the day'].indexed) {
+    await db.addRoutineItem(RoutineItemsCompanion.insert(
+        routineId: routine, title: title, startTime: Value('08:${i}0'), endTime: Value('08:${i}5')));
+  }
+  for (final (name, phone) in [('Amma', '01711000001'), ('Abbu', '01711000002'), ('Rahim', '01711000003')]) {
+    await db.into(db.contactEntries).insert(ContactEntriesCompanion.insert(
+        displayName: name, phone: phone, normalizedPhone: phone, createdAt: now, updatedAt: now));
+  }
+  await db.addBirthday(BirthdaysCompanion.insert(
+      personName: 'Nusrat Jahan',
+      dateOfBirth: DateTime(1996, now.month + 1, 12),
+      createdAt: now,
+      updatedAt: now));
+  await db.addLink(LinksCompanion.insert(
+      title: 'How to grow tomatoes on a small balcony in the city',
+      url: 'https://www.example.com/garden/tomatoes',
+      description: const Value('Pots, soil and how much sun they need'),
+      isFavorite: const Value(true),
+      createdAt: now));
+  await db.addNote(NotesCompanion.insert(
+      title: 'Shopping', content: const Value('- [ ] Rice\n- [x] Eggs'), colorIndex: const Value(2), createdAt: now, updatedAt: now));
   await db.deleteTodo(await db.addTodo(TodosCompanion.insert(
       title: 'An old task that was deleted a while ago', createdAt: now, updatedAt: now)));
   return db;
@@ -219,9 +309,17 @@ void layoutTests(int shard) {
         for (var n = 0; n < 15; n++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
+        if (screen.value() case _Opens(:final text)) {
+          await tester.tap((text == null ? find.byType(FloatingActionButton) : find.text(text)).first);
+          for (var n = 0; n < 8; n++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+        }
         final semantics = tester.ensureSemantics();
         await tester.pump();
-        for (final rule in [labeledTapTargetGuideline, const MinimumTapTargetGuideline(size: Size(40, 32), link: '')]) {
+        // The text of a note can be selected, which counts as a tap target of the size of one line.
+        final onlyText = screen.key == 'note';
+        for (final rule in [labeledTapTargetGuideline, if (!onlyText) const MinimumTapTargetGuideline(size: Size(40, 32), link: '')]) {
           final result = await rule.evaluate(tester);
           if (!result.passed) problems.add(result.reason!);
         }

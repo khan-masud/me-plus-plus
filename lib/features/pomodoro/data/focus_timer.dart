@@ -12,9 +12,9 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/l10n/tr.dart';
 
 enum FocusPhase {
-  focus('Focus Time'),
-  shortBreak('Short Break'),
-  longBreak('Long Break');
+  focus('Focus time'),
+  shortBreak('Short break'),
+  longBreak('Long break');
 
   const FocusPhase(this._label);
   final String _label;

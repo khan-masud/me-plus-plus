@@ -1,4 +1,7 @@
 import '../../data/mood.dart';
+import '../mood_slider.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../../../core/widgets/reading_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -10,7 +13,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/widgets/delete_with_undo.dart';
-import '../../data/diary_provider.dart';
 import 'diary_editor_screen.dart';
 import '../../../../core/l10n/tr.dart';
 
@@ -32,213 +34,107 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
     _entry = widget.entry;
   }
 
+  Future<void> _edit() async {
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DiaryEditorScreen(entry: _entry)));
+    final db = ref.read(databaseProvider);
+    final updated = await (db.select(db.diaryEntries)..where((d) => d.id.equals(_entry.id))).getSingleOrNull();
+    if (updated != null && mounted) setState(() => _entry = updated);
+  }
+
+  Future<void> _toggleBookmark() async {
+    final next = !_entry.isFavorite;
+    await ref.read(databaseProvider).toggleDiaryFavorite(_entry.id, next);
+    if (mounted) setState(() => _entry = _entry.copyWith(isFavorite: next));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final me = context.me;
+    final mood = Mood.of(_entry.mood);
+    final title = _entry.title?.trim() ?? '';
+    final about = [
+      if ((_entry.location ?? '').isNotEmpty) _entry.location!,
+      for (final t in (_entry.tags ?? '').split(','))
+        if (t.trim().isNotEmpty) '#${t.trim().replaceAll('#', '')}',
+      if (_entry.wordCount > 0) tr('{0} words', [_entry.wordCount]),
+    ].join('  ');
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          DateFormat.yMMMMd().format(_entry.date),
-          style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold),
-        ),
         actions: [
-          // Edit Button (Navigates to Editor Screen)
-          IconButton(
-            icon: Icon(Icons.edit_outlined, color: context.me.accent),
-            tooltip: tr('Edit Diary Entry'),
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => DiaryEditorScreen(entry: _entry)),
-              );
-              // Refetch updated entry
-              final db = ref.read(databaseProvider);
-              final updated = await (db.select(db.diaryEntries)..where((d) => d.id.equals(_entry.id))).getSingleOrNull();
-              if (updated != null && mounted) {
-                setState(() => _entry = updated);
-              }
-            },
-          ),
-
-          // Bookmark Toggle
           IconButton(
             icon: Icon(
               _entry.isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              color: _entry.isFavorite ? context.me.accent : theme.colorScheme.onSurfaceVariant,
+              color: _entry.isFavorite ? me.accent : me.ink,
             ),
-            tooltip: tr('Bookmark'),
-            onPressed: () async {
-              final newStatus = !_entry.isFavorite;
-              await ref.read(databaseProvider).toggleDiaryFavorite(_entry.id, newStatus);
-              setState(() {
-                _entry = _entry.copyWith(isFavorite: newStatus);
-              });
-              ref.invalidate(diaryEntriesProvider);
-            },
+            tooltip: _entry.isFavorite ? tr('Remove bookmark') : tr('Bookmark'),
+            onPressed: _toggleBookmark,
           ),
-
-          // Share Text
           IconButton(
-            icon: const Icon(Icons.share_outlined),
-            tooltip: tr('Share Entry'),
-            onPressed: () {
-              final text = '${_entry.title != null ? "${_entry.title}\n\n" : ""}${_entry.content}';
-              Share.share(text, subject: _entry.title ?? tr('Diary Entry'));
-            },
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: tr('Edit Diary Entry'),
+            onPressed: _edit,
           ),
-
-          // Copy Text
-          IconButton(
-            icon: const Icon(Icons.copy_rounded),
-            tooltip: tr('Copy Text'),
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: _entry.content));
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Diary entry copied to clipboard!'))));
-            },
+          PopupMenuButton<VoidCallback>(
+            tooltip: tr('More options'),
+            onSelected: (pick) => pick(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: () => Share.share(
+                  '${title.isEmpty ? '' : '$title\n\n'}${_entry.content}',
+                  subject: title.isEmpty ? tr('Diary Entry') : title,
+                ),
+                child: Text(tr('Share')),
+              ),
+              PopupMenuItem(
+                value: () {
+                  Clipboard.setData(ClipboardData(text: _entry.content));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Text copied'))));
+                },
+                child: Text(tr('Copy Text')),
+              ),
+              PopupMenuItem(
+                value: () => _confirmDelete(context, ref),
+                child: Text(tr('Delete'), style: TextStyle(color: me.bad)),
+              ),
+            ],
           ),
-
-          // Delete Button
-          IconButton(
-            icon: Icon(Icons.delete_outline_rounded, color: context.me.bad),
-            tooltip: tr('Delete Entry'),
-            onPressed: () => _confirmDelete(context, ref),
-          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Metadata Strip ──
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
+        padding: const EdgeInsets.fromLTRB(pagePadding, 4, pagePadding, 40),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  // Date
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.calendar_today_rounded, size: 14, color: context.me.accent),
-                      const SizedBox(width: 5),
-                      Text(
-                        DateFormat.yMMMMEEEEd().format(_entry.date),
-                        style: AppTypography.labelSmall.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-
-                  // Location
-                  if (Mood.of(_entry.mood) case final mood?)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                  if (mood != null) ...[MoodFace(mood, size: 44), const SizedBox(width: 12)],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(mood.icon, size: 16, color: mood.color),
-                        const SizedBox(width: 4),
-                        Text(mood.label, style: AppTypography.labelSmall),
+                        Text(
+                          DateFormat.yMMMMEEEEd().format(_entry.date),
+                          style: AppTypography.labelLarge.copyWith(color: me.ink),
+                        ),
+                        if (about.isNotEmpty)
+                          Text(about, style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.mute)),
                       ],
                     ),
-                  if (_entry.location != null && _entry.location!.isNotEmpty)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.location_on_outlined, size: 14, color: context.me.bad),
-                        const SizedBox(width: 4),
-                        Text(_entry.location!, style: AppTypography.labelSmall),
-                      ],
-                    ),
-
-                  // Word count
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.notes_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                      const SizedBox(width: 4),
-                      Text(tr('{0} words', [_entry.wordCount]), style: AppTypography.labelSmall),
-                    ],
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 20),
-
-            // ── Entry Title ──
-            if (_entry.title != null && _entry.title!.isNotEmpty) ...[
-              Text(
-                _entry.title!,
-                style: AppTypography.headingLarge.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Divider(height: 1),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
+              if (title.isNotEmpty) ...[
+                Text(title, style: AppTypography.displayMedium.copyWith(fontSize: 26, color: me.ink)),
+                const SizedBox(height: 10),
+              ],
+              MarkdownBody(data: _entry.content, selectable: true, styleSheet: readingStyle(context)),
             ],
-
-            // ── Full Formatted Markdown Content ──
-            MarkdownBody(
-              data: _entry.content,
-              selectable: true,
-              styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-                p: AppTypography.bodyMedium.copyWith(
-                  height: 1.65,
-                  fontSize: 15.5,
-                  color: theme.colorScheme.onSurface,
-                ),
-                h1: AppTypography.headingLarge.copyWith(fontWeight: FontWeight.bold),
-                h2: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold),
-                h3: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
-                blockquoteDecoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border(
-                    left: BorderSide(color: theme.colorScheme.primary, width: 3.5),
-                  ),
-                ),
-              ),
-            ),
-
-            // ── Tags Strip ──
-            if (_entry.tags != null && _entry.tags!.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              const Divider(height: 1),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: _entry.tags!
-                    .split(',')
-                    .map((t) => t.trim())
-                    .where((t) => t.isNotEmpty)
-                    .map((t) => Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '#${t.replaceAll('#', '')}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ))
-                    .toList(),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

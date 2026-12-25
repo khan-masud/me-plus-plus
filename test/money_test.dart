@@ -222,7 +222,7 @@ void main() {
       await show(tester, const DebtsScreen());
       await tester.tap(find.text('Rafi'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Record Payment'));
+      await tester.tap(find.text('Record payment'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, '1500');
       await tester.tap(find.text('Save payment'));

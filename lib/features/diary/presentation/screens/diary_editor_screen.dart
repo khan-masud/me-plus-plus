@@ -1,4 +1,8 @@
 import '../../data/mood.dart';
+import '../mood_slider.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../../../core/widgets/reading_style.dart';
 import 'dart:async';
 
 import 'package:drift/drift.dart' hide Column;
@@ -124,7 +128,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
     if (!_hasChanges) return;
     final title = _titleCtrl.text.trim();
     final content = _contentCtrl.text.trim();
-    if (content.isEmpty && title.isEmpty) return;
+    if (content.isEmpty && title.isEmpty && _mood == null) return;
     _hasChanges = false;
 
     final location = _locationCtrl.text.trim();
@@ -274,90 +278,91 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
     _contentFocus.requestFocus();
   }
 
-  // ── Template Inserter ──
-  void _applyTemplate(String type) {
-    String templateContent = '';
-    switch (type) {
-      case 'standup':
-        templateContent = tr('### Top Priorities for Today\n- [ ] Priority 1\n- [ ] Priority 2\n- [ ] Priority 3\n\n### Key Meetings & Commitments\n- \n\n### Potential Blockers & Mitigation\n- \n');
-        if (_titleCtrl.text.isEmpty) _titleCtrl.text = tr('Daily Standup & Focus');
-        break;
-      case 'evening_review':
-        templateContent = tr('### Key Accomplishments & Wins\n- \n\n### Critical Learnings & Observations\n- \n\n### Tomorrow\'s Primary Strategic Intentions\n- \n');
-        if (_titleCtrl.text.isEmpty) _titleCtrl.text = tr('Evening Review & Wins');
-        break;
-      case 'strategy':
-        templateContent = tr('### Context & Problem Statement\n- \n\n### Core Insights & Strategy\n- \n\n### Immediate Action Plan\n- [ ] Action item 1\n- [ ] Action item 2\n');
-        if (_titleCtrl.text.isEmpty) _titleCtrl.text = tr('Strategic Overview & Notes');
-        break;
-      case 'freeform':
-        templateContent = '';
-        break;
-    }
-
-    if (_contentCtrl.text.isEmpty) {
-      _contentCtrl.text = templateContent;
-    } else {
-      _contentCtrl.text = '${_contentCtrl.text}\n\n$templateContent';
-    }
+  void _insertTemplate(String title, String text) {
+    Navigator.pop(context);
+    if (_titleCtrl.text.isEmpty) _titleCtrl.text = title;
+    _contentCtrl.text = _contentCtrl.text.isEmpty ? text : '${_contentCtrl.text}\n\n$text';
   }
 
-  void _showTemplatePicker() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: Theme.of(ctx).colorScheme.outline.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
+  void _showTemplates() {
+    final templates = [
+      (tr('Plan for today'), tr('### Most important\n- [ ] \n\n### Also today\n- [ ] \n')),
+      (tr('Looking back on today'), tr('### What went well\n- \n\n### What I learned\n- \n\n### Tomorrow\n- \n')),
+      (tr('Thinking it through'), tr('### What is going on\n\n### What I could do\n- \n\n### Next step\n- [ ] \n')),
+    ];
+    showFormSheet<void>(
+      context,
+      FormSheet(
+        title: tr('Templates'),
+        children: [
+          for (final (title, text) in templates)
+            LineRow(
+              last: title == templates.last.$1,
+              onTap: () => _insertTemplate(title, text),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(title, style: AppTypography.bodyLarge.copyWith(color: context.me.ink)),
               ),
             ),
-            const SizedBox(height: 14),
-            Text(tr('Insert Executive Template'), style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 14),
-            ListTile(
-              leading: Icon(Icons.assignment_turned_in_outlined, color: context.me.accent),
-              title: Text(tr('Daily Standup & Focus Plan'), style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(tr('Top priorities, meetings, and anticipated blockers')),
-              onTap: () {
-                Navigator.pop(ctx);
-                _applyTemplate('standup');
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.emoji_events_outlined, color: context.me.accent),
-              title: Text(tr('Evening Review & Wins'), style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(tr('Accomplishments, key learnings, and next day intentions')),
-              onTap: () {
-                Navigator.pop(ctx);
-                _applyTemplate('evening_review');
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.lightbulb_outline_rounded, color: context.me.accent),
-              title: Text(tr('Strategy & Idea Memo'), style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(tr('Context, solutions, and immediate execution steps')),
-              onTap: () {
-                Navigator.pop(ctx);
-                _applyTemplate('strategy');
-              },
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
 
+  /// Place, tags and the date are asked for in a sheet, so the page stays
+  /// for writing.
+  void _showDetails() {
+    showFormSheet<void>(
+      context,
+      FormSheet(
+        title: tr('Place and tags'),
+        children: [
+          TextField(
+            controller: _locationCtrl,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(hintText: tr('Place')),
+          ),
+          const SizedBox(height: 8),
+          TextField(controller: _tagsCtrl, decoration: InputDecoration(hintText: tr('Tags, with commas between'))),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('Done'))),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) _change(() => _selectedDate = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final me = context.me;
+    final details = [
+      if (_locationCtrl.text.trim().isNotEmpty) _locationCtrl.text.trim(),
+      for (final t in _tagsCtrl.text.split(','))
+        if (t.trim().isNotEmpty) '#${t.trim().replaceAll('#', '')}',
+    ].join('  ');
+    InputDecoration plain(String hint, TextStyle style) => InputDecoration(
+          hintText: hint,
+          hintStyle: style.copyWith(color: me.mute),
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
+        );
+    final titleStyle = AppTypography.displayMedium.copyWith(fontSize: 26, color: me.ink);
+    final textStyle = AppTypography.noteContent.copyWith(color: me.ink);
 
     return PopScope(
       canPop: true,
@@ -366,310 +371,150 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(isEditing ? tr('Edit Diary Entry') : tr('New Diary Entry')),
           actions: [
-            // Preview Toggle Button
             IconButton(
-              icon: Icon(_isPreviewMode ? Icons.edit_note_rounded : Icons.visibility_outlined),
-              tooltip: _isPreviewMode ? tr('Edit Mode') : tr('Preview Format'),
-              onPressed: () => setState(() => _isPreviewMode = !_isPreviewMode),
-            ),
-            // Template Inserter
-            IconButton(
-              icon: const Icon(Icons.dashboard_customize_outlined),
-              tooltip: tr('Templates'),
-              onPressed: _showTemplatePicker,
-            ),
-            // Privacy Lock
-            IconButton(
-              icon: Icon(
-                _isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
-                color: _isLocked ? context.me.bad : theme.colorScheme.onSurfaceVariant,
-              ),
+              icon: Icon(_isLocked ? Icons.lock_rounded : Icons.lock_open_rounded, color: _isLocked ? me.accent : me.ink),
               tooltip: _isLocked ? tr('Protected Entry') : tr('Lock Entry'),
               onPressed: _toggleLock,
             ),
-            // Favorite Bookmark
             IconButton(
               icon: Icon(
                 _isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                color: _isFavorite ? context.me.accent : theme.colorScheme.onSurfaceVariant,
+                color: _isFavorite ? me.accent : me.ink,
               ),
               tooltip: tr('Bookmark Entry'),
               onPressed: () => _change(() => _isFavorite = !_isFavorite),
             ),
-            // Save Button
-            IconButton(
-              icon: Icon(Icons.check_rounded, color: context.me.accent, size: 26),
-              tooltip: tr('Save Diary Entry'),
-              onPressed: () => Navigator.of(context).pop(),
+            PopupMenuButton<VoidCallback>(
+              tooltip: tr('More options'),
+              onSelected: (pick) => pick(),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: () => setState(() => _isPreviewMode = !_isPreviewMode),
+                  child: Text(_isPreviewMode ? tr('Go on writing') : tr('Preview')),
+                ),
+                PopupMenuItem(value: _showTemplates, child: Text(tr('Templates'))),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Done'))),
             ),
           ],
         ),
         body: Column(
           children: [
-            // ── Metadata Bar: Date Picker + Weather + Location + Tags ──
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                border: Border(bottom: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.12))),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      // Date Selector Pill
-                      GestureDetector(
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: _selectedDate,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime(2100),
-                          );
-                          if (picked != null) {
-                            _change(() => _selectedDate = picked);
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.calendar_today_rounded, size: 14, color: context.me.accent),
-                              const SizedBox(width: 6),
-                              Text(
-                                DateFormat.yMMMEd().format(_selectedDate),
-                                style: AppTypography.labelSmall.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Spacer(),
-
-                      // Word count & Reading time indicator
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          tr('{0} words', [_wordCount]),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  MoodPicker(mood: _mood, onChanged: (m) => _change(() => _mood = m)),
-                  const SizedBox(height: 4),
-
-                  // Location & Tags Inputs Row
-                  Row(
-                    children: [
-                      // Location
-                      Expanded(
-                        flex: 5,
-                        child: SizedBox(
-                          height: 34,
-                          child: TextField(
-                            controller: _locationCtrl,
-                            style: AppTypography.bodySmall,
-                            decoration: InputDecoration(
-                              hintText: tr('Location (e.g. Headquarters, Home)'),
-                              hintStyle: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
-                              prefixIcon: const Icon(Icons.location_on_outlined, size: 15),
-                              prefixIconConstraints: const BoxConstraints(minWidth: 28),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                              filled: true,
-                              fillColor: theme.colorScheme.surface,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // Tags
-                      Expanded(
-                        flex: 5,
-                        child: SizedBox(
-                          height: 34,
-                          child: TextField(
-                            controller: _tagsCtrl,
-                            style: AppTypography.bodySmall,
-                            decoration: InputDecoration(
-                              hintText: tr('Tags (e.g. strategy, personal)'),
-                              hintStyle: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
-                              prefixIcon: const Icon(Icons.tag_rounded, size: 15),
-                              prefixIconConstraints: const BoxConstraints(minWidth: 28),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                              filled: true,
-                              fillColor: theme.colorScheme.surface,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            // ── Diary Canvas / Preview Mode ──
             Expanded(
-              child: _isPreviewMode
-                  ? SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_titleCtrl.text.isNotEmpty) ...[
-                            Text(
-                              _titleCtrl.text,
-                              style: AppTypography.headingMedium.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            const Divider(height: 1),
-                            const SizedBox(height: 12),
-                          ],
-                          MarkdownBody(
-                            data: _contentCtrl.text.isEmpty ? tr('*No content written yet...*') : _contentCtrl.text,
-                            styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-                              p: AppTypography.bodyMedium.copyWith(
-                                height: 1.6,
-                                fontSize: 15,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                              h1: AppTypography.headingLarge.copyWith(fontWeight: FontWeight.bold),
-                              h2: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold),
-                            ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(pagePadding, 0, pagePadding, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ActionChip(
+                          label: Text(DateFormat.MMMEd().format(_selectedDate)),
+                          tooltip: tr('Change the date'),
+                          onPressed: _pickDate,
+                        ),
+                        ActionChip(
+                          label: Text(
+                            details.isEmpty ? tr('Place and tags') : details,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Title Input
-                          TextField(
-                            controller: _titleCtrl,
-                            focusNode: _titleFocus,
-                            style: AppTypography.headingMedium.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: tr('Title'),
-                              hintStyle: AppTypography.headingMedium.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                              ),
-                              border: InputBorder.none,
-                              filled: false,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                            maxLines: 2,
-                          ),
-                          const Divider(height: 20),
-
-                          // Markdown Content Input
-                          TextField(
-                            controller: _contentCtrl,
-                            focusNode: _contentFocus,
-                            maxLines: null,
-                            keyboardType: TextInputType.multiline,
-                            style: AppTypography.bodyMedium.copyWith(
-                              height: 1.55,
-                              color: theme.colorScheme.onSurface,
-                              fontSize: 15,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: tr('Dear Diary, today I...'),
-                              hintStyle: AppTypography.bodyMedium.copyWith(
-                                height: 1.55,
-                                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
-                                fontSize: 15,
-                              ),
-                              border: InputBorder.none,
-                              filled: false,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
-                        ],
-                      ),
+                          onPressed: _showDetails,
+                        ),
+                      ],
                     ),
-            ),
-
-            // ── Rich Markdown Formatting Toolbar ──
-            Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                border: Border(top: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.15))),
+                    const SizedBox(height: 4),
+                    Transform.translate(
+                      offset: const Offset(-6, 0),
+                      child: MoodPicker(mood: _mood, onChanged: (m) => _change(() => _mood = m)),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_isPreviewMode) ...[
+                      if (_titleCtrl.text.isNotEmpty) ...[
+                        Text(_titleCtrl.text, style: titleStyle),
+                        const SizedBox(height: 10),
+                      ],
+                      MarkdownBody(
+                        data: _contentCtrl.text.isEmpty ? tr('*No content written yet...*') : _contentCtrl.text,
+                        styleSheet: readingStyle(context),
+                      ),
+                    ] else ...[
+                      TextField(
+                        controller: _titleCtrl,
+                        focusNode: _titleFocus,
+                        style: titleStyle,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: plain(tr('Title'), titleStyle),
+                        minLines: 1,
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _contentCtrl,
+                        focusNode: _contentFocus,
+                        minLines: 8,
+                        maxLines: null,
+                        textCapitalization: TextCapitalization.sentences,
+                        keyboardType: TextInputType.multiline,
+                        style: textStyle,
+                        decoration: plain(tr('What happened today?'), textStyle),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  _ToolbarButton(icon: Icons.format_bold_rounded, tooltip: tr('Bold'), onTap: () => _toggleWrapPair('**', '**')),
-                  _ToolbarButton(icon: Icons.format_italic_rounded, tooltip: tr('Italic'), onTap: () => _toggleWrapPair('*', '*')),
-                  _ToolbarButton(icon: Icons.title_rounded, tooltip: tr('Heading 1'), onTap: () => _toggleLinePrefix('# ')),
-                  _ToolbarButton(icon: Icons.format_size_rounded, tooltip: tr('Heading 2'), onTap: () => _toggleLinePrefix('## ')),
-                  _ToolbarButton(icon: Icons.check_box_outlined, tooltip: tr('Checklist'), onTap: () => _toggleLinePrefix('- [ ] ')),
-                  _ToolbarButton(icon: Icons.format_list_bulleted_rounded, tooltip: tr('Bullet List'), onTap: () => _toggleLinePrefix('- ')),
-                  _ToolbarButton(icon: Icons.format_list_numbered_rounded, tooltip: tr('Numbered List'), onTap: () => _toggleLinePrefix('1. ')),
-                  _ToolbarButton(icon: Icons.format_quote_rounded, tooltip: tr('Quote'), onTap: () => _toggleLinePrefix('> ')),
-                  _ToolbarButton(icon: Icons.code_rounded, tooltip: tr('Code'), onTap: () => _toggleWrapPair('`', '`')),
-                  _ToolbarButton(icon: Icons.horizontal_rule_rounded, tooltip: tr('Divider'), onTap: () => _insertAtCursor('\n---\n')),
-                ],
-              ),
             ),
+            if (!_isPreviewMode) _toolbar(me),
           ],
         ),
       ),
     );
   }
-}
 
-class _ToolbarButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _ToolbarButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      icon: Icon(icon, size: 20),
-      tooltip: tooltip,
-      visualDensity: VisualDensity.compact,
-      onPressed: onTap,
+  Widget _toolbar(MeColors me) {
+    final tools = [
+      (Icons.format_bold_rounded, tr('Bold'), () => _toggleWrapPair('**', '**')),
+      (Icons.format_italic_rounded, tr('Italic'), () => _toggleWrapPair('*', '*')),
+      (Icons.title_rounded, tr('Heading 1'), () => _toggleLinePrefix('# ')),
+      (Icons.format_size_rounded, tr('Heading 2'), () => _toggleLinePrefix('## ')),
+      (Icons.check_box_outlined, tr('Checklist'), () => _toggleLinePrefix('- [ ] ')),
+      (Icons.format_list_bulleted_rounded, tr('Bullet List'), () => _toggleLinePrefix('- ')),
+      (Icons.format_list_numbered_rounded, tr('Numbered List'), () => _toggleLinePrefix('1. ')),
+      (Icons.format_quote_rounded, tr('Quote'), () => _toggleLinePrefix('> ')),
+      (Icons.code_rounded, tr('Code'), () => _toggleWrapPair('`', '`')),
+      (Icons.horizontal_rule_rounded, tr('Divider'), () => _insertAtCursor('\n---\n')),
+    ];
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 52,
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: me.line))),
+        child: Row(
+          children: [
+            Expanded(
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                children: [
+                  for (final (icon, label, onTap) in tools)
+                    IconButton(icon: Icon(icon, size: 22, color: me.ink), tooltip: label, onPressed: onTap),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text(
+                tr('{0} words', [_wordCount]),
+                style: AppTypography.bodySmall.copyWith(color: me.mute),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

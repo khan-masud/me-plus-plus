@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/money.dart';
 import '../../../../core/utils/phone.dart';
 import '../../../../core/widgets/task_checkbox.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../todo/presentation/widgets/add_edit_todo_sheet.dart';
 import '../../../money/presentation/widgets/add_transaction_sheet.dart';
@@ -19,8 +16,9 @@ import '../../../diary/data/diary_lock.dart';
 import '../../../diary/presentation/screens/diary_editor_screen.dart';
 import '../../../diary/presentation/screens/diary_preview_screen.dart';
 import '../../../../core/l10n/tr.dart';
-
-// ────────────────── PROVIDERS ──────────────────
+import '../../../../core/utils/recurrence.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/me_widgets.dart';
 
 final calendarMonthProvider = FutureProvider.family<Map<DateTime, List<Map<String, dynamic>>>, DateTime>(
   (ref, month) {
@@ -42,7 +40,18 @@ enum DayEventLayout { grouped, timeline }
 final calendarFilterProvider = StateProvider<EventFilter>((ref) => EventFilter.all);
 final dayEventLayoutProvider = StateProvider<DayEventLayout>((ref) => DayEventLayout.grouped);
 
-// ────────────────── SCREEN ──────────────────
+const _sections = ['todo', 'birthday', 'diary', 'transaction', 'debt', 'habit', 'routine', 'focus'];
+
+String _sectionTitle(String type) => switch (type) {
+      'todo' => tr('Tasks'),
+      'diary' => tr('Diary'),
+      'transaction' => tr('Money'),
+      'habit' => tr('Habits'),
+      'routine' => tr('Routines'),
+      'focus' => tr('Focus'),
+      'debt' => tr('Debts'),
+      _ => tr('Birthdays'),
+    };
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -52,852 +61,426 @@ class CalendarScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
-  late DateTime _selectedMonth;
-  DateTime? _selectedDay;
+  late DateTime _day = startOfDay(DateTime.now());
+  late DateTime _month = DateTime(_day.year, _day.month);
 
-  @override
-  void initState() {
-    super.initState();
-    final now = DateTime.now();
-    _selectedMonth = DateTime(now.year, now.month);
-    _selectedDay = DateTime(now.year, now.month, now.day);
-  }
+  void _goToToday() => setState(() {
+        _day = startOfDay(DateTime.now());
+        _month = DateTime(_day.year, _day.month);
+      });
 
-  void _goToToday() {
-    final now = DateTime.now();
-    setState(() {
-      _selectedMonth = DateTime(now.year, now.month);
-      _selectedDay = DateTime(now.year, now.month, now.day);
-    });
-  }
-
-  void _nextMonth() {
-    setState(() {
-      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1);
-    });
-  }
-
-  void _prevMonth() {
-    setState(() {
-      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1);
-    });
+  void _refresh() {
+    ref.invalidate(calendarMonthProvider(_month));
+    ref.invalidate(calendarDayEventsProvider(_day));
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final eventsAsync = ref.watch(calendarMonthProvider(_selectedMonth));
+    final me = context.me;
+    final marks = ref.watch(calendarMonthProvider(_month)).valueOrNull ?? const {};
+    final events = ref.watch(calendarDayEventsProvider(_day));
     final filter = ref.watch(calendarFilterProvider);
     final layout = ref.watch(dayEventLayoutProvider);
+    final today = startOfDay(DateTime.now());
 
     return Scaffold(
       appBar: AppBar(
         title: Text(tr('Calendar')),
-        centerTitle: false,
         actions: [
-          TextButton.icon(
-            onPressed: _goToToday,
-            icon: const Icon(Icons.today_rounded, size: 18),
-            label: Text(tr('Today')),
-            style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              foregroundColor: context.me.accent,
-            ),
-          ),
-          // Day Layout Switcher (Grouped vs Timeline)
+          if (_day != today || _month != DateTime(today.year, today.month))
+            TextButton(onPressed: _goToToday, child: Text(tr('Today'))),
           PopupMenuButton<DayEventLayout>(
-            icon: Icon(layout == DayEventLayout.grouped ? Icons.category_outlined : Icons.timeline_rounded),
             tooltip: tr('Layout Mode'),
-            initialValue: layout,
             onSelected: (l) => ref.read(dayEventLayoutProvider.notifier).state = l,
-            itemBuilder: (ctx) => [
-              PopupMenuItem(
-                value: DayEventLayout.grouped,
-                child: Row(
-                  children: [
-                    Icon(Icons.category_outlined, size: 18),
-                    SizedBox(width: 10),
-                    Text(tr('Grouped by Module')),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: DayEventLayout.timeline,
-                child: Row(
-                  children: [
-                    Icon(Icons.timeline_rounded, size: 18),
-                    SizedBox(width: 10),
-                    Text(tr('Chronological Timeline')),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-      body: GestureDetector(
-        onHorizontalDragEnd: (details) {
-          if (details.primaryVelocity == null) return;
-          if (details.primaryVelocity! < -250) {
-            _nextMonth(); // Swipe Left -> Next Month
-          } else if (details.primaryVelocity! > 250) {
-            _prevMonth(); // Swipe Right -> Prev Month
-          }
-        },
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            // ── Month selector ──
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-tooltip: tr('Previous month'),
-                      icon: const Icon(Icons.chevron_left_rounded),
-                      onPressed: _prevMonth,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    GestureDetector(
-                      onTap: _goToToday,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.calendar_month_rounded, size: 16, color: context.me.accent),
-                            const SizedBox(width: 8),
-                            Text(
-                              DateFormat('MMMM yyyy').format(_selectedMonth),
-                              style: AppTypography.labelLarge.copyWith(
-                                color: theme.colorScheme.onSurface,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    IconButton(
-tooltip: tr('Next month'),
-                      icon: const Icon(Icons.chevron_right_rounded),
-                      onPressed: _nextMonth,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // ── Calendar grid ──
-            SliverToBoxAdapter(
-              child: eventsAsync.when(
-                data: (events) => _CalendarGrid(
-                  month: _selectedMonth,
-                  events: events,
-                  selectedDay: _selectedDay,
-                  onDayTap: (day) => setState(() => _selectedDay = day),
-                  onDayLongPress: (day) => _showQuickAddOptions(day),
-                ),
-                loading: () => _CalendarGrid(
-                  month: _selectedMonth,
-                  events: const {},
-                  selectedDay: _selectedDay,
-                  onDayTap: (day) => setState(() => _selectedDay = day),
-                  onDayLongPress: (day) => _showQuickAddOptions(day),
-                ),
-                error: (_, __) => _CalendarGrid(
-                  month: _selectedMonth,
-                  events: const {},
-                  selectedDay: _selectedDay,
-                  onDayTap: (day) => setState(() => _selectedDay = day),
-                  onDayLongPress: (day) => _showQuickAddOptions(day),
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 8)),
-
-            // ── Filter chips ──
-            if (_selectedDay != null)
-              SliverToBoxAdapter(
-                child: _FilterChips(selected: filter),
-              ),
-
-            // ── Selected day header + Add Action button ──
-            if (_selectedDay != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            itemBuilder: (_) => [
+              for (final (value, label) in [
+                (DayEventLayout.grouped, tr('Sorted by kind')),
+                (DayEventLayout.timeline, tr('Sorted by time')),
+              ])
+                PopupMenuItem(
+                  value: value,
                   child: Row(
                     children: [
-                      Text(
-                        DateFormat.MMMMEEEEd().format(_selectedDay!),
-                        style: AppTypography.labelLarge.copyWith(
-                          color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const Spacer(),
-                      FilledButton.tonalIcon(
-                        onPressed: () => _showQuickAddOptions(_selectedDay!),
-                        icon: const Icon(Icons.add_rounded, size: 16),
-                        label: Text(tr('Add Event'), style: TextStyle(fontSize: 12)),
-                        style: FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        ),
-                      ),
+                      Expanded(child: Text(label)),
+                      if (layout == value) Icon(Icons.check_rounded, size: 20, color: me.accent),
                     ],
                   ),
                 ),
-              ),
-
-            // ── Day events ──
-            if (_selectedDay != null)
-              _DayEventsList(
-                selectedDay: _selectedDay!,
-                filter: filter,
-                layout: layout,
-                onRefresh: () {
-                  ref.invalidate(calendarMonthProvider(_selectedMonth));
-                  ref.invalidate(calendarDayEventsProvider(_selectedDay!));
-                },
-              )
-            else
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Text(
-                    tr('Tap a day to see events'),
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+            ],
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 100),
+        children: [
+          GestureDetector(
+            onHorizontalDragEnd: (d) {
+              final speed = d.primaryVelocity ?? 0;
+              if (speed.abs() > 250) {
+                setState(() => _month = DateTime(_month.year, _month.month + (speed < 0 ? 1 : -1)));
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: pagePadding),
+              child: MonthGrid(
+                month: _month,
+                onMonth: (m) => setState(() => _month = m),
+                cellHeight: 50,
+                day: (day) => _DayCell(
+                  day: day,
+                  events: marks[day]?.length ?? 0,
+                  selected: day == _day,
+                  today: day == today,
+                  onTap: () => setState(() => _day = day),
+                  onLongPress: () {
+                    setState(() => _day = day);
+                    _showQuickAdd();
+                  },
                 ),
               ),
-          ],
-        ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: pagePadding),
+            child: SectionHead(DateFormat.MMMMEEEEd().format(_day)),
+          ),
+          const SizedBox(height: 4),
+          ChipStrip(
+            chips: [
+              for (final (value, label) in [
+                (EventFilter.all, tr('All')),
+                (EventFilter.todo, tr('Tasks')),
+                (EventFilter.diary, tr('Diary')),
+                (EventFilter.transaction, tr('Money')),
+                (EventFilter.habit, tr('Habits')),
+                (EventFilter.routine, tr('Routines')),
+                (EventFilter.focus, tr('Focus')),
+                (EventFilter.debt, tr('Debts')),
+                (EventFilter.birthday, tr('Birthdays')),
+              ])
+                (
+                  label: label,
+                  selected: filter == value,
+                  onTap: () => ref.read(calendarFilterProvider.notifier).state = value,
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: pagePadding),
+            child: events.when(
+              skipLoadingOnRefresh: true,
+              loading: () => const SizedBox(height: 160, child: Center(child: CircularProgressIndicator())),
+              error: (_, __) => EmptyNote(title: tr('Could not load events')),
+              data: (all) => _dayList(
+                [for (final e in all) if (filter == EventFilter.all || e['type'] == filter.name) e],
+                layout,
+              ),
+            ),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'calendar_fab',
-        onPressed: () => _showQuickAddOptions(_selectedDay ?? DateTime.now()),
+        onPressed: _showQuickAdd,
         tooltip: tr('Quick Add Event'),
         child: const Icon(Icons.add_rounded),
       ),
     );
   }
 
-  void _showQuickAddOptions(DateTime date) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _dayList(List<Map<String, dynamic>> events, DayEventLayout layout) {
+    if (events.isEmpty) {
+      return EmptyNote(title: tr('Nothing on this day'), action: tr('Add something'), onAction: _showQuickAdd);
+    }
+    if (layout == DayEventLayout.timeline) {
+      final sorted = [...events]..sort((a, b) {
+          final x = _time(a), y = _time(b);
+          return x == null ? (y == null ? 0 : -1) : (y == null ? 1 : x.compareTo(y));
+        });
+      return Column(
+        children: [
+          const SizedBox(height: 4),
+          for (final e in sorted) _EventRow(event: e, onRefresh: _refresh, showTime: true),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final type in _sections)
+          if (events.any((e) => e['type'] == type)) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(
+                _sectionTitle(type),
+                style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: context.me.mute),
+              ),
+            ),
+            for (final e in events)
+              if (e['type'] == type) _EventRow(event: e, onRefresh: _refresh),
+          ],
+      ],
+    );
+  }
+
+  void _showQuickAdd() {
+    final day = _day;
+    final kinds = <(IconData, String, Future<void> Function())>[
+      (
+        Icons.check_circle_outline_rounded,
+        tr('Task'),
+        () => showFormSheet<void>(context, AddEditTodoSheet(initialDueDate: day)),
+      ),
+      (
+        Icons.payments_outlined,
+        tr('Money in or out'),
+        () => showFormSheet<void>(context, AddTransactionSheet(initialDate: day)),
+      ),
+      (
+        Icons.edit_note_rounded,
+        tr('Diary entry'),
+        () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DiaryEditorScreen(initialDate: day))),
+      ),
+      (
+        Icons.handshake_outlined,
+        tr('Lent or borrowed'),
+        () async => showAddEditDebtModal(context, initialDueDate: day),
+      ),
+    ];
+    showFormSheet<void>(
+      context,
+      Builder(
+        builder: (sheet) => FormSheet(
+          title: tr('Add for {0}', [DateFormat.MMMMd().format(day)]),
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: Theme.of(ctx).colorScheme.outline.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(2)),
+            for (final (icon, label, open) in kinds)
+              LineRow(
+                last: label == kinds.last.$2,
+                onTap: () async {
+                  Navigator.pop(sheet);
+                  await open();
+                  if (mounted) _refresh();
+                },
+                child: Row(
+                  children: [
+                    Icon(icon, color: context.me.mute),
+                    const SizedBox(width: 14),
+                    Expanded(child: Text(label, style: AppTypography.bodyLarge.copyWith(color: context.me.ink))),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              tr('Add for {0}', [DateFormat.yMMMd().format(date)]),
-              style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: context.me.soft, borderRadius: BorderRadius.circular(10)),
-                child: Icon(Icons.check_circle_outline_rounded, color: context.me.accent),
-              ),
-              title: Text(tr('New Task / Todo'), style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(tr('Add a task with due date set to this day')),
-              onTap: () {
-                Navigator.pop(ctx);
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => AddEditTodoSheet(initialDueDate: date),
-                ).then((_) => _refreshCalendar());
-              },
-            ),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: context.me.soft, borderRadius: BorderRadius.circular(10)),
-                child: Icon(Icons.menu_book_rounded, color: context.me.accent),
-              ),
-              title: Text(tr('New Diary Entry'), style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(tr('Write your daily diary and personal notes for this day')),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => DiaryEditorScreen(initialDate: date)),
-                ).then((_) => _refreshCalendar());
-              },
-            ),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: context.me.soft, borderRadius: BorderRadius.circular(10)),
-                child: Icon(Icons.account_balance_wallet_outlined, color: context.me.accent),
-              ),
-              title: Text(tr('New Transaction'), style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(tr('Record income or expense for this day')),
-              onTap: () {
-                Navigator.pop(ctx);
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => AddTransactionSheet(initialDate: date),
-                ).then((_) => _refreshCalendar());
-              },
-            ),
-            ListTile(
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: context.me.soft, borderRadius: BorderRadius.circular(10)),
-                child: Icon(Icons.payments_outlined, color: context.me.accent),
-              ),
-              title: Text(tr('New Debt / Loan'), style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(tr('Record money lent or borrowed with due date')),
-              onTap: () {
-                Navigator.pop(ctx);
-                showAddEditDebtModal(context, initialDueDate: date).then((_) => _refreshCalendar());
-              },
-            ),
           ],
         ),
       ),
     );
   }
-
-  void _refreshCalendar() {
-    ref.invalidate(calendarMonthProvider(_selectedMonth));
-    if (_selectedDay != null) {
-      ref.invalidate(calendarDayEventsProvider(_selectedDay!));
-    }
-  }
 }
 
-// ────────────────── FILTER CHIPS ──────────────────
-
-class _FilterChips extends ConsumerWidget {
-  final EventFilter selected;
-  const _FilterChips({required this.selected});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final items = [
-      (EventFilter.all, tr('All'), Icons.select_all_rounded, context.me.accent),
-      (EventFilter.todo, tr('Tasks'), Icons.check_circle_outline, context.me.accent),
-      (EventFilter.diary, tr('Diary'), Icons.menu_book_rounded, context.me.accent),
-      (EventFilter.transaction, tr('Money'), Icons.account_balance_wallet_outlined, context.me.accent),
-      (EventFilter.habit, tr('Habits'), Icons.trending_up_rounded, context.me.accent),
-      (EventFilter.routine, tr('Routines'), Icons.repeat_rounded, context.me.accent),
-      (EventFilter.focus, tr('Timer'), Icons.timer_outlined, context.me.accent),
-      (EventFilter.debt, tr('Debts'), Icons.money_rounded, context.me.accent),
-      (EventFilter.birthday, tr('Birthdays'), Icons.cake_rounded, context.me.accent),
-    ];
-
-    return SizedBox(
-      height: 38,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 6),
-        itemBuilder: (_, i) {
-          final (filter, label, icon, color) = items[i];
-          final isActive = selected == filter;
-          return GestureDetector(
-            onTap: () => ref.read(calendarFilterProvider.notifier).state = filter,
-            child: AnimatedContainer(
-              duration: 180.ms,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: isActive ? color.withValues(alpha: 0.16) : Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 14, color: isActive ? color : Theme.of(context).colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 5),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                      color: isActive ? color : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ────────────────── DAY EVENTS LIST ──────────────────
-
-class _DayEventsList extends ConsumerWidget {
-  final DateTime selectedDay;
-  final EventFilter filter;
-  final DayEventLayout layout;
-  final VoidCallback onRefresh;
-
-  const _DayEventsList({
-    required this.selectedDay,
-    required this.filter,
-    required this.layout,
-    required this.onRefresh,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final eventsAsync = ref.watch(calendarDayEventsProvider(selectedDay));
-
-    return eventsAsync.when(
-      data: (allEvents) {
-        final events = filter == EventFilter.all
-            ? allEvents
-            : allEvents.where((e) => e['type'] == filter.name).toList();
-
-        if (events.isEmpty) {
-          return SliverFillRemaining(
-            hasScrollBody: false,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(height: 30),
-                Icon(
-                  Icons.event_available_rounded,
-                  size: 40,
-                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  tr('No events on this day'),
-                  style: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  tr('Tap "Add Event" to schedule tasks or records'),
-                  style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
-                ),
-              ],
-            ),
-          );
-        }
-
-        // 1. TIMELINE LAYOUT
-        if (layout == DayEventLayout.timeline) {
-          return SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, i) {
-                  final event = events[i];
-                  return _InteractiveEventTile(
-                    event: event,
-                    onRefresh: onRefresh,
-                  );
-                },
-                childCount: events.length,
-              ),
-            ),
-          );
-        }
-
-        // 2. GROUPED BY MODULE
-        final grouped = <String, List<Map<String, dynamic>>>{};
-        for (final e in events) {
-          final type = e['type'] as String;
-          grouped.putIfAbsent(type, () => []).add(e);
-        }
-
-        final sectionOrder = ['todo', 'diary', 'birthday', 'transaction', 'debt', 'habit', 'routine', 'focus'];
-
-        return SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, i) {
-                int runningIndex = 0;
-                String? currentType;
-                int itemsBeforeCurrentSection = 0;
-
-                for (final type in sectionOrder) {
-                  if (!grouped.containsKey(type)) continue;
-                  if (runningIndex + grouped[type]!.length > i) {
-                    currentType = type;
-                    itemsBeforeCurrentSection = runningIndex;
-                    break;
-                  }
-                  runningIndex += grouped[type]!.length;
-                }
-
-                if (currentType == null) return null;
-                final localIndex = i - itemsBeforeCurrentSection;
-                final event = grouped[currentType]![localIndex];
-                final isFirstInSection = localIndex == 0;
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isFirstInSection) ...[
-                      const SizedBox(height: 10),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Text(
-                          _sectionTitle(currentType),
-                          style: AppTypography.labelSmall.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                    _InteractiveEventTile(
-                      event: event,
-                      onRefresh: onRefresh,
-                    ),
-                  ],
-                );
-              },
-              childCount: events.length,
-            ),
-          ),
-        );
-      },
-      loading: () => const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
-      error: (_, __) => SliverFillRemaining(child: Center(child: Text(tr('Could not load events')))),
-    );
-  }
-
-  String _sectionTitle(String type) {
-    switch (type) {
-      case 'todo': return tr('Tasks');
-      case 'diary': return tr('Diary');
-      case 'transaction': return tr('Money');
-      case 'habit': return tr('Habits');
-      case 'routine': return tr('Routines');
-      case 'focus': return tr('Focus');
-      case 'debt': return tr('Debts');
-      case 'birthday': return tr('Birthdays');
-      default: return type.toUpperCase();
-    }
-  }
-}
-
-// ────────────────── CALENDAR GRID ──────────────────
-
-class _CalendarGrid extends StatelessWidget {
-  final DateTime month;
-  final Map<DateTime, List<Map<String, dynamic>>> events;
-  final DateTime? selectedDay;
-  final ValueChanged<DateTime> onDayTap;
-  final ValueChanged<DateTime> onDayLongPress;
-
-  const _CalendarGrid({
-    required this.month,
+/// A date with one small bar for each thing on it, three at most.
+class _DayCell extends StatelessWidget {
+  const _DayCell({
+    required this.day,
     required this.events,
-    required this.selectedDay,
-    required this.onDayTap,
-    required this.onDayLongPress,
+    required this.selected,
+    required this.today,
+    required this.onTap,
+    required this.onLongPress,
   });
+
+  final DateTime day;
+  final int events;
+  final bool selected;
+  final bool today;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final firstDay = DateTime(month.year, month.month, 1);
-    final lastDay = DateTime(month.year, month.month + 1, 0);
-    final startWeekday = firstDay.weekday;
-    final daysInMonth = lastDay.day;
-    final today = DateTime.now();
-    final todayDate = DateTime(today.year, today.month, today.day);
-
-    final cells = <Widget>[];
-
-    final dayLabels = [tr('Mon'), tr('Tue'), tr('Wed'), tr('Thu'), tr('Fri'), tr('Sat'), tr('Sun')];
-    for (final label in dayLabels) {
-      cells.add(Center(
-        child: Text(label, style: AppTypography.labelSmall.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-        )),
-      ));
-    }
-
-    for (int i = 1; i < startWeekday; i++) {
-      cells.add(const SizedBox.shrink());
-    }
-
-    for (int day = 1; day <= daysInMonth; day++) {
-      final date = DateTime(month.year, month.month, day);
-      final isToday = date == todayDate;
-      final isSelected = date == selectedDay;
-      final dayEvents = events[date] ?? [];
-      final hasEvents = dayEvents.isNotEmpty;
-
-      final dotColors = <Color>{};
-      for (final e in dayEvents) {
-        dotColors.add(_eventColor(context, e['color'] as String?));
-      }
-
-      cells.add(
-        GestureDetector(
-          onTap: () => onDayTap(date),
-          onLongPress: () => onDayLongPress(date),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+    final me = context.me;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${DateFormat.MMMMd().format(day)}${events == 0 ? '' : ', ${tr('{0} events', [events])}'}',
+      excludeSemantics: true,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Center(
+          child: Container(
+            width: 42,
+            height: 46,
             decoration: BoxDecoration(
-              color: isSelected
-                  ? context.me.accent
-                  : isToday
-                      ? context.me.soft
-                      : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border: isToday && !isSelected
-                  ? Border.all(color: context.me.accent.withValues(alpha: 0.4), width: 1.2)
-                  : null,
+              color: selected ? me.accent : null,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  '$day',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: isSelected
-                        ? context.me.onAccent
-                        : isToday
-                            ? context.me.accent
-                            : theme.colorScheme.onSurface,
-                    fontWeight: isToday || isSelected ? FontWeight.w700 : FontWeight.w400,
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.2,
+                  child: Text(
+                    '${day.day}',
+                    style: AppTypography.bodyLarge.copyWith(
+                      height: 1.2,
+                      fontWeight: selected || today ? FontWeight.w700 : FontWeight.w400,
+                      color: selected ? me.onAccent : (today ? me.accent : me.ink),
+                    ),
                   ),
                 ),
-                if (hasEvents) ...[
-                  const SizedBox(height: 2),
-                  Row(
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 4,
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      ...dotColors.take(3).map((c) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 1),
-                          child: Container(
-                            width: 5,
-                            height: 5,
-                            decoration: BoxDecoration(
-                              color: isSelected ? context.me.onAccent.withValues(alpha: 0.9) : c,
-                              shape: BoxShape.circle,
-                            ),
+                      for (var i = 0; i < events.clamp(0, 3); i++)
+                        Container(
+                          width: 7,
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          decoration: BoxDecoration(
+                            color: selected ? me.onAccent : me.accent,
+                            borderRadius: BorderRadius.circular(2),
                           ),
-                        );
-                      }),
+                        ),
                     ],
                   ),
-                ],
+                ),
               ],
             ),
           ),
         ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: GridView.count(
-        crossAxisCount: 7,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisExtent: 22 + MediaQuery.textScalerOf(context).scale(24),
-        children: cells,
       ),
     );
   }
 }
 
-Color _eventColor(BuildContext context, String? name) => switch (name) {
-      'success' => context.me.good,
-      'error' => context.me.bad,
-      _ => context.me.accent,
-    };
+/// When it happened or is due. Null for things of the whole day.
+DateTime? _time(Map<String, dynamic> event) {
+  final time = switch (event['type']) {
+    'todo' => event['remindAt'],
+    'transaction' => event['date'],
+    'focus' => event['startTime'],
+    _ => null,
+  } as DateTime?;
+  return time == null || (time.hour == 0 && time.minute == 0) ? null : time;
+}
 
+class _EventRow extends ConsumerWidget {
+  const _EventRow({required this.event, required this.onRefresh, this.showTime = false});
 
-class _InteractiveEventTile extends ConsumerWidget {
   final Map<String, dynamic> event;
   final VoidCallback onRefresh;
+  final bool showTime;
 
-  const _InteractiveEventTile({
-    required this.event,
-    required this.onRefresh,
-  });
+  String get _type => event['type'] as String;
+  bool get _done => event['isCompleted'] == true;
 
-  IconData _getIcon() {
-    switch (event['type'] as String?) {
-      case 'todo': return event['isCompleted'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded;
-      case 'diary': return Icons.auto_stories_outlined;
-      case 'transaction': return event['txType'] == 'income' ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded;
-      case 'habit': return Icons.trending_up_rounded;
-      case 'routine': return Icons.repeat_rounded;
-      case 'focus': return Icons.timer_outlined;
-      case 'debt': return Icons.payments_outlined;
-      case 'birthday': return Icons.cake_rounded;
-      default: return Icons.circle;
-    }
-  }
+  String get _title => switch (_type) {
+        'debt' => event['personName'] as String? ?? '',
+        'birthday' => event['personName'] as String? ?? '',
+        'focus' => tr('{0} min of focus', [((event['durationSeconds'] as int? ?? 0) / 60).ceil()]),
+        _ => event['title'] as String? ?? '',
+      };
+
+  String get _about => switch (_type) {
+        'todo' => (event['description'] as String? ?? '').trim(),
+        'diary' => tr('{0} words', [event['wordCount'] ?? 0]),
+        'transaction' => event['category'] == null ? '' : tr(event['category'] as String),
+        'debt' => event['isSettled'] == true ? tr('Settled') : tr('Due on this day'),
+        'birthday' => tr('Birthday'),
+        _ => '',
+      };
+
+  IconData get _icon => switch (_type) {
+        'diary' => Icons.edit_note_rounded,
+        'transaction' => event['txType'] == 'income' ? Icons.south_west_rounded : Icons.north_east_rounded,
+        'habit' => Icons.check_rounded,
+        'routine' => Icons.check_rounded,
+        'focus' => Icons.timer_outlined,
+        'debt' => Icons.handshake_outlined,
+        _ => Icons.cake_outlined,
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final color = _eventColor(context, event['color'] as String?);
-    final type = event['type'] as String;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        onTap: () => _handleEventTap(context, ref),
-        child: Row(
-          children: [
-            // Left interactive indicator / checkbox
-            if (type == 'todo')
-              TaskCheckbox(
-                checked: event['isCompleted'] == true,
-                label: event['title'] as String? ?? '',
-                onTap: () async {
-                  final id = event['id'] as int?;
-                  if (id == null) return;
-                  await ref.read(databaseProvider).completeTodoWithRecurrence(id, event['isCompleted'] != true);
-                  onRefresh();
-                },
-              )
-            else
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
+    final me = context.me;
+    final time = showTime ? _time(event) : null;
+    final amount = (event['amount'] as num?)?.toDouble();
+    final phone = event['phone'] as String? ?? '';
+    final about = [
+      if (time != null) DateFormat.jm().format(time),
+      if (showTime && _type != 'birthday') _sectionTitle(_type),
+      if (_about.isNotEmpty) _about,
+    ].join(', ');
+    return LineRow(
+      onTap: _type == 'todo' || _type == 'diary' || _type == 'debt' || _type == 'transaction'
+          ? () => _handleEventTap(context, ref)
+          : null,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: _type == 'todo'
+                ? TaskCheckbox(
+                    checked: _done,
+                    label: _title,
+                    onTap: () async {
+                      final id = event['id'] as int?;
+                      if (id == null) return;
+                      await ref.read(databaseProvider).completeTodoWithRecurrence(id, !_done);
+                      onRefresh();
+                    },
+                  )
+                : Icon(_icon, color: me.mute, size: 22),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyLarge.copyWith(
+                    color: _done ? me.mute : me.ink,
+                    decoration: _done ? TextDecoration.lineThrough : null,
+                  ),
                 ),
-                child: Icon(_getIcon(), size: 16, color: color),
-              ),
-
-            const SizedBox(width: 12),
-
-            // Center: Title + Subtitle
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                if (about.isNotEmpty)
                   Text(
-                    event['title'] as String? ?? '',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                      decoration: event['isCompleted'] == true ? TextDecoration.lineThrough : null,
-                    ),
+                    about,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.mute),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _formatSubtitle(),
-                    style: AppTypography.labelSmall.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
+              ],
+            ),
+          ),
+          if (amount != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: Text(
+                _type == 'transaction'
+                    ? formatMoney(event['txType'] == 'income' ? amount : -amount, plus: true)
+                    : formatMoney(amount),
+                style: AppTypography.labelLarge.copyWith(color: me.ink),
               ),
             ),
-
-            // Right: Trailing details or action
-            if (type == 'transaction' && event['amount'] != null)
-              Text(
-                formatMoney((event['amount'] as num).toDouble() * (event['txType'] == 'income' ? 1 : -1), plus: true),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: context.me.ink,
-                ),
-              )
-            else if (type == 'debt' && event['amount'] != null)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatMoney((event['amount'] as num).toDouble()),
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: context.me.ink,
-                    ),
-                  ),
-                  Text(
-                    event['isSettled'] == true ? tr('Settled') : tr('Pending'),
-                    style: TextStyle(fontSize: 12, color: context.me.mute),
-                  ),
-                ],
-              )
-            else if (type == 'birthday')
-              IconButton(
-                icon: const Icon(Icons.send_rounded, size: 18),
-                tooltip: tr('Send Birthday Wish'),
-                onPressed: () => _launchBirthdayWish(event['phone'] as String?),
-              ),
-          ],
-        ),
+          if (_type == 'birthday' && phone.isNotEmpty)
+            IconButton(
+              icon: Icon(Icons.send_rounded, size: 20, color: me.accent),
+              tooltip: tr('Send Birthday Wish'),
+              onPressed: () => _launchBirthdayWish(phone),
+            ),
+        ],
       ),
     );
-  }
-
-  String _formatSubtitle() {
-    final type = event['type'] as String;
-    switch (type) {
-      case 'todo':
-        return event['description'] != null && (event['description'] as String).isNotEmpty
-            ? event['description'] as String
-            : tr('Task Due');
-      case 'diary':
-        return tr('Diary Entry • {0} words', [event['wordCount'] ?? 0]);
-      case 'transaction':
-        return event['category'] != null ? tr('${event['category']}') : tr('Transaction');
-      case 'habit':
-        return tr('Habit Completed');
-      case 'routine':
-        return tr('Routine Completed');
-      case 'focus':
-        return tr('Session Recorded');
-      case 'debt':
-        return '${event['personName'] ?? tr('Debt Record')}';
-      case 'birthday':
-        return tr('Birthday Celebration');
-      default:
-        return type;
-    }
   }
 
   void _handleEventTap(BuildContext context, WidgetRef ref) async {
@@ -908,12 +491,7 @@ class _InteractiveEventTile extends ConsumerWidget {
       final db = ref.read(databaseProvider);
       final todo = await (db.select(db.todos)..where((t) => t.id.equals(id))).getSingleOrNull();
       if (todo != null && context.mounted) {
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => AddEditTodoSheet(todo: todo),
-        ).then((_) => onRefresh());
+        showFormSheet<void>(context, AddEditTodoSheet(todo: todo)).then((_) => onRefresh());
       }
     } else if (type == 'diary' && id != null) {
       final db = ref.read(databaseProvider);
@@ -924,16 +502,17 @@ class _InteractiveEventTile extends ConsumerWidget {
           MaterialPageRoute(builder: (_) => DiaryPreviewScreen(entry: entry)),
         ).then((_) => onRefresh());
       }
+    } else if (type == 'transaction' && id != null) {
+      final db = ref.read(databaseProvider);
+      final transaction = await (db.select(db.transactions)..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (transaction != null && context.mounted) {
+        showFormSheet<void>(context, AddTransactionSheet(transaction: transaction)).then((_) => onRefresh());
+      }
     } else if (type == 'debt' && id != null) {
       final db = ref.read(databaseProvider);
       final debt = await (db.select(db.debts)..where((d) => d.id.equals(id))).getSingleOrNull();
       if (debt != null && context.mounted) {
-        showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => DebtShareReminderSheet(debt: debt),
-        ).then((_) => onRefresh());
+        showFormSheet<void>(context, DebtShareReminderSheet(debt: debt)).then((_) => onRefresh());
       }
     }
   }

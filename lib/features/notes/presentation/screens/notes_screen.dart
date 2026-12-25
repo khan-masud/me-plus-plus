@@ -1,35 +1,23 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
+import 'package:intl/intl.dart';
+
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/widgets/delete_with_undo.dart';
+import '../../../../core/l10n/tr.dart';
 import '../../../../core/providers/activity_log_provider.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/delete_with_undo.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../data/note_colors.dart';
 import '../../data/notes_provider.dart';
 import 'note_editor_screen.dart';
 import 'note_preview_screen.dart';
-import '../../../../core/l10n/tr.dart';
 
-// View mode toggle
-final noteViewModeProvider = StateProvider<bool>((ref) => false); // false=list, true=grid
-
-// Note colors
-const _noteColors = [
-  Colors.transparent,
-  Color(0xFFF28B82), Color(0xFFFBBC04), Color(0xFFFFF475), Color(0xFFCCFF90),
-  Color(0xFFA7FFEB), Color(0xFFCBF0F8), Color(0xFFAECBFA), Color(0xFFD7AEFB),
-  Color(0xFFFDCFE8), Color(0xFFE6C9A8), Color(0xFFE8EAED),
-];
-
-const _noteColorsDark = [
-  Colors.transparent,
-  Color(0xFF5C2B29), Color(0xFF614A19), Color(0xFF635D19), Color(0xFF345920),
-  Color(0xFF16504B), Color(0xFF2D555E), Color(0xFF1E3A5F), Color(0xFF42275E),
-  Color(0xFF5B2245), Color(0xFF442F19), Color(0xFF3C3F43),
-];
+/// True shows tiles, false a list.
+final noteViewModeProvider = StateProvider<bool>((ref) => false);
 
 class NotesScreen extends ConsumerStatefulWidget {
   const NotesScreen({super.key});
@@ -47,215 +35,14 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final notesAsync = ref.watch(filteredNotesProvider);
-    final foldersAsync = ref.watch(noteFoldersProvider);
-    final activeFolder = ref.watch(noteFolderFilterProvider);
+  void _open(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('Notes')),
-        centerTitle: false,
-        actions: [
-          Consumer(
-            builder: (context, ref, _) {
-              final isGrid = ref.watch(noteViewModeProvider);
-              return IconButton(
-                icon: Icon(isGrid ? Icons.view_list_rounded : Icons.grid_view_rounded),
-                tooltip: isGrid ? tr('List view') : tr('Grid view'),
-                onPressed: () => ref.read(noteViewModeProvider.notifier).state = !isGrid,
-              );
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-            // Floating search bar (Keep-style)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: TextField(
-                  controller: _search,
-                  onChanged: (v) => ref.read(noteSearchProvider.notifier).state = v,
-                  decoration: InputDecoration(
-                    hintText: tr('Search your notes'),
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: ref.watch(noteSearchProvider).isNotEmpty 
-                      ? IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          tooltip: tr('Clear search'),
-                          onPressed: () {
-                            _search.clear();
-                            ref.read(noteSearchProvider.notifier).state = '';
-                            FocusScope.of(context).unfocus();
-                          },
-                        ) 
-                      : null,
-                    border: InputBorder.none,
-                    filled: false,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  ),
-                ),
-              ),
-            ),
-            // Folder chips
-            SizedBox(
-              height: 48,
-              child: foldersAsync.when(
-                data: (folders) {
-                  if (folders.isEmpty) return const SizedBox.shrink();
-                  return ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    physics: const BouncingScrollPhysics(),
-                    children: [
-                      _FolderChip(
-                        label: tr('All'),
-                        isActive: !folders.contains(activeFolder),
-                        onTap: () => ref.read(noteFolderFilterProvider.notifier).state = null,
-                      ),
-                      ...folders.map((f) => Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: _FolderChip(
-                          label: f,
-                          isActive: activeFolder == f,
-                          onTap: () => ref.read(noteFolderFilterProvider.notifier).state = f,
-                        ),
-                      )),
-                    ],
-                  );
-                },
-                loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
-              ),
-            ),
-            // Notes list
-            Expanded(
-              child: notesAsync.when(
-                data: (allNotes) {
-                  final notes = allNotes;
-                  if (notes.isEmpty) return _emptyState(context, searching: _search.text.trim().isNotEmpty);
-
-                  final isGrid = ref.watch(noteViewModeProvider);
-
-                  if (isGrid) {
-                    return MasonryGridView.count(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 20),
-                      itemCount: notes.length,
-                      itemBuilder: (context, i) {
-                        final note = notes[i];
-                        final colors = isDark ? _noteColorsDark : _noteColors;
-                        final bgColor = note.colorIndex < colors.length ? colors[note.colorIndex] : Colors.transparent;
-
-                        return _NoteGridCard(
-                          note: note,
-                          backgroundColor: bgColor,
-                          onTap: () => _openWithFadeSlide(
-                            context,
-                            NotePreviewScreen(note: note),
-                          ),
-                          onTogglePin: () {
-                            ref.read(databaseProvider).toggleNotePin(note.id, !note.isPinned);
-                            ref.read(activityLogProvider.notifier).log(
-                              type: 'update',
-                              entityType: 'note',
-                              entityTitle: note.title,
-                            );
-                          },
-                          onDelete: () => _deleteNote(context, ref, note),
-                        );
-                      },
-                    );
-                  }
-
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 20),
-                    itemCount: notes.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, i) {
-                      final note = notes[i];
-                      final colors = isDark ? _noteColorsDark : _noteColors;
-                      final bgColor = note.colorIndex < colors.length ? colors[note.colorIndex] : Colors.transparent;
-
-                      return _NoteCard(
-                        note: note,
-                        backgroundColor: bgColor,
-                        onTap: () => _openWithFadeSlide(
-                          context,
-                          NotePreviewScreen(note: note),
-                        ),
-                        onTogglePin: () {
-                          ref.read(databaseProvider).toggleNotePin(note.id, !note.isPinned);
-                          ref.read(activityLogProvider.notifier).log(
-                            type: 'update',
-                            entityType: 'note',
-                            entityTitle: note.title,
-                          );
-                        },
-                        onDelete: () => _deleteNote(context, ref, note),
-                      );
-                    },
-                  );
-                },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Center(
-                    child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.error_outline_rounded, size: 48,
-                          color: Theme.of(context).colorScheme.error),
-                      const SizedBox(height: 12),
-                      Text(tr('Could not load notes')),
-                    ],
-                  ),
-                )),
-              ),
-            ),
-          ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'notes_fab',
-        tooltip: tr('New note'),
-        onPressed: () => _openWithFadeSlide(context, NoteEditorScreen(folder: activeFolder)),
-        child: const Icon(Icons.add_rounded),
-      ),
-    );
+  void _togglePin(Note note) {
+    ref.read(databaseProvider).toggleNotePin(note.id, !note.isPinned);
+    ref.read(activityLogProvider.notifier).log(type: 'update', entityType: 'note', entityTitle: note.title);
   }
 
-  Future<void> _openWithFadeSlide(BuildContext context, Widget page) {
-    return Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        pageBuilder: (_, animation, __) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0.0, 0.04),
-              end: Offset.zero,
-            ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-            child: page,
-          ),
-        ),
-        transitionDuration: const Duration(milliseconds: 260),
-      ),
-    );
-  }
-
-  void _deleteNote(BuildContext context, WidgetRef ref, Note note) => deleteWithUndo(
+  void _delete(Note note) => deleteWithUndo(
         context,
         ref,
         type: 'note',
@@ -265,243 +52,278 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         delete: (db) => db.deleteNote(note.id),
       );
 
-  Widget _emptyState(BuildContext context, {required bool searching}) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+  @override
+  Widget build(BuildContext context) {
+    final me = context.me;
+    final notes = ref.watch(filteredNotesProvider);
+    final folders = ref.watch(noteFoldersProvider).valueOrNull ?? const <String>[];
+    final folder = ref.watch(noteFolderFilterProvider);
+    final search = ref.watch(noteSearchProvider);
+    final grid = ref.watch(noteViewModeProvider);
+    void add() => _open(NoteEditorScreen(folder: folder));
+
+    Widget list(List<Note> notes) {
+      final pinned = [for (final n in notes) if (n.isPinned) n];
+      final others = [for (final n in notes) if (!n.isPinned) n];
+      Widget part(List<Note> notes) => grid
+          ? SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: pagePadding),
+              sliver: SliverMasonryGrid.count(
+                crossAxisCount: 2,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childCount: notes.length,
+                itemBuilder: (context, i) => _NoteTile(
+                  note: notes[i],
+                  onTap: () => _open(NotePreviewScreen(note: notes[i])),
+                  menu: _menu(notes[i]),
+                ),
+              ),
+            )
+          : SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: pagePadding),
+              sliver: SliverList.builder(
+                itemCount: notes.length,
+                itemBuilder: (context, i) => SwipeToDelete(
+                  id: notes[i].id,
+                  onDelete: () => _delete(notes[i]),
+                  child: _NoteRow(
+                    note: notes[i],
+                    onTap: () => _open(NotePreviewScreen(note: notes[i])),
+                    menu: _menu(notes[i]),
+                  ),
+                ),
+              ),
+            );
+      Widget head(String title) => SliverPadding(
+            padding: const EdgeInsets.fromLTRB(pagePadding, 8, pagePadding, 0),
+            sliver: SliverToBoxAdapter(child: SectionHead(title)),
+          );
+      return CustomScrollView(
+        slivers: [
+          if (pinned.isNotEmpty) ...[head(tr('Pinned')), part(pinned)],
+          if (pinned.isNotEmpty && others.isNotEmpty) head(tr('Others')),
+          if (pinned.isEmpty) const SliverToBoxAdapter(child: SizedBox(height: 4)),
+          part(others),
+          const SliverToBoxAdapter(child: SizedBox(height: 100)),
+        ],
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tr('Notes')),
+        actions: [
+          IconButton(
+            icon: Icon(grid ? Icons.view_list_rounded : Icons.grid_view_rounded),
+            tooltip: grid ? tr('List view') : tr('Grid view'),
+            onPressed: () => ref.read(noteViewModeProvider.notifier).state = !grid,
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.lightbulb_outline_rounded, size: 80, color: theme.colorScheme.surfaceContainerHighest),
-          const SizedBox(height: 20),
-          Text(searching ? tr('No notes match') : tr('Notes you add appear here'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(pagePadding, 4, pagePadding, 8),
+            child: TextField(
+              controller: _search,
+              onChanged: (v) => ref.read(noteSearchProvider.notifier).state = v,
+              decoration: InputDecoration(
+                hintText: tr('Search your notes'),
+                prefixIcon: Icon(Icons.search_rounded, color: me.mute),
+                suffixIcon: search.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        tooltip: tr('Clear search'),
+                        onPressed: () {
+                          _search.clear();
+                          ref.read(noteSearchProvider.notifier).state = '';
+                          FocusScope.of(context).unfocus();
+                        },
+                      ),
+              ),
+            ),
+          ),
+          if (folders.isNotEmpty)
+            ChipStrip(
+              chips: [
+                (
+                  label: tr('All'),
+                  selected: !folders.contains(folder),
+                  onTap: () => ref.read(noteFolderFilterProvider.notifier).state = null,
+                ),
+                for (final f in folders)
+                  (
+                    label: f,
+                    selected: folder == f,
+                    onTap: () => ref.read(noteFolderFilterProvider.notifier).state = f,
+                  ),
+              ],
+            ),
+          Expanded(
+            child: notes.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, __) => EmptyNote(title: tr('Could not load notes')),
+              data: (notes) => notes.isNotEmpty
+                  ? list(notes)
+                  : search.trim().isNotEmpty
+                      ? EmptyNote(title: tr('No notes match'))
+                      : EmptyNote(
+                          title: tr('No notes yet'),
+                          text: tr('Lists, ideas, things to remember: write them here.'),
+                          action: tr('New note'),
+                          onAction: add,
+                        ),
+            ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'notes_fab',
+        tooltip: tr('New note'),
+        onPressed: add,
+        child: const Icon(Icons.add_rounded),
+      ),
+    );
+  }
+
+  Widget _menu(Note note) => PopupMenuButton<VoidCallback>(
+        icon: Icon(Icons.more_horiz_rounded, color: noteColor(context, note.colorIndex) == null ? context.me.mute : null),
+        tooltip: tr('More for {0}', [_title(note)]),
+        onSelected: (pick) => pick(),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: () => _togglePin(note), child: Text(note.isPinned ? tr('Unpin') : tr('Pin'))),
+          PopupMenuItem(value: () => _open(NoteEditorScreen(note: note)), child: Text(tr('Edit'))),
+          PopupMenuItem(
+            value: () => _delete(note),
+            child: Text(tr('Delete'), style: TextStyle(color: context.me.bad)),
+          ),
+        ],
+      );
+}
+
+String _title(Note note) => note.title.trim().isEmpty ? tr('Untitled note') : note.title.trim();
+
+/// The text without its formatting.
+String _plain(String text) => text
+    .replaceAll(RegExp(r'\[/?(?:color|bg)(?:=#[0-9A-Fa-f]{6})?\]'), '')
+    .replaceAll(RegExp(r'^\s*(?:#{1,6}\s+|[-*]\s+(?:\[[ x]\]\s+)?|\d+\.\s+|>\s?|:::.*$)', multiLine: true), '')
+    .replaceAll(RegExp(r'\*\*|~~|`'), '')
+    .replaceAll(RegExp(r'\n\s*\n'), '\n')
+    .trim();
+
+class _NoteRow extends StatelessWidget {
+  const _NoteRow({required this.note, required this.onTap, required this.menu});
+
+  final Note note;
+  final VoidCallback onTap;
+  final Widget menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final me = context.me;
+    final color = noteColor(context, note.colorIndex);
+    final text = _plain(note.content).replaceAll('\n', ' ');
+    final now = DateTime.now();
+    final day = (note.updatedAt.year == now.year ? DateFormat.MMMd() : DateFormat.yMMMd()).format(note.updatedAt);
+    return LineRow(
+      onTap: onTap,
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            if (color != null)
+              Container(
+                width: 5,
+                margin: const EdgeInsets.fromLTRB(0, 4, 12, 4),
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+              ),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _title(note),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w600, color: me.ink),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: day, style: TextStyle(color: me.ink)),
+                        if (text.isNotEmpty) TextSpan(text: '  $text'),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMedium.copyWith(fontSize: 14, color: me.mute),
+                  ),
+                ],
+              ),
+            ),
+            menu,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoteTile extends StatelessWidget {
+  const _NoteTile({required this.note, required this.onTap, required this.menu});
+
+  final Note note;
+  final VoidCallback onTap;
+  final Widget menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final me = context.me;
+    final color = noteColor(context, note.colorIndex);
+    final text = _plain(note.content);
+    return Tile(
+      color: color,
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(14, 6, 2, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 9),
+                  child: Text(
+                    _title(note),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.labelLarge.copyWith(color: me.ink),
+                  ),
+                ),
+              ),
+              menu,
+            ],
+          ),
+          if (text.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, right: 12),
+              child: Text(
+                text,
+                maxLines: 6,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodyMedium.copyWith(
+                  fontSize: 14,
+                  color: color == null ? me.mute : me.ink.withValues(alpha: .75),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
-
-// ==================== NOTE CARD ====================
-class _NoteCard extends StatelessWidget {
-  final Note note;
-  final Color backgroundColor;
-  final VoidCallback onTap;
-  final VoidCallback onTogglePin;
-  final VoidCallback onDelete;
-
-  const _NoteCard({
-    required this.note,
-    required this.backgroundColor,
-    required this.onTap,
-    required this.onTogglePin,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final isDefaultColor = backgroundColor == Colors.transparent;
-    final tileBg = isDefaultColor
-        ? Colors.transparent
-        : backgroundColor.withValues(alpha: isDark ? 0.35 : 0.25);
-    final titleText = note.title.trim().isEmpty ? tr('Untitled note') : note.title.trim();
-    final titleColor = isDefaultColor
-        ? theme.colorScheme.onSurface
-        : (isDark ? Colors.white : Colors.black87);
-
-    return InkWell(
-      onTap: onTap,
-      onLongPress: () => _showOptions(context),
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        decoration: BoxDecoration(
-          color: tileBg,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                titleText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.noteTitle.copyWith(
-                  color: titleColor,
-                  fontSize: 16,
-                  height: 1.2,
-                ),
-              ),
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: Icon(
-                note.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                size: 18,
-                color: note.isPinned ? theme.colorScheme.primary : (isDefaultColor ? theme.colorScheme.onSurfaceVariant : (isDark ? Colors.white70 : Colors.black54)),
-              ),
-              tooltip: note.isPinned ? tr('Unpin') : tr('Pin'),
-              onPressed: onTogglePin,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showOptions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(note.isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
-              title: Text(note.isPinned ? tr('Unpin note') : tr('Pin note')),
-              onTap: () { Navigator.pop(ctx); onTogglePin(); },
-            ),
-            ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: context.me.bad),
-              title: Text(tr('Delete note'), style: TextStyle(color: context.me.bad)),
-              onTap: () { Navigator.pop(ctx); onDelete(); },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ==================== NOTE GRID CARD ====================
-class _NoteGridCard extends StatelessWidget {
-  final Note note;
-  final Color backgroundColor;
-  final VoidCallback onTap;
-  final VoidCallback onTogglePin;
-  final VoidCallback onDelete;
-
-  const _NoteGridCard({
-    required this.note,
-    required this.backgroundColor,
-    required this.onTap,
-    required this.onTogglePin,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final isDefaultColor = backgroundColor == Colors.transparent;
-    final tileBg = isDefaultColor
-        ? theme.colorScheme.surfaceContainerHighest
-        : backgroundColor.withValues(alpha: isDark ? 0.35 : 0.25);
-    final titleText = note.title.trim().isEmpty ? tr('Untitled note') : note.title.trim();
-    final contentPreview = note.content.trim();
-    final titleColor = isDefaultColor
-        ? theme.colorScheme.onSurface
-        : (isDark ? Colors.white : Colors.black87);
-    final contentColor = isDefaultColor
-        ? theme.colorScheme.onSurfaceVariant
-        : (isDark ? Colors.white70 : Colors.black54);
-
-    return InkWell(
-      onTap: onTap,
-      onLongPress: () => _showOptions(context),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: tileBg,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Title row with pin
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    titleText,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.noteTitle.copyWith(
-                      color: titleColor,
-                      fontSize: 15,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-                if (note.isPinned)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: Icon(
-                      Icons.push_pin_rounded,
-                      size: 16,
-                      color: note.isPinned ? theme.colorScheme.primary : contentColor,
-                    ),
-                  ),
-              ],
-            ),
-            // Content preview
-            if (contentPreview.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                contentPreview,
-                maxLines: 5,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodySmall.copyWith(
-                  color: contentColor,
-                  height: 1.5,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-            // Spacer to push actions to bottom
-            const SizedBox(height: 4),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showOptions(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(note.isPinned ? Icons.push_pin_outlined : Icons.push_pin_rounded),
-              title: Text(note.isPinned ? tr('Unpin note') : tr('Pin note')),
-              onTap: () { Navigator.pop(ctx); onTogglePin(); },
-            ),
-            ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: context.me.bad),
-              title: Text(tr('Delete note'), style: TextStyle(color: context.me.bad)),
-              onTap: () { Navigator.pop(ctx); onDelete(); },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FolderChip extends StatelessWidget {
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-  const _FolderChip({required this.label, required this.isActive, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(label: Text(label), selected: isActive, onSelected: (_) => onTap());
-  }
-}
-

@@ -1610,34 +1610,30 @@ class AppDatabase extends _$AppDatabase {
     return watchHabitCompletions(from: start, to: end);
   }
 
-  Future<void> markHabitCompleted(int habitId) => transaction(() async {
-        final (start, end) = _today();
-        final done = await (select(habitCompletions)
-              ..where((c) =>
-                  c.habitId.equals(habitId) &
-                  c.completedDate.isBiggerOrEqualValue(start) &
-                  c.completedDate.isSmallerThanValue(end))
+  Future<void> markHabitCompleted(int habitId) => setHabitDone(habitId, DateTime.now(), true);
+
+  Future<void> unmarkHabitCompleted(int habitId) => setHabitDone(habitId, DateTime.now(), false);
+
+  /// Ticks a habit for any day, for days that were forgotten.
+  Future<void> setHabitDone(int habitId, DateTime day, bool done) => transaction(() async {
+        final start = DateTime(day.year, day.month, day.day);
+        Expression<bool> thatDay(HabitCompletions c) =>
+            c.habitId.equals(habitId) &
+            c.completedDate.isBiggerOrEqualValue(start) &
+            c.completedDate.isSmallerThanValue(addDays(start, 1));
+        if (!done) {
+          await (delete(habitCompletions)..where(thatDay)).go();
+          return;
+        }
+        final there = await (select(habitCompletions)
+              ..where(thatDay)
               ..limit(1))
             .getSingleOrNull();
-        if (done != null) return;
-        await into(habitCompletions).insert(HabitCompletionsCompanion(
-          habitId: Value(habitId),
-          completedDate: Value(DateTime.now()),
-        ));
+        if (there != null) return;
+        await into(habitCompletions)
+            .insert(HabitCompletionsCompanion(habitId: Value(habitId), completedDate: Value(day)));
       });
 
-  Future<void> unmarkHabitCompleted(int habitId) async {
-    final today = DateTime.now();
-    final start = DateTime(today.year, today.month, today.day);
-    final end = addDays(start, 1);
-    await (delete(habitCompletions)
-      ..where((c) => c.habitId.equals(habitId) &
-          c.completedDate.isBiggerOrEqualValue(start) &
-          c.completedDate.isSmallerThanValue(end))
-    ).go();
-  }
-
-  /// Get streak count for a habit (consecutive days completed up to today)
   // === CALENDAR QUERIES (cross-module) ===
   Future<Map<DateTime, List<Map<String, dynamic>>>> getMonthEvents(int year, int month) async {
     final start = DateTime(year, month, 1);
@@ -1757,6 +1753,7 @@ class AppDatabase extends _$AppDatabase {
         events.putIfAbsent(bday, () => []).add({
           'type': 'birthday',
           'title': "${b.personName}'s Birthday",
+          'personName': b.personName,
           'color': 'pink',
           'id': b.id,
         });
@@ -1835,7 +1832,7 @@ class AppDatabase extends _$AppDatabase {
     ).get();
     if (dayHabits.isNotEmpty) {
       final allHabits = await select(habits).get();
-      final habitNames = {for (final h in allHabits) h.id: '${h.emoji} ${h.title}'};
+      final habitNames = {for (final h in allHabits) h.id: h.title};
       for (final hc in dayHabits) {
         events.add({
           'id': hc.id,
@@ -1917,6 +1914,7 @@ class AppDatabase extends _$AppDatabase {
         events.add({
           'type': 'birthday',
           'title': "${b.personName}'s Birthday",
+          'personName': b.personName,
           'color': 'pink',
           'id': b.id,
           'phone': b.phone,

@@ -8,7 +8,8 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/reminder_planner.dart';
-import '../../../../core/widgets/task_checkbox.dart';
+import '../../../../core/widgets/me_widgets.dart';
+import '../../../todo/presentation/widgets/task_row.dart';
 import '../../data/routine_provider.dart';
 import '../widgets/routine_sheets.dart';
 import '../../../../core/l10n/tr.dart';
@@ -152,26 +153,20 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    if (_finished) {
-      return _buildCelebrationScreen(theme, isDark);
-    }
-
+    final me = context.me;
+    if (_finished) return _doneScreen(context);
     if (widget.items.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.routine.title)),
-        body: Center(child: Text(tr('No items in this routine'))),
+        body: EmptyNote(title: tr('No items in this routine')),
       );
     }
 
-    final currentItem = widget.items[_currentIndex];
-    final nextItem = (_currentIndex + 1 < widget.items.length) ? widget.items[_currentIndex + 1] : null;
-    final progress = (_currentIndex + 1) / widget.items.length;
-    final timerProgress = (_secondsRemaining / _stepLength.inSeconds).clamp(0.0, 1.0);
-    final subTasksAsync = ref.watch(routineSubTasksProvider(currentItem.id));
-    final subTasks = subTasksAsync.valueOrNull ?? [];
+    final step = widget.items[_currentIndex];
+    final last = _currentIndex + 1 == widget.items.length;
+    final parts = ref.watch(routineSubTasksProvider(step.id)).valueOrNull ?? const <RoutineSubTask>[];
+    final left = _secondsRemaining;
+    final time = stepTimeLabel(context, step);
 
     return PopScope(
       onPopInvokedWithResult: (popped, _) {
@@ -180,344 +175,142 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
         _record();
       },
       child: Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-tooltip: tr('Close'),
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.routine.title,
-              style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold),
-            ),
-            Text(
-              tr('Step {0} of {1}', [_currentIndex + 1, widget.items.length]),
-              style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(_isRunning ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded),
-            iconSize: 28,
-            onPressed: () => setState(_isRunning ? _pause : _resume),
-            tooltip: _isRunning ? tr('Pause Timer') : tr('Resume Timer'),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: tr('Close'),
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.pop(context),
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Overall Step Progress
-            LinearProgressIndicator(
-              value: progress,
-              backgroundColor: theme.colorScheme.outline.withValues(alpha: 0.15),
-              color: context.me.accent,
-              minHeight: 4,
-            ),
-
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  children: [
-                    // Timer Circle
-                    Stack(
-                      alignment: Alignment.center,
+          title: Text(widget.routine.title, style: AppTypography.headingSmall.copyWith(color: me.ink)),
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: pagePadding),
+            child: Column(
+              children: [
+                Semantics(
+                  label: tr('Step {0} of {1}', [_currentIndex + 1, widget.items.length]),
+                  child: StepBars(done: _currentIndex, total: widget.items.length, wide: true),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Column(
                       children: [
-                        SizedBox(
-                          width: 200,
-                          height: 200,
-                          child: CircularProgressIndicator(
-                            value: timerProgress,
-                            strokeWidth: 8,
-                            backgroundColor: theme.colorScheme.outline.withValues(alpha: 0.15),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              _secondsRemaining == 0 ? context.me.bad : context.me.accent,
-                            ),
-                          ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _formatTime(_secondsRemaining),
-                              style: AppTypography.displayLarge.copyWith(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 42,
-                                letterSpacing: 2,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _isRunning ? tr('FOCUSING') : tr('PAUSED'),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                                color: _isRunning ? context.me.good : context.me.accent,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    // Current Item Card
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                        TickDial(
+                          part: left / _stepLength.inSeconds,
+                          size: 240,
+                          color: left == 0 ? me.bad : null,
+                          child: Column(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: context.me.soft,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  tr('CURRENT TASK'),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: context.me.accent,
-                                    letterSpacing: 1,
-                                  ),
+                              Text(
+                                _formatTime(left),
+                                style: AppTypography.displayLarge.copyWith(
+                                  color: me.ink,
+                                  fontSize: 48,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
-                              const Spacer(),
-                              if (currentItem.startTime != null)
-                                Row(
-                                  children: [
-                                    Icon(Icons.schedule_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      stepTimeLabel(context, currentItem),
-                                      style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                                    ),
-                                  ],
-                                ),
+                              Text(
+                                left == 0
+                                    ? tr('Time is up')
+                                    : _isRunning
+                                        ? tr('Step {0} of {1}', [_currentIndex + 1, widget.items.length])
+                                        : tr('Paused'),
+                                style: AppTypography.bodyMedium.copyWith(color: me.mute),
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            currentItem.title,
-                            style: AppTypography.headingMedium.copyWith(
-                              color: theme.colorScheme.onSurface,
-                              fontWeight: FontWeight.bold,
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          step.title,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.headingLarge.copyWith(color: me.ink),
+                        ),
+                        if (time.isNotEmpty)
+                          Text(time, style: AppTypography.bodyMedium.copyWith(color: me.mute)),
+                        if (parts.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          for (final part in parts)
+                            StepLine(
+                              title: part.title,
+                              done: part.isCompleted,
+                              onTap: () => ref.read(databaseProvider).toggleRoutineSubTask(part.id, !part.isCompleted),
                             ),
-                          ),
-                          if (subTasks.isNotEmpty) ...[
-                            const SizedBox(height: 14),
-                            const Divider(height: 1),
-                            const SizedBox(height: 12),
-                            ...subTasks.map((st) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: Row(
-                                    children: [
-                                      TaskCheckbox(
-                                        checked: st.isCompleted,
-                                        label: st.title,
-                                        onTap: () =>
-                                            ref.read(databaseProvider).toggleRoutineSubTask(st.id, !st.isCompleted),
-                                      ),
-                                      Expanded(
-                                        child: Text(
-                                          st.title,
-                                          style: AppTypography.bodyMedium.copyWith(
-                                            decoration: st.isCompleted ? TextDecoration.lineThrough : null,
-                                            color: st.isCompleted
-                                                ? theme.colorScheme.onSurfaceVariant
-                                                : theme.colorScheme.onSurface,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )),
-                          ],
                         ],
-                      ),
+                      ],
                     ),
-
-                    // Next up preview
-                    if (nextItem != null) ...[
-                      const SizedBox(height: 14),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.skip_next_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
-                            const SizedBox(width: 8),
-                            Text(
-                              tr('Next: '),
-                              style: AppTypography.labelSmall.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                nextItem.title,
-                                style: AppTypography.labelMedium.copyWith(
-                                  color: theme.colorScheme.onSurface,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
-            ),
-
-            // Bottom Action Controls
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-              ),
-              child: Row(
-                children: [
-                  OutlinedButton(
-                    onPressed: _skipCurrentStep,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: Text(tr('Skip')),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _completeCurrentStep,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: context.me.good,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      icon: Icon(Icons.check_circle_rounded, color: context.me.onAccent),
-                      label: Text(
-                        _currentIndex + 1 < widget.items.length ? tr('Complete & Next') : tr('Finish Routine'),
-                        style: AppTypography.labelLarge.copyWith(color: context.me.onAccent, fontWeight: FontWeight.bold),
-                      ),
+                if (!last)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      tr('Then: {0}', [widget.items[_currentIndex + 1].title]),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyMedium.copyWith(color: me.mute),
                     ),
                   ),
-                ],
-              ),
+                TimerButtons(
+                  main: last ? tr('Finish') : tr('Done, next'),
+                  onMain: _completeCurrentStep,
+                  left: (
+                    icon: _isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    label: _isRunning ? tr('Pause Timer') : tr('Resume Timer'),
+                    onTap: () => setState(_isRunning ? _pause : _resume),
+                  ),
+                  right: (icon: Icons.skip_next_rounded, label: tr('Skip'), onTap: _skipCurrentStep),
+                ),
+                const SizedBox(height: 16),
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    ),
     );
   }
 
-  Widget _buildCelebrationScreen(ThemeData theme, bool isDark) {
+  Widget _doneScreen(BuildContext context) {
+    final me = context.me;
+    final all = widget.items.length;
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(pagePadding),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Spacer(),
-              Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: context.me.good.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
+              Expanded(
                 child: Center(
-                  child: Icon(Icons.celebration_rounded, color: context.me.good, size: 54),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                _done == widget.items.length ? tr('Routine Completed!') : tr('Session Finished'),
-                style: AppTypography.headingLarge.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.routine.title,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 28),
-              // Session Stat card
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Column(
+                  child: SingleChildScrollView(
+                    child: Column(
                       children: [
-                        Text(tr('Steps Done'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        TickDial(
+                          part: _done / all,
+                          size: 220,
+                          child: Text(
+                            tr('{0} of {1}', [_done, all]),
+                            style: AppTypography.displayMedium.copyWith(color: me.ink),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          _done == all ? tr('{0} is done', [widget.routine.title]) : tr('That was it for now'),
+                          textAlign: TextAlign.center,
+                          style: AppTypography.headingLarge.copyWith(color: me.ink),
+                        ),
                         const SizedBox(height: 4),
-                        Text('$_done/${widget.items.length}', style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: context.me.accent)),
+                        Text(
+                          tr('It took {0}', [_formatTime(_spent.inSeconds)]),
+                          style: AppTypography.bodyLarge.copyWith(color: me.mute),
+                        ),
                       ],
                     ),
-                    Container(width: 1, height: 32, color: theme.colorScheme.outline.withValues(alpha: 0.2)),
-                    Column(
-                      children: [
-                        Text(tr('Total Time'), style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                        const SizedBox(height: 4),
-                        Text(_formatTime(_spent.inSeconds), style: AppTypography.headingMedium.copyWith(fontWeight: FontWeight.bold, color: context.me.good)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.me.accent,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text(tr('Done'), style: AppTypography.labelLarge.copyWith(color: context.me.onAccent, fontWeight: FontWeight.bold)),
                 ),
               ),
+              TimerButtons(main: tr('Close'), onMain: () => Navigator.pop(context)),
             ],
           ),
         ),

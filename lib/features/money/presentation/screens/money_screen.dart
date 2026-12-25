@@ -269,7 +269,7 @@ class _MoneyMenu extends StatelessWidget {
             (_Choice.recurring, Icons.repeat_rounded, tr('Recurring')),
             (_Choice.debts, Icons.handshake_outlined, tr('Debts')),
             (_Choice.budget, Icons.savings_outlined, tr('Set Monthly Budget')),
-            (_Choice.categoryBudgets, Icons.donut_small_outlined, tr('Category Budgets')),
+            (_Choice.categoryBudgets, Icons.donut_small_outlined, tr('Category budgets')),
             (_Choice.calculator, Icons.calculate_outlined, tr('Calculator')),
             (_Choice.export, Icons.file_download_outlined, tr('Export CSV Statement')),
           ])

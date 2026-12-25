@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../l10n/tr.dart';
 import '../theme/app_colors.dart';
@@ -420,4 +421,275 @@ class EmptyNote extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Filters next to each other that scroll sideways.
+class ChipStrip extends StatelessWidget {
+  const ChipStrip({super.key, required this.chips});
+
+  final List<({String label, bool selected, VoidCallback onTap})> chips;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: pagePadding),
+        child: Row(
+          children: [
+            for (final (i, chip) in chips.indexed)
+              Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+                child: ChoiceChip(label: Text(chip.label), selected: chip.selected, onSelected: (_) => chip.onTap()),
+              ),
+          ],
+        ),
+      );
+}
+
+/// Swipe to the left to delete.
+class SwipeToDelete extends StatelessWidget {
+  const SwipeToDelete({super.key, required this.id, required this.onDelete, required this.child, this.confirm});
+
+  final Object id;
+  final VoidCallback onDelete;
+  final Future<bool?> Function()? confirm;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Dismissible(
+        key: ValueKey('swipe $id'),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          color: context.me.bad,
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 20),
+          child: Icon(Icons.delete_outline_rounded, color: context.me.onAccent),
+        ),
+        confirmDismiss: confirm == null ? null : (_) => confirm!(),
+        onDismissed: (_) => onDelete(),
+        child: child,
+      );
+}
+
+/// The first letter of a name.
+class PersonMark extends StatelessWidget {
+  const PersonMark(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = name.trim();
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: 20,
+        backgroundColor: context.me.soft,
+        child: Text(
+          trimmed.isEmpty ? '?' : trimmed.characters.first.toUpperCase(),
+          style: AppTypography.labelLarge.copyWith(color: context.me.onSoft),
+        ),
+      ),
+    );
+  }
+}
+
+/// The days of the week, blue on the chosen ones.
+class WeekLetters extends StatelessWidget {
+  const WeekLetters({super.key, required this.days});
+
+  /// 1 is Monday.
+  final Set<int> days;
+
+  static String name(int weekday, {String pattern = 'E'}) => DateFormat(pattern).format(DateTime(2024, 1, weekday));
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: [for (var d = 1; d <= 7; d++) if (days.contains(d)) name(d)].join(', '),
+        excludeSemantics: true,
+        child: Wrap(
+          spacing: 10,
+          children: [
+            for (var d = 1; d <= 7; d++)
+              Text(
+                name(d),
+                style: AppTypography.bodySmall.copyWith(
+                  color: days.contains(d) ? context.me.accent : context.me.dot,
+                  fontWeight: days.contains(d) ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+          ],
+        ),
+      );
+}
+
+/// One tick for every minute of the dial. They turn blue as the time goes by.
+class TickDial extends StatelessWidget {
+  const TickDial({super.key, required this.part, required this.child, this.ticks = 60, this.size = 272, this.color});
+
+  final double part;
+  final int ticks;
+  final double size;
+  final Color? color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+          painter: _Ticks(part.clamp(0, 1), ticks, on: color ?? context.me.accent, off: context.me.dot),
+          child: Center(
+            child: Padding(padding: EdgeInsets.all(size * .16), child: FittedBox(fit: BoxFit.scaleDown, child: child)),
+          ),
+        ),
+      );
+}
+
+class _Ticks extends CustomPainter {
+  const _Ticks(this.part, this.ticks, {required this.on, required this.off});
+
+  final double part;
+  final int ticks;
+  final Color on;
+  final Color off;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final middle = size.center(Offset.zero);
+    final outer = size.shortestSide / 2 - 2;
+    final reached = part * ticks;
+    for (var i = 0; i < ticks; i++) {
+      final angle = 2 * math.pi * i / ticks - math.pi / 2;
+      final way = Offset(math.cos(angle), math.sin(angle));
+      // The tick being filled grows, so slow timers visibly move.
+      final now = i == reached.floor() && part > 0 && part < 1;
+      canvas.drawLine(
+        middle + way * (outer - (now ? 22 : 16)),
+        middle + way * outer,
+        Paint()
+          ..color = i < reached ? on : off
+          ..strokeWidth = 3.5
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ticks old) => old.part != part || old.ticks != ticks || old.on != on || old.off != off;
+}
+
+/// The three buttons under a timer: a wide one in the middle.
+class TimerButtons extends StatelessWidget {
+  const TimerButtons({super.key, required this.main, required this.onMain, this.left, this.right, this.quiet = false});
+
+  final String main;
+  final VoidCallback onMain;
+  final ({IconData icon, String label, VoidCallback? onTap})? left;
+  final ({IconData icon, String label, VoidCallback? onTap})? right;
+
+  /// Grey instead of blue, for pause and stop.
+  final bool quiet;
+
+  @override
+  Widget build(BuildContext context) {
+    final me = context.me;
+    Widget side(({IconData icon, String label, VoidCallback? onTap}) b) => IconButton(
+          icon: Icon(b.icon, size: 24),
+          tooltip: b.label,
+          onPressed: b.onTap,
+          style: IconButton.styleFrom(
+            backgroundColor: me.fill,
+            foregroundColor: me.ink,
+            disabledBackgroundColor: me.fill,
+            disabledForegroundColor: me.dot,
+            fixedSize: const Size.square(56),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        );
+    return Row(
+      children: [
+        if (left != null) ...[side(left!), const SizedBox(width: 10)],
+        Expanded(
+          child: FilledButton(
+            onPressed: onMain,
+            style: FilledButton.styleFrom(
+              backgroundColor: quiet ? me.soft : me.accent,
+              foregroundColor: quiet ? me.onSoft : me.onAccent,
+              minimumSize: const Size.fromHeight(56),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            child: Text(main, textAlign: TextAlign.center),
+          ),
+        ),
+        if (right != null) ...[const SizedBox(width: 10), side(right!)],
+      ],
+    );
+  }
+}
+
+/// A month with arrows and one cell for every day.
+class MonthGrid extends StatelessWidget {
+  const MonthGrid({super.key, required this.month, required this.onMonth, required this.day, this.cellHeight = 46});
+
+  final DateTime month;
+  final ValueChanged<DateTime> onMonth;
+  final Widget Function(DateTime day) day;
+  final double cellHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final me = context.me;
+    final skip = DateTime(month.year, month.month).weekday - 1;
+    final count = DateTime(month.year, month.month + 1, 0).day;
+    Widget arrow(IconData icon, String label, int by) => IconButton(
+          icon: Icon(icon),
+          tooltip: label,
+          color: me.mute,
+          onPressed: () => onMonth(DateTime(month.year, month.month + by)),
+        );
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  DateFormat.yMMMM().format(month),
+                  style: AppTypography.headingSmall.copyWith(color: me.ink),
+                ),
+              ),
+            ),
+            arrow(Icons.chevron_left_rounded, tr('Previous month'), -1),
+            arrow(Icons.chevron_right_rounded, tr('Next month'), 1),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ExcludeSemantics(
+          child: Row(
+            children: [
+              for (var d = 1; d <= 7; d++)
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(WeekLetters.name(d), style: AppTypography.bodySmall.copyWith(color: me.mute)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        for (var week = 0; week * 7 < skip + count; week++)
+          Row(
+            children: [
+              for (var d = week * 7 - skip + 1; d <= week * 7 - skip + 7; d++)
+                Expanded(
+                  child: SizedBox(
+                    height: cellHeight,
+                    child: d < 1 || d > count ? null : day(DateTime(month.year, month.month, d)),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
 }

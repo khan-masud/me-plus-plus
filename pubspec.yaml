@@ -16,7 +16,6 @@ dependencies:
   flutter_riverpod: ^2.6.1
 
   # UI & Design
-  flutter_animate: ^4.5.2
 
   # Storage & Security
   flutter_secure_storage: ^9.2.4

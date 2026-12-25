@@ -425,4 +425,19 @@ void main() {
     root.deleteSync(recursive: true);
     await db.close();
   });
+
+  test('a forgotten habit day is ticked once and can be taken back', () async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final now = DateTime.now();
+    final id = await db.addHabit(HabitsCompanion.insert(title: 'Walk', createdAt: now));
+    final day = DateTime(now.year, now.month, now.day - 3);
+    await db.setHabitDone(id, day.add(const Duration(hours: 9)), true);
+    await db.setHabitDone(id, day.add(const Duration(hours: 21)), true);
+    await db.markHabitCompleted(id);
+    expect(await db.select(db.habitCompletions).get(), hasLength(2));
+    await db.setHabitDone(id, day, false);
+    final left = (await db.select(db.habitCompletions).get()).single;
+    expect(left.completedDate.isBefore(DateTime(now.year, now.month, now.day)), isFalse);
+  });
 }

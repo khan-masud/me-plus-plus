@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/calculator.dart';
 import '../../../../core/utils/money.dart';
@@ -61,7 +62,7 @@ class _CalculatorDialogState extends State<CalculatorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final me = context.me;
     final result = _result;
     return Dialog(
       child: SingleChildScrollView(
@@ -86,18 +87,14 @@ class _CalculatorDialogState extends State<CalculatorDialog> {
             ),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
+              padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     reverse: true,
-                    child: Text(_expression.isEmpty ? '0' : _expression, style: AppTypography.bodyLarge),
+                    child: Text(_expression.isEmpty ? '0' : _expression, style: AppTypography.bodyLarge.copyWith(color: me.mute)),
                   ),
                   FittedBox(
                     child: Text(result == null ? '…' : formatAmount(result), style: AppTypography.displayMedium),
@@ -136,21 +133,27 @@ class _CalculatorDialogState extends State<CalculatorDialog> {
                         child: Padding(
                           padding: const EdgeInsets.all(3),
                           child: SizedBox(
-                            height: 50,
+                            height: 54,
                             child: key == '='
                                 ? FilledButton(
-                                    style: FilledButton.styleFrom(padding: EdgeInsets.zero),
+                                    style: FilledButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                    ),
                                     onPressed: () => _press(key),
                                     child: Text(key, style: const TextStyle(fontSize: 20)),
                                   )
-                                : OutlinedButton(
-                                    style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-                                    onPressed: () => _press(key),
-                                    child: Text(
-                                      key,
-                                      semanticsLabel: key == '⌫' ? tr('Delete') : key,
-                                      style: const TextStyle(fontSize: 18),
+                                : TextButton(
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      backgroundColor: RegExp(r'^[\d.]$').hasMatch(key) ? me.fill : me.soft,
+                                      foregroundColor: RegExp(r'^[\d.]$').hasMatch(key) ? me.ink : me.onSoft,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                     ),
+                                    onPressed: () => _press(key),
+                                    child: key == '⌫'
+                                        ? Icon(Icons.backspace_outlined, size: 20, semanticLabel: tr('Delete'))
+                                        : Text(key, style: const TextStyle(fontSize: 20)),
                                   ),
                           ),
                         ),

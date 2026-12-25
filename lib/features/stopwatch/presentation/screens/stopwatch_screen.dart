@@ -2,9 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/me_widgets.dart';
 import '../../../pomodoro/data/focus_timer.dart' show clockProvider;
 import '../../data/stopwatch_provider.dart';
 import '../../../../core/l10n/tr.dart';
@@ -47,230 +46,84 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final me = context.me;
     final watch = ref.watch(stopwatchProvider).valueOrNull ?? const StopwatchState();
     final notifier = ref.read(stopwatchProvider.notifier);
     _tickWhile(watch.isRunning);
-    final displayed = watch.elapsed(ref.read(clockProvider)());
+    final elapsed = watch.elapsed(ref.read(clockProvider)());
     final laps = watch.laps;
+    final started = elapsed > Duration.zero;
+    // Newest first; every entry is the time at which the lap ended.
+    final times = [for (var i = 0; i < laps.length; i++) i == laps.length - 1 ? laps[i] : laps[i] - laps[i + 1]];
+    final sorted = [...times]..sort();
+    final mute = AppTypography.bodyMedium.copyWith(color: me.mute);
+    const digits = [FontFeature.tabularFigures()];
+
+    final dial = TickDial(
+      part: started ? (elapsed.inMilliseconds % 60000) / 60000 : 0,
+      size: laps.isEmpty ? 272 : 220,
+      child: Text(
+        _formatDuration(elapsed),
+        style: AppTypography.displayLarge.copyWith(color: me.ink, fontFeatures: digits),
+      ),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('Stopwatch')),
-      ),
-      body: Column(
-        children: [
-          const Spacer(flex: 1),
-
-          // Timer display
-          Container(
-            width: 260,
-            height: 260,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: watch.isRunning ? context.me.accent : context.me.fill, width: 8),
-            ),
-            child: Center(
-              child: Text(
-                _formatDuration(displayed),
-                style: AppTypography.displayLarge.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontSize: displayed.inHours > 0 ? 32 : 38,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 40),
-
-          // Controls
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Reset / Lap
-              _ControlButton(
-                icon: watch.isRunning ? Icons.flag_rounded : Icons.refresh_rounded,
-                label: watch.isRunning ? tr('Lap') : tr('Reset'),
-                color: theme.colorScheme.onSurfaceVariant,
-                bgColor: theme.colorScheme.surface,
-                onTap: watch.isRunning
-                    ? notifier.lap
-                    : (displayed > Duration.zero ? notifier.reset : null),
-                enabled: watch.isRunning || displayed > Duration.zero,
-              ),
-              const SizedBox(width: 24),
-              // Start / Stop
-              _ControlButton(
-                icon: watch.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                label: watch.isRunning ? tr('Stop') : tr('Start'),
-                color: context.me.onAccent,
-                bgColor: watch.isRunning ? context.me.ink : context.me.accent,
-                onTap: watch.isRunning ? notifier.stop : notifier.start,
-                large: true,
-              ),
-            ],
-          ),
-
-          const Spacer(flex: 1),
-
-          // Laps list
-          if (laps.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Text(tr('Laps'), style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
-                  const Spacer(),
-                  Text(tr('{0} laps', [laps.length]), style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
+      appBar: AppBar(title: Text(tr('Stopwatch'))),
+      body: SafeArea(
+        child: Column(
+          children: [
             Expanded(
-              flex: 2,
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                physics: const BouncingScrollPhysics(),
-                itemCount: laps.length,
-                itemBuilder: (context, i) {
-                  final lapDuration = i == laps.length - 1
-                      ? laps[i]
-                      : laps[i] - laps[i + 1];
-
-                  // Find best/worst
-                  Duration? bestLap;
-                  Duration? worstLap;
-                  if (laps.length > 2) {
-                    final diffs = <Duration>[];
-                    for (int j = 0; j < laps.length; j++) {
-                      diffs.add(j == laps.length - 1 ? laps[j] : laps[j] - laps[j + 1]);
-                    }
-                    diffs.sort();
-                    bestLap = diffs.first;
-                    worstLap = diffs.last;
-                  }
-
-                  final isBest = bestLap != null && lapDuration == bestLap;
-                  final isWorst = worstLap != null && lapDuration == worstLap;
-
-                  return AppCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(
+              child: laps.isEmpty
+                  ? Center(child: SingleChildScrollView(child: dial))
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(pagePadding, 8, pagePadding, 12),
                       children: [
-                        Container(
-                          width: 32, height: 32,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: (isBest ? context.me.good : isWorst ? context.me.bad : context.me.accent)
-                                .withValues(alpha: 0.1),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '${laps.length - i}',
-                              style: AppTypography.labelMedium.copyWith(
-                                color: isBest ? context.me.good : isWorst ? context.me.bad : context.me.accent,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _formatDuration(lapDuration),
-                                style: AppTypography.labelLarge.copyWith(
-                                  color: isBest ? context.me.good : isWorst ? context.me.bad : theme.colorScheme.onSurface,
+                        Center(child: dial),
+                        const SizedBox(height: 16),
+                        SectionHead(tr('Laps')),
+                        for (final (i, time) in times.indexed)
+                          LineRow(
+                            child: Row(
+                              children: [
+                                SizedBox(width: 34, child: Text('${laps.length - i}', style: mute)),
+                                Expanded(
+                                  child: Text(
+                                    _formatDuration(time),
+                                    style: AppTypography.labelLarge.copyWith(color: me.ink, fontFeatures: digits),
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                tr('Total: {0}', [_formatDuration(laps[i])]),
-                                style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (isBest)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: context.me.good.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+                                if (laps.length > 2 && time == sorted.first)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: Text(tr('Fastest'), style: mute.copyWith(color: me.accent)),
+                                  )
+                                else if (laps.length > 2 && time == sorted.last)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: Text(tr('Slowest'), style: mute),
+                                  ),
+                                Text(_formatDuration(laps[i]), style: mute.copyWith(fontFeatures: digits)),
+                              ],
                             ),
-                            child: Text(tr('Fastest'), style: AppTypography.labelSmall.copyWith(color: context.me.good)),
-                          ),
-                        if (isWorst)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: context.me.bad.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-                            ),
-                            child: Text(tr('Slowest'), style: AppTypography.labelSmall.copyWith(color: context.me.bad)),
                           ),
                       ],
                     ),
-                  );
-                },
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(pagePadding, 8, pagePadding, 20),
+              child: TimerButtons(
+                main: watch.isRunning ? tr('Stop') : tr('Start'),
+                onMain: watch.isRunning ? notifier.stop : notifier.start,
+                quiet: watch.isRunning,
+                left: (
+                  icon: Icons.replay_rounded,
+                  label: tr('Reset'),
+                  onTap: started && !watch.isRunning ? notifier.reset : null,
+                ),
+                right: (icon: Icons.flag_outlined, label: tr('Lap'), onTap: watch.isRunning ? notifier.lap : null),
               ),
             ),
-          ] else
-            const Spacer(flex: 2),
-
-          const SizedBox(height: 16),
-        ],
-      ),
-    );
-  }
-}
-
-class _ControlButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final Color bgColor;
-  final VoidCallback? onTap;
-  final bool large;
-  final bool enabled;
-
-  const _ControlButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.bgColor,
-    this.onTap,
-    this.large = false,
-    this.enabled = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final size = large ? 68.0 : 52.0;
-
-    return Opacity(
-      opacity: enabled ? 1.0 : 0.3,
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: bgColor,
-                border: large ? null : Border.all(color: theme.colorScheme.outline),
-              ),
-              child: Icon(icon, size: large ? 32 : 24, color: color),
-            ),
-            const SizedBox(height: 6),
-            Text(label, style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ],
         ),
       ),

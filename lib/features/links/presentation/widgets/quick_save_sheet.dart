@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/form_sheet.dart';
 import '../../data/link_metadata_service.dart';
 import '../../data/links_provider.dart';
 import '../../../../core/l10n/tr.dart';
@@ -84,62 +82,43 @@ class _QuickSaveSheetState extends ConsumerState<QuickSaveSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final folders = ref.watch(linkFoldersProvider).valueOrNull ?? const <LinkFolder>[];
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.viewInsetsOf(context).bottom + 24),
-      decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusXl)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(tr('Save link'), style: AppTypography.headingMedium),
-              const SizedBox(height: 12),
-              Text(
-                widget.url,
-                style: AppTypography.bodyMedium.copyWith(color: context.me.accent),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _title,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: tr('Title'),
-                  suffixIcon: _isFetching
-                      ? const Padding(
-                          padding: EdgeInsets.all(14),
-                          child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                        )
-                      : null,
-                ),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<int?>(
-                initialValue: _folderId,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: tr('Folder')),
-                items: [
-                  DropdownMenuItem(value: null, child: Text(tr('No folder'))),
-                  for (final f in folders)
-                    DropdownMenuItem(value: f.id, child: Text('${f.emoji} ${tr(f.name)}', overflow: TextOverflow.ellipsis)),
-                ],
-                onChanged: (id) => setState(() => _folderId = id),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(onPressed: _isSaving ? null : () => _save(folders), child: Text(tr('Save link'))),
-            ],
+    return FormSheet(
+      title: tr('Save link'),
+      subtitle: Uri.tryParse(widget.url)?.host ?? widget.url,
+      children: [
+        TextField(
+          controller: _title,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            hintText: tr('Title'),
+            suffixIcon: _isFetching
+                ? const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                : null,
           ),
         ),
-      ),
+        SheetLabel(tr('Folder')),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final f in <LinkFolder?>[null, ...folders])
+              ChoiceChip(
+                label: Text(f == null ? tr('None') : '${f.emoji} ${tr(f.name)}'),
+                selected: _folderId == f?.id,
+                onSelected: (_) => setState(() => _folderId = f?.id),
+              ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(onPressed: _isSaving ? null : () => _save(folders), child: Text(tr('Save'))),
+        ),
+      ],
     );
   }
 }

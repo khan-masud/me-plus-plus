@@ -118,13 +118,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       message = tr('Too many attempts. Try again in {0}', [_format(auth.lockRemaining)]);
     } else if (_isError) {
       final left = auth.remainingAttempts;
-      message = tr('Wrong PIN. {0} {1} left', [left, left == 1 ? 'try' : 'tries']);
+      message = left == 1 ? tr('Wrong PIN. One try left.') : tr('Wrong PIN. {0} tries left.', [left]);
     } else {
       message = widget.reason ?? tr('Enter your PIN to continue');
     }
 
     return PinPadLayout(
-      icon: Icons.lock_outline_rounded,
       title: _isConfirmation ? tr('Confirm it is you') : 'Me++',
       message: message,
       isError: _isError || locked,

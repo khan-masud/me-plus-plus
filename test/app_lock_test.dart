@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tod/features/diary/presentation/screens/diary_screen.dart';
 import 'package:tod/app.dart';
 import 'package:tod/core/database/database_provider.dart';
 import 'package:tod/core/services/share_intent_service.dart';
@@ -38,10 +39,12 @@ void main() {
     // A pushed screen is covered too, not only the home screen.
     tester.state<NavigatorState>(find.byType(Navigator).first).pushNamed('/diary');
     await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DiaryScreen).hitTestable(), findsOneWidget);
     auth.lock();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Enter your PIN to continue'), findsOneWidget);
-    expect(find.text('Write Diary'), findsNothing);
+    expect(find.byType(DiaryScreen).hitTestable(), findsNothing);
 
     // Back leaves the app instead of closing the hidden screen.
     await tester.binding.handlePopRoute();

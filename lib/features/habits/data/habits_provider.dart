@@ -55,7 +55,9 @@ int habitStreak(Set<DateTime> days, {required int targetPerWeek, required DateTi
   return streak;
 }
 
-// Available emojis for habits
+/// What a habit without an icon has in the database.
+const noHabitEmoji = '🎯';
+
 const List<String> habitEmojis = [
   '🎯', '💪', '📚', '🏃', '🧘', '💧', '🥗', '😴',
   '✍️', '🎵', '🧩', '🌱', '💊', '🚶', '📝', '🎨',

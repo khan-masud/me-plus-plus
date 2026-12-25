@@ -1,28 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'dart:math' as math;
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/form_sheet.dart';
+import '../../../../core/widgets/me_widgets.dart';
 import '../../data/focus_timer.dart';
 import '../../../../core/l10n/tr.dart';
-
-extension on FocusPhase {
-  Color color(BuildContext context) => switch (this) {
-        FocusPhase.focus => context.me.accent,
-        FocusPhase.shortBreak => context.me.good,
-        FocusPhase.longBreak => context.me.good,
-      };
-
-  IconData get icon => switch (this) {
-        FocusPhase.focus => Icons.local_fire_department_rounded,
-        FocusPhase.shortBreak => Icons.coffee_rounded,
-        FocusPhase.longBreak => Icons.self_improvement_rounded,
-      };
-}
 
 /// Opens the focus timer for a task or a routine step.
 Future<void> openFocusTimer(BuildContext context, FocusTarget target) => Navigator.of(context)
@@ -91,7 +76,6 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(next.icon, color: next.color(context)),
         title: Text(finished == FocusPhase.focus ? tr('Session complete') : tr('Break is over')),
         content: Text(switch (next) {
           FocusPhase.focus => tr('Ready to focus again?'),
@@ -120,7 +104,7 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final me = context.me;
     final timer = ref.watch(focusTimerProvider).valueOrNull ?? const FocusTimerState();
     _tickWhile(timer.isRunning);
     if (timer.finished != null) {
@@ -129,9 +113,11 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
         if (mounted && now?.finished != null) _showFinished(now!.finished!, now.phase);
       });
     }
-    final phaseColor = timer.phase.color(context);
     final remaining = timer.remaining(ref.read(clockProvider)());
-    final roundDone = timer.sessions % FocusTimerState.sessionsBeforeLongBreak;
+    // After the fourth session the bars stay full until the long break is over.
+    final done = timer.phase == FocusPhase.longBreak
+        ? FocusTimerState.sessionsBeforeLongBreak
+        : timer.sessions % FocusTimerState.sessionsBeforeLongBreak;
 
     return Scaffold(
       appBar: AppBar(
@@ -140,380 +126,127 @@ class _PomodoroScreenState extends ConsumerState<PomodoroScreen> {
           IconButton(
             icon: const Icon(Icons.tune_rounded),
             tooltip: tr('Timer settings'),
-            onPressed: () => _showSettings(timer.minutes),
+            onPressed: () => showFormSheet<void>(context, _SettingsSheet(timer.minutes)),
           ),
+          const SizedBox(width: 8),
         ],
       ),
-      body: Column(
-        children: [
-          const Spacer(),
-
-          // Phase indicator
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            decoration: BoxDecoration(
-              color: phaseColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: pagePadding, vertical: 12),
+                  child: Column(
+                    children: [
+                      Text(timer.phase.label, style: AppTypography.headingMedium.copyWith(color: me.ink)),
+                      if (timer.target != null) ...[
+                        const SizedBox(height: 8),
+                        InputChip(
+                          label: Text(timer.target!.title, overflow: TextOverflow.ellipsis),
+                          onDeleted: () => _timer.setTarget(null),
+                          deleteButtonTooltipMessage: tr('Stop focusing on this'),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      TickDial(
+                        part: remaining.inMilliseconds / timer.total.inMilliseconds,
+                        // One tick for a minute; short breaks would leave too few.
+                        ticks: timer.total.inMinutes < 20 ? 60 : timer.total.inMinutes,
+                        child: Text(
+                          _formatTime(remaining),
+                          style: AppTypography.displayLarge.copyWith(
+                            color: me.ink,
+                            fontSize: 60,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      SizedBox(
+                        width: 200,
+                        child: StepBars(done: done, total: FocusTimerState.sessionsBeforeLongBreak, wide: true),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        tr('{0} sessions completed', [timer.sessions]),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyMedium.copyWith(color: me.mute),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(timer.phase.icon, size: 18, color: phaseColor),
-                const SizedBox(width: 8),
-                Text(timer.phase.label, style: AppTypography.labelLarge.copyWith(color: phaseColor)),
-              ],
-            ),
-          ),
-          if (timer.target != null) ...[
-            const SizedBox(height: 12),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: InputChip(
-                label: Text(timer.target!.title, overflow: TextOverflow.ellipsis),
-                onDeleted: () => _timer.setTarget(null),
-                deleteButtonTooltipMessage: tr('Stop focusing on this'),
+              padding: const EdgeInsets.fromLTRB(pagePadding, 8, pagePadding, 20),
+              child: TimerButtons(
+                main: timer.isRunning ? tr('Pause') : tr('Start'),
+                onMain: timer.isRunning ? _timer.pause : _timer.start,
+                quiet: timer.isRunning,
+                left: (icon: Icons.replay_rounded, label: tr('Reset'), onTap: _timer.reset),
+                right: (icon: Icons.skip_next_rounded, label: tr('Skip'), onTap: _timer.skip),
               ),
             ),
           ],
-          const SizedBox(height: 24),
-
-          // Circular timer
-          SizedBox(
-            width: 260,
-            height: 260,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Background ring
-                CustomPaint(
-                  size: const Size(260, 260),
-                  painter: _RingPainter(
-                    progress: 1 - remaining.inMilliseconds / timer.total.inMilliseconds,
-                    color: phaseColor,
-                    bgColor: theme.colorScheme.outline.withValues(alpha: 0.3),
-                  ),
-                ),
-                // Timer text
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _formatTime(remaining),
-                      style: AppTypography.displayLarge.copyWith(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: 52,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      tr('Session {0}', [timer.sessions + 1]),
-                      style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 40),
-
-          // Controls
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Reset
-              _PomodoroButton(
-                icon: Icons.refresh_rounded,
-                label: tr('Reset'),
-                color: theme.colorScheme.onSurfaceVariant,
-                bgColor: theme.colorScheme.surface,
-                borderColor: theme.colorScheme.outline,
-                onTap: _timer.reset,
-              ),
-              const SizedBox(width: 20),
-              // Play/Pause
-              _PomodoroButton(
-                icon: timer.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                label: timer.isRunning ? tr('Pause') : tr('Start'),
-                color: context.me.onAccent,
-                bgColor: phaseColor,
-                onTap: timer.isRunning ? _timer.pause : _timer.start,
-                large: true,
-              ),
-              const SizedBox(width: 20),
-              // Skip
-              _PomodoroButton(
-                icon: Icons.skip_next_rounded,
-                label: tr('Skip'),
-                color: theme.colorScheme.onSurfaceVariant,
-                bgColor: theme.colorScheme.surface,
-                borderColor: theme.colorScheme.outline,
-                onTap: _timer.skip,
-              ),
-            ],
-          ),
-
-          const Spacer(),
-
-          // Session indicators
-          Padding(
-            padding: const EdgeInsets.only(bottom: 32),
-            child: Column(
-              children: [
-                Text(
-                  tr('{0} sessions completed', [timer.sessions]),
-                  style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(FocusTimerState.sessionsBeforeLongBreak, (i) {
-                    final isCompleted = i < roundDone;
-                    final isCurrent = i == roundDone && timer.phase == FocusPhase.focus;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: AnimatedContainer(
-                        duration: 300.ms,
-                        width: isCurrent ? 28 : 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: isCompleted ? context.me.accent : isCurrent ? phaseColor.withValues(alpha: 0.5) : theme.colorScheme.outline,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showSettings(Map<FocusPhase, int> minutes) {
-    int tempFocus = minutes[FocusPhase.focus]!;
-    int tempShort = minutes[FocusPhase.shortBreak]!;
-    int tempLong = minutes[FocusPhase.longBreak]!;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final theme = Theme.of(ctx);
-          return Container(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: theme.colorScheme.outline, borderRadius: BorderRadius.circular(2)))),
-                const SizedBox(height: 20),
-                Text(tr('Timer Settings'), style: AppTypography.headingMedium.copyWith(color: theme.colorScheme.onSurface)),
-                const SizedBox(height: 20),
-                _DurationSlider(
-                  label: tr('Focus Duration'),
-                  value: tempFocus,
-                  min: 5,
-                  max: 60,
-                  color: context.me.bad,
-                  onChanged: (v) => setSheetState(() => tempFocus = v),
-                ),
-                _DurationSlider(
-                  label: tr('Short Break'),
-                  value: tempShort,
-                  min: 1,
-                  max: 15,
-                  color: context.me.good,
-                  onChanged: (v) => setSheetState(() => tempShort = v),
-                ),
-                _DurationSlider(
-                  label: tr('Long Break'),
-                  value: tempLong,
-                  min: 5,
-                  max: 30,
-                  color: context.me.accent,
-                  onChanged: (v) => setSheetState(() => tempLong = v),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      _timer.setMinutes({
-                        FocusPhase.focus: tempFocus,
-                        FocusPhase.shortBreak: tempShort,
-                        FocusPhase.longBreak: tempLong,
-                      });
-                      Navigator.pop(ctx);
-                    },
-                    child: Text(tr('Save'), style: AppTypography.labelLarge.copyWith(color: context.me.onAccent)),
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          );
-        },
+        ),
       ),
     );
   }
 }
 
-class _PomodoroButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-  final Color bgColor;
-  final Color? borderColor;
-  final VoidCallback onTap;
-  final bool large;
+class _SettingsSheet extends ConsumerStatefulWidget {
+  const _SettingsSheet(this.minutes);
 
-  const _PomodoroButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.bgColor,
-    this.borderColor,
-    required this.onTap,
-    this.large = false,
-  });
+  final Map<FocusPhase, int> minutes;
+
+  @override
+  ConsumerState<_SettingsSheet> createState() => _SettingsSheetState();
+}
+
+class _SettingsSheetState extends ConsumerState<_SettingsSheet> {
+  late final _minutes = {...widget.minutes};
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final size = large ? 68.0 : 52.0;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: bgColor,
-              border: borderColor != null ? Border.all(color: borderColor!) : null,
+    final me = context.me;
+    return FormSheet(
+      title: tr('Timer settings'),
+      children: [
+        for (final (phase, min, max) in const [
+          (FocusPhase.focus, 5, 60),
+          (FocusPhase.shortBreak, 1, 15),
+          (FocusPhase.longBreak, 5, 30),
+        ]) ...[
+          SheetLabel(
+            phase.label,
+            trailing: Text(
+              tr('{0} min', [_minutes[phase]]),
+              style: AppTypography.labelLarge.copyWith(color: me.ink),
             ),
-            child: Icon(icon, size: large ? 32 : 24, color: color),
           ),
-          const SizedBox(height: 6),
-          Text(label, style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        ],
-      ),
-    );
-  }
-}
-
-class _DurationSlider extends StatelessWidget {
-  final String label;
-  final int value;
-  final int min;
-  final int max;
-  final Color color;
-  final ValueChanged<int> onChanged;
-
-  const _DurationSlider({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.color,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(label, style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-                ),
-                child: Text('${value}m', style: AppTypography.labelMedium.copyWith(color: color)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          SliderTheme(
-            data: SliderThemeData(
-              activeTrackColor: color,
-              inactiveTrackColor: color.withValues(alpha: 0.15),
-              thumbColor: color,
-              overlayColor: color.withValues(alpha: 0.1),
-            ),
-            child: Slider(
-              value: value.toDouble(),
-              min: min.toDouble(),
-              max: max.toDouble(),
-              divisions: max - min,
-              onChanged: (v) => onChanged(v.round()),
-            ),
+          Slider(
+            value: _minutes[phase]!.clamp(min, max).toDouble(),
+            min: min.toDouble(),
+            max: max.toDouble(),
+            divisions: max - min,
+            semanticFormatterCallback: (v) => '${phase.label}, ${tr('{0} min', [v.round()])}',
+            onChanged: (v) => setState(() => _minutes[phase] = v.round()),
           ),
         ],
-      ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () {
+              ref.read(focusTimerProvider.notifier).setMinutes(_minutes);
+              Navigator.pop(context);
+            },
+            child: Text(tr('Save')),
+          ),
+        ),
+      ],
     );
   }
-}
-
-class _RingPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-  final Color bgColor;
-
-  _RingPainter({required this.progress, required this.color, required this.bgColor});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 8;
-    const strokeWidth = 8.0;
-
-    // Background ring
-    final bgPaint = Paint()
-      ..color = bgColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, radius, bgPaint);
-
-    // Progress arc
-    final progressPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      2 * math.pi * progress,
-      false,
-      progressPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter oldDelegate) =>
-      progress != oldDelegate.progress || color != oldDelegate.color;
 }

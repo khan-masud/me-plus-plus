@@ -45,12 +45,12 @@ void main() {
     await db.close();
   }
 
-  for (final how in ['check button', 'back button']) {
+  for (final how in ['the Done button', 'back button']) {
     testWidgets('$how saves a new entry once and closes one screen', (tester) async {
       await open(tester, const DiaryEditorScreen());
       await tester.enterText(find.byType(TextField).last, 'Dear diary');
-      if (how == 'check button') {
-        await tester.tap(find.byTooltip('Save Diary Entry'));
+      if (how == 'the Done button') {
+        await tester.tap(find.text('Done'));
       } else {
         await tester.pageBack();
       }
