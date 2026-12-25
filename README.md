@@ -1,46 +1,79 @@
 <div align="center">
 
-<img src="assets/logo.png" width="96" alt="">
-
 # Me++
 
-Tasks, routines, money, notes and diary in one Android app. In English and Bangla.
+[![Me++: tasks, habits, routines, money, notes and diary in one free Android app](docs/social-preview.png)](https://github.com/khan-masud/me-plus-plus/releases/latest)
 
-[![Latest release](https://img.shields.io/github/v/release/khan-masud/me-plus-plus?label=Download&color=2563EB)](https://github.com/khan-masud/me-plus-plus/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/khan-masud/me-plus-plus?label=Download&color=1D63ED)](https://github.com/khan-masud/me-plus-plus/releases/latest)
 [![Check](https://github.com/khan-masud/me-plus-plus/actions/workflows/check.yml/badge.svg)](https://github.com/khan-masud/me-plus-plus/actions/workflows/check.yml)
-[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-34D399?logo=android&logoColor=white)](https://github.com/khan-masud/me-plus-plus/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B)](LICENSE)
+[![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-1D63ED?logo=android&logoColor=white)](https://github.com/khan-masud/me-plus-plus/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1D63ED)](LICENSE)
 
-[Download the APK](https://github.com/khan-masud/me-plus-plus/releases/latest) • [Changelog](CHANGELOG.md) • [Report a problem](https://github.com/khan-masud/me-plus-plus/issues)
+[Download the APK](https://github.com/khan-masud/me-plus-plus/releases/latest) | [বাংলা](README.bn.md) | [Questions](#questions) | [Changelog](CHANGELOG.md)
 
 </div>
 
-Everything you write is stored on your phone. There is no account and there are no ads.
+**Me++ is a free, open source life management app for Android.** It puts a to-do list, habit tracker, daily routines, expense tracker, notes and a diary in one app that works offline. There is no account and there are no ads, and everything you write is stored on your phone. It is in English and Bangla.
+
+## Screenshots
+
+| Today | Tasks | Money |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/today.png" width="250" alt="Today screen of Me++ with the week, the plan of the day and the next routine step"> | <img src="docs/screenshots/tasks.png" width="250" alt="To-do list in Me++ grouped by today, tomorrow and the next 7 days"> | <img src="docs/screenshots/money.png" width="250" alt="Expense tracker in Me++ with wallets, spending this week and a safe amount per day"> |
+| **Habits** | **Diary** | **Calendar** |
+| <img src="docs/screenshots/habits.png" width="250" alt="Habit tracker in Me++ with the last seven days and streaks"> | <img src="docs/screenshots/diary.png" width="250" alt="Diary in Me++ with a mood chart of two weeks"> | <img src="docs/screenshots/calendar.png" width="250" alt="Calendar in Me++ with tasks, money and habits of each day"> |
+
+The names and amounts are made up.
 
 ## Features
 
-**Today**: your week, the plan of the day on one line, the next thing to do, weather with air quality and UV index, a quote, a search across the whole app, and an Android home screen widget with today's tasks.
+### Today
 
-**Tasks**: due dates, reminders, three priority levels, subtasks, tags, repeating tasks, manual order, grouped by day.
+A day planner that shows your week, the plan of the day on one line and the next thing to do, which you finish with a slide. With weather, air quality and UV index, one search for the whole app, and a home screen widget.
 
-**Routines**: steps with times for chosen days of the week, a player that guides you through them, streaks and a monthly heatmap.
+### Tasks and to-do lists
 
-**Habits**: a daily goal or a number of days per week, streaks and reminders.
+Due dates, reminders, priorities, subtasks, tags and repeating tasks, grouped by day.
 
-**Money**: income and expenses, wallets (cash, bank, bKash, Nagad, cards), transfers, monthly and category budgets, repeating entries, what you can still spend each day, receipt photos, your own categories, 16 currencies, CSV export, and a calculator.
+### Money and budgets
 
-**Debts**: money lent and borrowed, part payments, due date reminders, and ready messages for WhatsApp or SMS.
+An expense tracker with wallets for cash, bank, bKash, Nagad and cards. It shows what you can still spend each day, with monthly and category budgets, transfers, repeating entries, receipt photos, 16 currencies and CSV export.
 
-**Notes**: Markdown with tables, checklists, code, colours and photos, folders, the last 10 versions of each note, PDF export.
+### Habits and routines
 
-**Diary**: mood, tags, places, templates, locked entries, and what you wrote on this day in earlier years.
+Daily habits, or a number of days a week, with streaks and reminders. Forgot to tick yesterday? You still can. Routines are steps with times, and a player guides you through them.
 
-**More**: calendar of everything, links saved from the share menu, Pomodoro timer, stopwatch, birthdays, contacts.
+### Diary
+
+One entry a day with mood, place, tags and templates, entries locked with your PIN, and what you wrote on this day in earlier years.
+
+### Debts
+
+Money lent and borrowed, part payments, reminders before the due date, and ready messages for WhatsApp or SMS.
+
+### Notes
+
+Markdown with tables, checklists, code, colours and photos, folders, the last 10 versions of each note, and PDF export.
+
+### Calendar
+
+Tasks, money, habits, diary, debts and birthdays of a day in one place.
+
+### And also
+
+A Pomodoro timer, a stopwatch, links saved from the share menu, birthdays, contacts and a calculator.
+
+## Install
+
+1. Download `app-release.apk` from the [latest release](https://github.com/khan-masud/me-plus-plus/releases/latest) on your phone.
+2. Open the file. Android asks once to allow installs from your browser or file manager.
+
+You need Android 7.0 or newer. Updates install over the version you have and keep your data.
 
 ## Privacy
 
 - **App lock**: a 4-digit PIN, with fingerprint or face if you like. A recovery code resets a forgotten PIN. The lock keeps people out of the app; the database file itself is not encrypted.
-- **Backups**: one file with all data and photos, which you can protect with a password (AES-256). Me++ also keeps copies on the phone for the last 5 days of use, without photos. There is no cloud sync, but a backup can be sent to Google Drive or any other app.
+- **Backups**: one file with all data and photos, which you can protect with a password (AES-256). Me++ also keeps copies on the phone for the last 5 days of use, without photos.
 - **Trash**: deleted items can be restored for 30 days.
 
 These are the only times the app goes online:
@@ -54,59 +87,43 @@ These are the only times the app goes online:
 | Update check | GitHub | once a day, or when you ask |
 | Crash and usage reports | Google Firebase | only if you turn them on |
 
-## Build it yourself
+## Questions
 
-You need [Flutter](https://docs.flutter.dev/get-started/install) 3.44.9, Java 17 and the Android SDK.
+### Is Me++ free?
 
-```bash
-git clone https://github.com/khan-masud/me-plus-plus.git
-```
+Yes. Me++ is free and open source under the MIT license. It has no ads, no subscription and no account.
 
-```bash
-cd me-plus-plus && flutter pub get && flutter run
-```
+### Does Me++ work without internet?
 
-No keys or `.env` file are needed. Your own build is signed with the debug key, so it cannot be installed over the published app.
+Yes. Tasks, habits, routines, money, notes and diary are stored on the phone and work offline. Only the weather, history events, link previews, web pictures in notes and the update check need a connection.
 
-After changing a table in `lib/core/database/app_database.dart`:
+### Which phones does it run on?
 
-```bash
-dart run build_runner build --delete-conflicting-outputs
-```
+Android 7.0 or newer. There is no iPhone version.
 
-### Tests
+### How do I install it?
 
-```bash
-flutter test
-```
+Download `app-release.apk` from the latest release on GitHub and open it on your phone. Android asks once to allow installs from your browser or file manager.
 
-The tests in `test/layout` open every screen on small phones, in dark mode, with large text and in Bangla, and fail when something is cut off. To look at the screens in `test/layout/shots`:
+### Can I use Me++ in Bangla?
 
-```bash
-flutter test test/layout --dart-define=SHOTS=true --update-goldens
-```
+Yes, from version 2.1.0. The whole app is in English and Bangla (বাংলা), and you choose the language in Settings.
 
-### Where things are
+### Does it connect to my bank, bKash or Nagad account?
 
-```
-lib/core        database, reminders, backup, theme, texts, shared widgets
-lib/features    one folder per part of the app
-lib/providers   settings, app lock, profile
-android         home screen widget and other native code
-```
+No. You make a wallet for each of them and write down what comes in and goes out. Me++ never asks for a bank or mobile banking login.
 
-It is written with [Riverpod](https://riverpod.dev) for state and [Drift](https://drift.simonbinder.eu) (SQLite) for storage. New texts go through `tr()`, with the Bangla in `lib/core/l10n/bn.dart`.
+### Where is my data, and how do I move it to a new phone?
 
-### Release
+In a database on your phone. Make a backup in Settings, send the file to the new phone or to Google Drive, and restore it there. The backup holds your data and photos and can have a password.
 
-1. Set the version in `pubspec.yaml` and describe it in `CHANGELOG.md`.
-2. Push a tag with the same version, such as `v2.1.0`. GitHub Actions tests, signs and publishes the APK.
+### Does Me++ sync between devices?
 
-The signing key comes from the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD` and `KEY_ALIAS`. `GOOGLE_SERVICES_JSON` is optional.
+No. There is no cloud sync. A backup file is the way to move your data.
 
 ## Contributing
 
-Bug reports and pull requests are welcome.
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to build the app, run the tests and find your way in the code. Me++ is written in [Flutter](https://flutter.dev) with [Riverpod](https://riverpod.dev) and [Drift](https://drift.simonbinder.eu) (SQLite).
 
 ## License
 
