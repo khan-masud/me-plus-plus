@@ -73,6 +73,19 @@ jobs:
 
       - run: flutter build apk --release
 
+      # Android only installs an update that has the same key and a higher version code.
+      # This is the certificate of every version published so far.
+      - name: Check that it installs over the published app
+        env:
+          CERTIFICATE: be7691ca4f161d2e92a4dc90b5c3fe2e71947e203a9117dbac4034b532166707
+        run: |
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee "$RUNNER_TEMP/certs.txt"
+          if ! grep -q "$CERTIFICATE" "$RUNNER_TEMP/certs.txt"; then
+            echo "::error::Signed with another key than the published versions, so nobody could update"
+            exit 1
+          fi
+
       - uses: softprops/action-gh-release@v3
         with:
           files: build/app/outputs/flutter-apk/app-release.apk
