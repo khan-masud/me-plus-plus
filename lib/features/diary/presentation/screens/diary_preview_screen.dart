@@ -220,7 +220,7 @@ class _DiaryPreviewScreenState extends ConsumerState<DiaryPreviewScreen> {
                           child: Text(
                             '#${t.replaceAll('#', '')}',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: theme.colorScheme.primary,
                             ),

@@ -32,7 +32,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      UpdateChecker.checkForUpdates(context);
+      UpdateChecker.checkInBackground(context);
     });
   }
 
@@ -72,60 +72,39 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
                     // 1. Executive Greeting & Productivity Pulse Header
-                    const GreetingHeader()
-                        .animate()
-                        .fadeIn(duration: 400.ms)
-                        .slideY(begin: -0.06),
+                    const GreetingHeader().animate().fadeIn(duration: 400.ms).slideY(begin: -0.06),
 
                     // 2. Weather Timeline (Optional / Preference)
                     if (dashboardPrefs.showWeather) ...[
                       const SizedBox(height: 14),
-                      const WeatherTimeline()
-                          .animate()
-                          .fadeIn(delay: 80.ms, duration: 400.ms)
-                          .slideY(begin: 0.04),
+                      const WeatherTimeline().animate().fadeIn(delay: 80.ms, duration: 400.ms).slideY(begin: 0.04),
                     ],
 
                     // 3. Daily Motivation & Historical Echoes Switcher Card
                     if (dashboardPrefs.showDailyMotivation || dashboardPrefs.showDailyEvents) ...[
                       const SizedBox(height: 14),
-                      const DailyMindsetCard()
-                          .animate()
-                          .fadeIn(delay: 140.ms, duration: 400.ms)
-                          .slideY(begin: 0.04),
+                      const DailyMindsetCard().animate().fadeIn(delay: 140.ms, duration: 400.ms).slideY(begin: 0.04),
                     ],
 
                     const SizedBox(height: 18),
 
                     // 4. Quick Action Dock
-                    const QuickActions()
-                        .animate()
-                        .fadeIn(delay: 180.ms, duration: 400.ms)
-                        .slideY(begin: 0.04),
+                    const QuickActions().animate().fadeIn(delay: 180.ms, duration: 400.ms).slideY(begin: 0.04),
 
                     const SizedBox(height: 18),
 
                     // 5. Bento-Grid Daily Overview Cards
-                    const OverviewCards()
-                        .animate()
-                        .fadeIn(delay: 220.ms, duration: 400.ms)
-                        .slideY(begin: 0.04),
+                    const OverviewCards().animate().fadeIn(delay: 220.ms, duration: 400.ms).slideY(begin: 0.04),
 
                     const SizedBox(height: 18),
 
                     // 6. Actionable Today Agenda & Focus Checklist
-                    const TodayAgendaFeed()
-                        .animate()
-                        .fadeIn(delay: 260.ms, duration: 400.ms)
-                        .slideY(begin: 0.04),
+                    const TodayAgendaFeed().animate().fadeIn(delay: 260.ms, duration: 400.ms).slideY(begin: 0.04),
 
                     const SizedBox(height: 18),
 
                     // 7. Financial & Time Insights Analytics
-                    const DashboardInsights()
-                        .animate()
-                        .fadeIn(delay: 300.ms, duration: 400.ms)
-                        .slideY(begin: 0.04),
+                    const DashboardInsights().animate().fadeIn(delay: 300.ms, duration: 400.ms).slideY(begin: 0.04),
 
                     const SizedBox(height: 80),
                   ]),

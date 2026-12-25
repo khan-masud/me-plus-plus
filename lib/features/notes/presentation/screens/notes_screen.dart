@@ -101,6 +101,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                         ) 
                       : null,
                     border: InputBorder.none,
+                    filled: false,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -230,6 +231,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'notes_fab',
+        tooltip: 'New note',
         onPressed: () => _openWithFadeSlide(context, NoteEditorScreen(folder: activeFolder)),
         backgroundColor: theme.colorScheme.primaryContainer,
         elevation: 4,

@@ -30,25 +30,24 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Financial Cash Flow',
-                  style: AppTypography.headingSmall.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.bold,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Financial Cash Flow',
+                    style: AppTypography.headingSmall.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Last 10 days income & expenses',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 11.5,
+                  const SizedBox(height: 2),
+                  Text(
+                    'Last 10 days income & expenses',
+                    style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
 
             // View Mode Filter
@@ -87,14 +86,10 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.08),
-            ),
+            border: Border.all(color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.08)),
             boxShadow: [
               BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.2)
-                    : Colors.black.withValues(alpha: 0.03),
+                color: isDark ? Colors.black.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -135,23 +130,29 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                                 children: [
                                   const Icon(Icons.arrow_downward_rounded, size: 12, color: AppColors.success),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    'Income',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark ? const Color(0xFF6EE7B7) : AppColors.success,
+                                  Flexible(
+                                    child: Text(
+                                      'Income',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? const Color(0xFF6EE7B7) : AppColors.success,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                formatMoney(totalIncome),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.onSurface,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  formatMoney(totalIncome),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
                             ],
@@ -175,23 +176,29 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                                 children: [
                                   const Icon(Icons.arrow_upward_rounded, size: 12, color: AppColors.error),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    'Expense',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark ? const Color(0xFFFCA5A5) : AppColors.error,
+                                  Flexible(
+                                    child: Text(
+                                      'Expense',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? const Color(0xFFFCA5A5) : AppColors.error,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                formatMoney(totalExpense),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.onSurface,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  formatMoney(totalExpense),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
                             ],
@@ -214,18 +221,22 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                               Text(
                                 'Net',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                formatMoney(netCashflow, plus: true),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: netCashflow >= 0 ? AppColors.success : AppColors.error,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  formatMoney(netCashflow, plus: true),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: netCashflow >= 0 ? AppColors.success : AppColors.error,
+                                  ),
                                 ),
                               ),
                             ],
@@ -247,12 +258,13 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                 child: txAsync.when(
                   data: (txList) => _buildSmoothLineChart(txList, theme),
                   loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (_, __) => Center(
-                    child: Text(
-                      'No transaction history',
-                      style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    ),
-                  ),
+                  error:
+                      (_, __) => Center(
+                        child: Text(
+                          'No transaction history',
+                          style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ),
                 ),
               ),
 
@@ -269,10 +281,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 16),
-                      Divider(
-                        height: 1,
-                        color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.12 : 0.08),
-                      ),
+                      Divider(height: 1, color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.12 : 0.08)),
                       const SizedBox(height: 12),
                       Text(
                         'Top Outflows',
@@ -399,7 +408,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                   TextStyle(
                     color: isIncomeSpot ? AppColors.success : AppColors.error,
                     fontWeight: FontWeight.bold,
-                    fontSize: 11,
+                    fontSize: 12,
                   ),
                 );
               }).toList();
@@ -409,11 +418,9 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: theme.colorScheme.outline.withValues(alpha: 0.1),
-            strokeWidth: 1,
-            dashArray: [4, 4],
-          ),
+          getDrawingHorizontalLine:
+              (value) =>
+                  FlLine(color: theme.colorScheme.outline.withValues(alpha: 0.1), strokeWidth: 1, dashArray: [4, 4]),
         ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -426,10 +433,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                 if (value == 0 || value >= maxY * 0.95) return const SizedBox();
                 return Text(
                   compactAmount(value),
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                  ),
+                  style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
                 );
               },
             ),
@@ -446,10 +450,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                   padding: const EdgeInsets.only(top: 4.0),
                   child: Text(
                     DateFormat('d MMM').format(d),
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                   ),
                 );
               },
@@ -473,10 +474,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.success.withValues(alpha: 0.25),
-                    AppColors.success.withValues(alpha: 0.0),
-                  ],
+                  colors: [AppColors.success.withValues(alpha: 0.25), AppColors.success.withValues(alpha: 0.0)],
                 ),
               ),
             ),
@@ -496,10 +494,7 @@ class _DashboardMoneyGraphState extends ConsumerState<DashboardMoneyGraph> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.error.withValues(alpha: 0.22),
-                    AppColors.error.withValues(alpha: 0.0),
-                  ],
+                  colors: [AppColors.error.withValues(alpha: 0.22), AppColors.error.withValues(alpha: 0.0)],
                 ),
               ),
             ),
@@ -515,11 +510,7 @@ class _FilterButton extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _FilterButton({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
+  const _FilterButton({required this.label, required this.isSelected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -533,20 +524,15 @@ class _FilterButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected ? theme.colorScheme.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 3,
-                    offset: const Offset(0, 1),
-                  ),
-                ]
-              : null,
+          boxShadow:
+              isSelected
+                  ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 3, offset: const Offset(0, 1))]
+                  : null,
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             color: isSelected ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
           ),

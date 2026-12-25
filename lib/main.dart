@@ -1,23 +1,20 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'core/services/analytics_service.dart';
 import 'core/services/backup_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/reminder_navigation.dart';
 import 'core/services/reminder_sync.dart';
 import 'core/services/unused_images.dart';
+import 'core/services/usage_reports.dart';
 import 'core/utils/recurrence.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
+import 'providers/currency_provider.dart';
 import 'providers/notification_preferences_provider.dart';
 import 'providers/profile_provider.dart';
 import 'app.dart';
@@ -28,33 +25,8 @@ final GlobalKey<NavigatorState> globalNavigatorKey = GlobalKey<NavigatorState>()
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase (mobile platforms)
-  if (!kIsWeb) {
-    try {
-      await Firebase.initializeApp();
-
-      // Enable Crashlytics (auto-captures Flutter errors)
-      FlutterError.onError = (details) {
-        FirebaseCrashlytics.instance.recordFlutterFatalError(details);
-      };
-      ui.PlatformDispatcher.instance.onError = (error, stack) {
-        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-        return true;
-      };
-
-      // Initialize analytics
-      AnalyticsService().init();
-    } catch (e) {
-      debugPrint('Firebase init error: $e');
-    }
-  }
-
-  // Load environment variables
-  try {
-    await dotenv.load(fileName: ".env");
-  } catch (e) {
-    debugPrint('Dotenv load error: $e');
-  }
+  await UsageReports.init();
+  await loadCurrency();
 
   if (!kIsWeb) {
     await NotificationService().init(onOpen: openReminderTarget);

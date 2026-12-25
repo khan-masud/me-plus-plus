@@ -342,7 +342,7 @@ class _DebtShareReminderSheetState extends ConsumerState<DebtShareReminderSheet>
                           Text(
                             'Copy',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: theme.colorScheme.primary,
                             ),

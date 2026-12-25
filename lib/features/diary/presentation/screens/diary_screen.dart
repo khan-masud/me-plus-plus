@@ -54,12 +54,13 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                   hintText: 'Search diary entries, tags, locations...',
                   hintStyle: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   border: InputBorder.none,
+                  filled: false,
                 ),
                 onChanged: (v) => ref.read(diarySearchProvider.notifier).state = v,
               )
             : Row(
                 children: [
-                  const Text('Diary'),
+                  Flexible(child: const Text('Diary')),
                   if (totalCount > 0) ...[
                     const SizedBox(width: 8),
                     Container(
@@ -94,7 +95,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                   const SizedBox(width: 3),
                   Text(
                     '$streak Day${streak > 1 ? 's' : ''}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.orange),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.orange),
                   ),
                 ],
               ),
@@ -167,7 +168,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
                           Text(
                             'ON THIS DAY ($yearsAgo YEAR${yearsAgo > 1 ? 'S' : ''} AGO)',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: AppColors.purple.withValues(alpha: 0.9),
                               letterSpacing: 0.5,
@@ -421,7 +422,7 @@ class _StatTile extends StatelessWidget {
             const SizedBox(height: 8),
             Text(value, style: AppTypography.headingSmall.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 2),
-            Text(title, style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 10)),
+            Text(title, style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12)),
           ],
         ),
       ),
@@ -544,7 +545,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                       Text(
                         dayName,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.primary,
                           letterSpacing: 0.5,
@@ -559,7 +560,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                       Text(
                         monthName,
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -591,7 +592,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                                   const SizedBox(width: 3),
                                   Text(
                                     entry.location!,
-                                    style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
+                                    style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant, fontWeight: FontWeight.w500),
                                   ),
                                 ],
                               ),
@@ -600,7 +601,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                           ],
                           Text(
                             '${entry.wordCount} words',
-                            style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
+                            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7)),
                           ),
                           const Spacer(),
                           if (entry.isLocked)
@@ -608,14 +609,18 @@ class _ExecutiveJournalCard extends StatelessWidget {
                               padding: const EdgeInsets.only(right: 6),
                               child: Icon(Icons.lock_outline_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
                             ),
-                          GestureDetector(
+                          Semantics(button: true, label: entry.isFavorite ? 'Remove bookmark' : 'Bookmark', child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: onToggleFavorite,
-                            child: Icon(
-                              entry.isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                              size: 18,
-                              color: entry.isFavorite ? AppColors.primary : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                            child: SizedBox.square(
+                              dimension: 40,
+                              child: Icon(
+                                entry.isFavorite ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                                size: 20,
+                                color: entry.isFavorite ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
+                          )),
                         ],
                       ),
                       const SizedBox(height: 6),
@@ -658,7 +663,7 @@ class _ExecutiveJournalCard extends StatelessWidget {
                                     ),
                                     child: Text(
                                       '#${t.trim().replaceAll('#', '')}',
-                                      style: TextStyle(fontSize: 9.5, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
+                                      style: TextStyle(fontSize: 12, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
                                     ),
                                   ))
                               .toList(),

@@ -17,11 +17,7 @@ final shellTabProvider = StateProvider<int>((ref) => 0);
 class MainShellController extends InheritedWidget {
   final void Function(int index) switchTab;
 
-  const MainShellController({
-    super.key,
-    required this.switchTab,
-    required super.child,
-  });
+  const MainShellController({super.key, required this.switchTab, required super.child});
 
   static MainShellController? of(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<MainShellController>();
@@ -39,13 +35,7 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  final _screens = const [
-    DashboardScreen(),
-    TodoScreen(),
-    RoutineScreen(),
-    MoneyScreen(),
-    MoreScreen(),
-  ];
+  final _screens = const [DashboardScreen(), TodoScreen(), RoutineScreen(), MoneyScreen(), MoreScreen()];
 
   void _switchTab(int index) {
     if (index >= 0 && index < _screens.length) ref.read(shellTabProvider.notifier).state = index;
@@ -61,62 +51,62 @@ class _MainShellState extends ConsumerState<MainShell> {
 
     return MainShellController(
       switchTab: _switchTab,
-      child: Scaffold(
-        body: IndexedStack(index: currentIndex, children: _screens),
-        bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: theme.bottomNavigationBarTheme.backgroundColor,
-            border: Border(
-              top: BorderSide(color: theme.colorScheme.outline, width: 1),
+      // Back goes to Home first, then leaves the app.
+      child: PopScope(
+        canPop: currentIndex == 0,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _switchTab(0);
+        },
+        child: Scaffold(
+          body: IndexedStack(index: currentIndex, children: _screens),
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              color: theme.bottomNavigationBarTheme.backgroundColor,
+              border: Border(top: BorderSide(color: theme.colorScheme.outline, width: 1)),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, -4)),
+              ],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _NavItem(
-                    icon: Icons.home_rounded,
-                    label: 'Home',
-                    isActive: currentIndex == 0,
-                    onTap: () => _switchTab(0),
-                  ),
-                  _NavItem(
-                    icon: Icons.check_circle_outline_rounded,
-                    label: 'Tasks',
-                    isActive: currentIndex == 1,
-                    badgeCount: pendingCount > 99 ? 99 : pendingCount,
-                    onTap: () => _switchTab(1),
-                  ),
-                  
-                  _NavItem(
-                    icon: Icons.loop_rounded,
-                    label: 'Routine',
-                    isActive: currentIndex == 2,
-                    badgeCount: routinePendingCount > 99 ? 99 : routinePendingCount,
-                    onTap: () => _switchTab(2),
-                  ),
-                  _NavItem(
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: 'Money',
-                    isActive: currentIndex == 3,
-                    onTap: () => _switchTab(3),
-                  ),
-                  _NavItem(
-                    icon: Icons.grid_view_rounded,
-                    label: 'More',
-                    isActive: currentIndex == 4,
-                    onTap: () => _switchTab(4),
-                  ),
-                ],
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+                child: Row(
+                  children: [
+                    _NavItem(
+                      icon: Icons.home_rounded,
+                      label: 'Home',
+                      isActive: currentIndex == 0,
+                      onTap: () => _switchTab(0),
+                    ),
+                    _NavItem(
+                      icon: Icons.check_circle_outline_rounded,
+                      label: 'Tasks',
+                      isActive: currentIndex == 1,
+                      badgeCount: pendingCount > 99 ? 99 : pendingCount,
+                      onTap: () => _switchTab(1),
+                    ),
+
+                    _NavItem(
+                      icon: Icons.loop_rounded,
+                      label: 'Routine',
+                      isActive: currentIndex == 2,
+                      badgeCount: routinePendingCount > 99 ? 99 : routinePendingCount,
+                      onTap: () => _switchTab(2),
+                    ),
+                    _NavItem(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: 'Money',
+                      isActive: currentIndex == 3,
+                      onTap: () => _switchTab(3),
+                    ),
+                    _NavItem(
+                      icon: Icons.grid_view_rounded,
+                      label: 'More',
+                      isActive: currentIndex == 4,
+                      onTap: () => _switchTab(4),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -145,72 +135,64 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color:
-              isActive
-                  ? AppColors.primary.withValues(alpha: 0.1)
-                  : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: (badgeCount ?? 0) > 0 ? '$label, $badgeCount open' : label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            decoration: BoxDecoration(
+              color: isActive ? AppColors.primary.withValues(alpha: 0.1) : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  icon,
-                  size: 24,
-                  color:
-                      isActive
-                          ? AppColors.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                ),
-                if ((badgeCount ?? 0) > 0)
-                  Positioned(
-                    right: -8,
-                    top: -6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.error,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      constraints: const BoxConstraints(minWidth: 16),
-                      child: Text(
-                        '${badgeCount!}',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.labelSmall.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 9,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(icon, size: 24, color: isActive ? AppColors.primary : theme.colorScheme.onSurfaceVariant),
+                    if ((badgeCount ?? 0) > 0)
+                      Positioned(
+                        right: -8,
+                        top: -6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(10)),
+                          constraints: const BoxConstraints(minWidth: 16),
+                          child: Text(
+                            '${badgeCount!}',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: isActive ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTypography.labelSmall.copyWith(
-                color:
-                    isActive
-                        ? AppColors.primary
-                        : theme.colorScheme.onSurfaceVariant,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

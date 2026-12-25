@@ -120,3 +120,9 @@ int routineStreak({
   }
   return streak;
 }
+
+/// Steps done since Monday of this week.
+final weekRoutineCompletionsProvider = StreamProvider<List<RoutineCompletion>>((ref) {
+  final today = ref.watch(todayProvider);
+  return ref.watch(databaseProvider).watchRoutineCompletionsSince(addDays(today, 1 - today.weekday));
+});

@@ -13,10 +13,7 @@ class DashboardShortcuts extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Explore App', 
-          style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)
-        ),
+        Text('Explore App', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
         const SizedBox(height: AppDimensions.md),
         GridView.count(
           shrinkWrap: true,
@@ -75,12 +72,7 @@ class _ShortcutItem extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
-  const _ShortcutItem({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
+  const _ShortcutItem({required this.icon, required this.label, required this.color, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -94,16 +86,13 @@ class _ShortcutItem extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, color: color, size: 18),
           ),
           const SizedBox(height: 6),
           Text(
             label,
-            style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurface, fontSize: 10),
+            style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurface, fontSize: 12),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

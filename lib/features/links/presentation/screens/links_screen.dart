@@ -56,6 +56,7 @@ class _LinksScreenState extends ConsumerState<LinksScreen> {
                   hintText: 'Search links, tags, domains...',
                   hintStyle: AppTypography.bodyMedium.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   border: InputBorder.none,
+                  filled: false,
                 ),
                 onChanged: (v) => ref.read(linkSearchProvider.notifier).state = v,
               )
@@ -875,7 +876,7 @@ class _RichLinkCard extends StatelessWidget {
                                   child: Text(
                                     link.category!,
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       color: theme.colorScheme.primary,
                                     ),
@@ -888,7 +889,7 @@ class _RichLinkCard extends StatelessWidget {
                           Text(
                             link.url,
                             style: AppTypography.bodySmall.copyWith(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                             ),
                             maxLines: 1,
@@ -903,7 +904,7 @@ class _RichLinkCard extends StatelessWidget {
                       onTap: onToggleRead,
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
                         decoration: BoxDecoration(
                           color: link.isRead
                               ? AppColors.success.withValues(alpha: 0.12)
@@ -927,7 +928,7 @@ class _RichLinkCard extends StatelessWidget {
                             Text(
                               link.isRead ? 'Read' : 'Unread',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: link.isRead ? AppColors.success : theme.colorScheme.primary,
                               ),
@@ -1050,7 +1051,7 @@ class _RichLinkCard extends StatelessWidget {
                                       Text(
                                         '#',
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.bold,
                                           color: theme.colorScheme.primary.withValues(alpha: 0.7),
                                         ),
@@ -1059,7 +1060,7 @@ class _RichLinkCard extends StatelessWidget {
                                       Text(
                                         t,
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                           color: theme.colorScheme.primary,
                                         ),
@@ -1307,7 +1308,7 @@ class _CompactLinkCard extends StatelessWidget {
                             domain.isNotEmpty ? domain : link.url,
                             style: AppTypography.bodySmall.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
                             maxLines: 1,
@@ -1323,7 +1324,7 @@ class _CompactLinkCard extends StatelessWidget {
                               ),
                               child: const Text(
                                 'Read',
-                                style: TextStyle(fontSize: 9, color: AppColors.success, fontWeight: FontWeight.bold),
+                                style: TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.bold),
                               ),
                             ),
                           ],
@@ -1335,6 +1336,7 @@ class _CompactLinkCard extends StatelessWidget {
 
                 // Quick Favorite
                 IconButton(
+tooltip: link.isFavorite ? 'Remove from favorites' : 'Add to favorites',
                   icon: Icon(
                     link.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
                     color: link.isFavorite ? AppColors.warning : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
@@ -1500,7 +1502,7 @@ class _GridLinkCard extends StatelessWidget {
                       Positioned(
                         top: 6,
                         right: 6,
-                        child: GestureDetector(
+                        child: Semantics(button: true, label: link.isFavorite ? 'Remove from favorites' : 'Add to favorites', child: GestureDetector(
                           onTap: onToggleFavorite,
                           child: Container(
                             padding: const EdgeInsets.all(4),
@@ -1514,7 +1516,7 @@ class _GridLinkCard extends StatelessWidget {
                               color: link.isFavorite ? AppColors.warning : Colors.white,
                             ),
                           ),
-                        ),
+                        )),
                       ),
                     ],
                   ),
@@ -1542,7 +1544,7 @@ class _GridLinkCard extends StatelessWidget {
                             child: Text(
                               domain,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: theme.colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1563,7 +1565,7 @@ class _GridLinkCard extends StatelessWidget {
                       if (link.tags != null && link.tags!.isNotEmpty)
                         Text(
                           '#${link.tags!.split(',').first.trim()}',
-                          style: TextStyle(fontSize: 10, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
+                          style: TextStyle(fontSize: 12, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1787,7 +1789,7 @@ class _AddEditLinkSheetState extends ConsumerState<_AddEditLinkSheet> {
                     Expanded(
                       child: Text(
                         'This URL is already saved as "${_duplicateLink!.title}".',
-                        style: const TextStyle(fontSize: 11, color: AppColors.warning, fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontSize: 12, color: AppColors.warning, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],

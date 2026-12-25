@@ -659,11 +659,6 @@ class AppDatabase extends _$AppDatabase {
         return (delete(todos)..where((t) => t.id.equals(id))).go();
       });
 
-  Future<void> toggleTodo(int id, bool completed) =>
-      (update(todos)..where((t) => t.id.equals(id))).write(
-        TodosCompanion(isCompleted: Value(completed), updatedAt: Value(DateTime.now())),
-      );
-
   /// Marks a task done or not done. Completing a recurring task creates the
   /// next occurrence (returned); undoing it removes that occurrence again.
   Future<Todo?> completeTodoWithRecurrence(int id, bool completed) => transaction(() async {
@@ -1101,6 +1096,9 @@ class AppDatabase extends _$AppDatabase {
       ..orderBy([OrderingTerm.desc(routineCompletions.completedDate)]);
     return query.map((row) => row.readTable(routineCompletions)).watch();
   }
+
+  Stream<List<RoutineCompletion>> watchRoutineCompletionsSince(DateTime from) =>
+      (select(routineCompletions)..where((c) => c.completedDate.isBiggerOrEqualValue(from))).watch();
 
   // === TRANSACTION QUERIES ===
   Stream<List<Transaction>> watchTransactions({DateTime? from, DateTime? to}) {
@@ -2280,7 +2278,8 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteDiaryEntry(int id) => transaction(() async {
         final entry = await (select(diaryEntries)..where((d) => d.id.equals(id))).getSingleOrNull();
         if (entry == null) return 0;
-        final title = (entry.title ?? '').trim();
+        // The title of a locked entry is private too.
+        final title = entry.isLocked ? 'Locked entry' : (entry.title ?? '').trim();
         await _trash('diary', id, title.isEmpty ? 'Diary entry' : title, {'diary_entries': 'id = $id'});
         return (delete(diaryEntries)..where((d) => d.id.equals(id))).go();
       });

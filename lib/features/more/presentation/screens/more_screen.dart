@@ -106,6 +106,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                     Text('Customize Featured Tools', style: AppTypography.headingSmall),
                     const Spacer(),
                     IconButton(
+tooltip: 'Close',
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -146,7 +147,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                         ),
                         subtitle: Text(
                           tool.description,
-                          style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                          style: AppTypography.bodySmall.copyWith(fontSize: 12),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -226,6 +227,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
                         // Grid View Button
                         IconButton(
+tooltip: 'Grid',
                           icon: Icon(
                             Icons.grid_view_rounded,
                             size: 18,
@@ -237,6 +239,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
 
                         // List View Button
                         IconButton(
+tooltip: 'List',
                           icon: Icon(
                             Icons.format_list_bulleted_rounded,
                             size: 18,
@@ -270,6 +273,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     suffixIcon: _searchCtrl.text.isNotEmpty
                         ? IconButton(
+tooltip: 'Clear search',
                             icon: const Icon(Icons.cancel_rounded, size: 18),
                             onPressed: () {
                               _searchCtrl.clear();
@@ -316,11 +320,11 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                       ? GridView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                           physics: const BouncingScrollPhysics(),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 3,
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 12,
-                            childAspectRatio: 0.96,
+                            mainAxisExtent: 88 + MediaQuery.textScalerOf(context).scale(20),
                           ),
                           itemCount: sortedTools.length,
                           itemBuilder: (context, i) {

@@ -738,6 +738,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
           backgroundColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
+tooltip: 'Back',
             icon: Icon(Icons.arrow_back_rounded, color: textColor),
             onPressed: () => Navigator.pop(context),
           ),
@@ -794,7 +795,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         disabledBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 6),
                         isDense: true,
                       ),
                       maxLines: null,
@@ -1046,7 +1047,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
                     final isActive = _colorIndex == e.key;
                     final isDefault = e.key == 0;
                     
-                    return GestureDetector(
+                    return Semantics(button: true, selected: isActive, label: isDefault ? 'No colour' : 'Colour ${e.key}', child: GestureDetector(
                       onTap: () {
                         setState(() { _colorIndex = e.key; _changed(); });
                         Navigator.pop(ctx);
@@ -1066,7 +1067,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> with Widget
                             ? Icon(Icons.check, size: 24, color: isDefault ? theme.colorScheme.onSurface : (isDark ? Colors.white : Colors.black87)) 
                             : (isDefault ? Icon(Icons.format_color_reset_outlined, color: theme.colorScheme.onSurfaceVariant) : null),
                       ),
-                    );
+                    ));
                   }).toList(),
                 ),
               ),

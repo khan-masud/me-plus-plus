@@ -102,6 +102,7 @@ class _RoutineHeatmapSheetState extends ConsumerState<RoutineHeatmapSheet> {
                   ],
                 ),
                 IconButton(
+tooltip: 'Close',
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => Navigator.pop(context),
                 ),
@@ -165,6 +166,7 @@ class _RoutineHeatmapSheetState extends ConsumerState<RoutineHeatmapSheet> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
+tooltip: 'Previous month',
                   icon: const Icon(Icons.chevron_left_rounded),
                   onPressed: _previousMonth,
                 ),
@@ -173,6 +175,7 @@ class _RoutineHeatmapSheetState extends ConsumerState<RoutineHeatmapSheet> {
                   style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold),
                 ),
                 IconButton(
+tooltip: 'Next month',
                   icon: const Icon(Icons.chevron_right_rounded),
                   onPressed: _nextMonth,
                 ),

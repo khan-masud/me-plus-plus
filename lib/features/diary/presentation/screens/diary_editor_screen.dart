@@ -428,7 +428,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                           }
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                           decoration: BoxDecoration(
                             color: theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(8),
@@ -463,7 +463,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                         child: Text(
                           '$_wordCount words',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -486,7 +486,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                             style: AppTypography.bodySmall,
                             decoration: InputDecoration(
                               hintText: 'Location (e.g. Headquarters, Home)',
-                              hintStyle: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
+                              hintStyle: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
                               prefixIcon: const Icon(Icons.location_on_outlined, size: 15),
                               prefixIconConstraints: const BoxConstraints(minWidth: 28),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -515,7 +515,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                             style: AppTypography.bodySmall,
                             decoration: InputDecoration(
                               hintText: 'Tags (e.g. strategy, personal)',
-                              hintStyle: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
+                              hintStyle: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
                               prefixIcon: const Icon(Icons.tag_rounded, size: 15),
                               prefixIconConstraints: const BoxConstraints(minWidth: 28),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -590,12 +590,13 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                               color: theme.colorScheme.onSurface,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Diary Title (e.g. A memorable day in Dhaka)',
+                              hintText: 'Title',
                               hintStyle: AppTypography.headingMedium.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                               ),
                               border: InputBorder.none,
+                              filled: false,
                               contentPadding: EdgeInsets.zero,
                             ),
                             maxLines: 2,
@@ -621,6 +622,7 @@ class _DiaryEditorScreenState extends ConsumerState<DiaryEditorScreen> with Widg
                                 fontSize: 15,
                               ),
                               border: InputBorder.none,
+                              filled: false,
                               contentPadding: EdgeInsets.zero,
                             ),
                           ),

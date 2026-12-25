@@ -185,6 +185,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
+tooltip: 'Close',
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.pop(context),
         ),
@@ -260,7 +261,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
                             Text(
                               _isRunning ? 'FOCUSING' : 'PAUSED',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.5,
                                 color: _isRunning ? AppColors.success : AppColors.warning,
@@ -306,7 +307,7 @@ class _RoutineFocusPlayerDialogState extends ConsumerState<RoutineFocusPlayerDia
                                 child: Text(
                                   'CURRENT TASK',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
                                     letterSpacing: 1,

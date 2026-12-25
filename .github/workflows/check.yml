@@ -23,7 +23,6 @@ jobs:
           flutter-version: '3.44.9'
           channel: stable
           cache: true
-      - run: touch .env
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
@@ -51,7 +50,6 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
-      - run: touch .env
       - run: flutter pub get --enforce-lockfile
       - run: flutter build apk --release --target-platform android-arm64
       - uses: actions/upload-artifact@v4

@@ -99,6 +99,7 @@ class RoutineScreen extends ConsumerWidget {
                         icon: const Icon(Icons.settings_outlined, size: 18),
                         tooltip: 'Manage Routines',
                         style: IconButton.styleFrom(
+                          foregroundColor: theme.colorScheme.onSurfaceVariant,
                           backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.3 : 0.4),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -333,7 +334,7 @@ class _RoutineSection extends ConsumerWidget {
                                       Text(
                                         '$streak',
                                         style: const TextStyle(
-                                          fontSize: 10.5,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.bold,
                                           color: AppColors.orange,
                                         ),
@@ -372,7 +373,7 @@ class _RoutineSection extends ConsumerWidget {
                   child: Text(
                     priorityLabel,
                     style: TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: priorityColor,
                     ),
@@ -434,7 +435,7 @@ class _RoutineSection extends ConsumerWidget {
                           Text(
                             isAllDone ? 'All $total tasks done today' : '$completed of $total completed',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: isAllDone ? AppColors.success : theme.colorScheme.onSurfaceVariant,
                             ),
@@ -463,7 +464,7 @@ class _RoutineSection extends ConsumerWidget {
                                       'Start Flow',
                                       style: TextStyle(
                                         color: AppColors.primary,
-                                        fontSize: 11.5,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -621,7 +622,7 @@ class _RoutineItemTile extends ConsumerWidget {
                         GestureDetector(
                           onTap: () => _showSubtasksSheet(context, item),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                             decoration: BoxDecoration(
                               color: AppColors.primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
@@ -631,12 +632,16 @@ class _RoutineItemTile extends ConsumerWidget {
                               children: [
                                 const Icon(Icons.checklist_rounded, size: 11, color: AppColors.primary),
                                 const SizedBox(width: 3),
-                                Text(
-                                  '$doneSubTasks/$totalSubTasks subtasks',
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
+                                Flexible(
+                                  child: Text(
+                                    '$doneSubTasks/$totalSubTasks subtasks',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 2),
@@ -780,6 +785,7 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
                       ),
                     ),
                     IconButton(
+tooltip: 'Close',
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.pop(context),
                       visualDensity: VisualDensity.compact,
@@ -901,6 +907,7 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
                                 ),
                               ),
                               IconButton(
+tooltip: 'Delete',
                                 icon: const Icon(Icons.close_rounded, size: 16),
                                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                                 visualDensity: VisualDensity.compact,
@@ -954,6 +961,7 @@ class _RoutineSubTasksQuickSheetState extends ConsumerState<_RoutineSubTasksQuic
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
+tooltip: 'Add',
                       onPressed: () => _addNewSubTask(subTasks),
                       icon: const Icon(Icons.add_rounded, size: 20),
                       style: IconButton.styleFrom(
@@ -1043,10 +1051,12 @@ class _ManageRoutinesScreen extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
+tooltip: 'Edit',
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => _showEditRoutineSheet(context, ref, r),
                     ),
                     IconButton(
+tooltip: 'Delete',
                       icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                       onPressed: () => deleteWithUndo(
                         context,

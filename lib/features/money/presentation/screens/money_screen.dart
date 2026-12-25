@@ -60,57 +60,61 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: _isSearching
-                        ? TextField(
-                            controller: _searchCtrl,
-                            autofocus: true,
-                            decoration: InputDecoration(
-                              hintText: 'Search transactions...',
-                              hintStyle: TextStyle(
-                                fontSize: 13.5,
-                                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    child:
+                        _isSearching
+                            ? TextField(
+                              controller: _searchCtrl,
+                              autofocus: true,
+                              decoration: InputDecoration(
+                                hintText: 'Search transactions...',
+                                hintStyle: TextStyle(
+                                  fontSize: 13.5,
+                                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                                ),
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                filled: true,
+                                fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
+                                  alpha: isDark ? 0.3 : 0.4,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(99),
+                                  borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(99),
+                                  borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(99),
+                                  borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
+                                ),
                               ),
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              filled: true,
-                              fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.3 : 0.4),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(99),
-                                borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(99),
-                                borderSide: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(99),
-                                borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
-                              ),
+                              onChanged: (v) => ref.read(transactionSearchProvider.notifier).state = v,
+                            )
+                            : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Money',
+                                  style: AppTypography.headingLarge.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Track income, expense & budgets',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
                             ),
-                            onChanged: (v) => ref.read(transactionSearchProvider.notifier).state = v,
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Money & Cashflow',
-                                style: AppTypography.headingLarge.copyWith(
-                                  color: theme.colorScheme.onSurface,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Track income, expense & budgets',
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
                   ),
                   IconButton(
+tooltip: _isSearching ? 'Close search' : 'Search',
                     icon: Icon(_isSearching ? Icons.close_rounded : Icons.search_rounded, size: 20),
                     onPressed: () {
                       setState(() {
@@ -129,9 +133,9 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                         final txList = ref.read(monthTransactionsProvider).valueOrNull ?? [];
                         final wallets = ref.read(walletsProvider).valueOrNull ?? [];
                         if (txList.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('No transactions to export for this month')),
-                          );
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(const SnackBar(content: Text('No transactions to export for this month')));
                           return;
                         }
                         await MoneyExportService.exportAndShareCsv(
@@ -159,9 +163,14 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
+tooltip: 'Previous month',
                     icon: const Icon(Icons.chevron_left_rounded),
-                    onPressed: () => ref.read(selectedMonthProvider.notifier).state =
-                        DateTime(selectedMonth.year, selectedMonth.month - 1),
+                    onPressed:
+                        () =>
+                            ref.read(selectedMonthProvider.notifier).state = DateTime(
+                              selectedMonth.year,
+                              selectedMonth.month - 1,
+                            ),
                     visualDensity: VisualDensity.compact,
                   ),
                   GestureDetector(
@@ -194,9 +203,14 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                     ),
                   ),
                   IconButton(
+tooltip: 'Next month',
                     icon: const Icon(Icons.chevron_right_rounded),
-                    onPressed: () => ref.read(selectedMonthProvider.notifier).state =
-                        DateTime(selectedMonth.year, selectedMonth.month + 1),
+                    onPressed:
+                        () =>
+                            ref.read(selectedMonthProvider.notifier).state = DateTime(
+                              selectedMonth.year,
+                              selectedMonth.month + 1,
+                            ),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
@@ -230,20 +244,24 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                               margin: const EdgeInsets.only(right: 6),
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: selectedWalletId == null
-                                    ? AppColors.primary
-                                    : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+                                color:
+                                    selectedWalletId == null
+                                        ? AppColors.primary
+                                        : theme.colorScheme.surfaceContainerHighest.withValues(
+                                          alpha: isDark ? 0.25 : 0.35,
+                                        ),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: selectedWalletId == null
-                                      ? AppColors.primary
-                                      : theme.colorScheme.outline.withValues(alpha: 0.12),
+                                  color:
+                                      selectedWalletId == null
+                                          ? AppColors.primary
+                                          : theme.colorScheme.outline.withValues(alpha: 0.12),
                                 ),
                               ),
                               child: Text(
                                 'All Wallets',
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   color: selectedWalletId == null ? Colors.white : theme.colorScheme.onSurfaceVariant,
                                   fontWeight: selectedWalletId == null ? FontWeight.bold : FontWeight.w500,
                                 ),
@@ -265,29 +283,26 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                                 margin: const EdgeInsets.only(right: 6),
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? wColor
-                                      : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+                                  color:
+                                      isSelected
+                                          ? wColor
+                                          : theme.colorScheme.surfaceContainerHighest.withValues(
+                                            alpha: isDark ? 0.25 : 0.35,
+                                          ),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: isSelected
-                                        ? wColor
-                                        : theme.colorScheme.outline.withValues(alpha: 0.12),
+                                    color: isSelected ? wColor : theme.colorScheme.outline.withValues(alpha: 0.12),
                                   ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      wIcon,
-                                      size: 12,
-                                      color: isSelected ? Colors.white : wColor,
-                                    ),
+                                    Icon(wIcon, size: 12, color: isSelected ? Colors.white : wColor),
                                     const SizedBox(width: 4),
                                     Text(
                                       w.name,
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: 12,
                                         color: isSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
                                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                       ),
@@ -312,11 +327,11 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                               margin: const EdgeInsets.only(right: 6),
                               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                               decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: theme.colorScheme.outline.withValues(alpha: 0.15),
+                                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                                  alpha: isDark ? 0.25 : 0.35,
                                 ),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -326,7 +341,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                                   Text(
                                     'Wallets',
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       color: theme.colorScheme.primary,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -400,12 +415,12 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                           },
                           onCalculatorTap: () => _showCalculatorDialog(context),
                           onTransferTap: () => showFormSheet<void>(context, const TransferSheet()),
-                          onRecurringTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(builder: (_) => const RecurringScreen()),
-                          ),
-                          onDebtToolsTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const DebtsScreen()),
-                          ),
+                          onRecurringTap:
+                              () => Navigator.of(
+                                context,
+                              ).push(MaterialPageRoute<void>(builder: (_) => const RecurringScreen())),
+                          onDebtToolsTap:
+                              () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DebtsScreen())),
                           onCategoryBudgetsTap: () {
                             showModalBottomSheet(
                               context: context,
@@ -438,9 +453,10 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                             const Spacer(),
                             ...TransactionTypeFilter.values.map((f) {
                               final isActive = filter == f;
-                              final label = f == TransactionTypeFilter.all
-                                  ? 'All'
-                                  : f == TransactionTypeFilter.income
+                              final label =
+                                  f == TransactionTypeFilter.all
+                                      ? 'All'
+                                      : f == TransactionTypeFilter.income
                                       ? 'In'
                                       : 'Out';
                               return Padding(
@@ -454,18 +470,24 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                                     duration: const Duration(milliseconds: 200),
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                                     decoration: BoxDecoration(
-                                      color: isActive
-                                          ? AppColors.primary
-                                          : theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.25 : 0.35),
+                                      color:
+                                          isActive
+                                              ? AppColors.primary
+                                              : theme.colorScheme.surfaceContainerHighest.withValues(
+                                                alpha: isDark ? 0.25 : 0.35,
+                                              ),
                                       borderRadius: BorderRadius.circular(999),
                                       border: Border.all(
-                                        color: isActive ? AppColors.primary : theme.colorScheme.outline.withValues(alpha: 0.12),
+                                        color:
+                                            isActive
+                                                ? AppColors.primary
+                                                : theme.colorScheme.outline.withValues(alpha: 0.12),
                                       ),
                                     ),
                                     child: Text(
                                       label,
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: 12,
                                         color: isActive ? Colors.white : theme.colorScheme.onSurfaceVariant,
                                         fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                                       ),
@@ -484,12 +506,8 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                   // ── Transaction List ──
                   filteredTxAsync.when(
                     data: (txList) {
-                
                       if (txList.isEmpty) {
-                        return SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: _emptyState(context),
-                        );
+                        return SliverFillRemaining(hasScrollBody: false, child: _emptyState(context));
                       }
 
                       // Group by date
@@ -503,70 +521,67 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
                       return SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         sliver: SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              final group = groups[index];
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 8, bottom: 6),
-                                    child: Text(
-                                      group.key,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                      ),
+                          delegate: SliverChildBuilderDelegate((context, index) {
+                            final group = groups[index];
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8, bottom: 6),
+                                  child: Text(
+                                    group.key,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
                                   ),
-                                  ...group.value.map((tx) {
-                                    return _TransactionTile(
-                                      transaction: tx,
-                                      canDelete: () async {
-                                        final linked = await ref.read(databaseProvider).isDebtTransaction(tx.id);
-                                        if (linked && context.mounted) _explainDebtEntry(context);
-                                        return !linked;
-                                      },
-                                      onDelete: () => deleteWithUndo(
-                                        context,
-                                        ref,
-                                        type: 'transaction',
-                                        id: tx.id,
-                                        title: tx.title,
-                                        message: 'Transaction deleted',
-                                        delete: (db) => db.deleteTransaction(tx.id),
-                                      ),
-                                      onEdit: () => _showAddEditSheet(context, ref, transaction: tx),
-                                    );
-                                  }),
-                                  if (index < groups.length - 1) const SizedBox(height: 6),
-                                ],
-                              );
-                            },
-                            childCount: groups.length,
-                          ),
+                                ),
+                                ...group.value.map((tx) {
+                                  return _TransactionTile(
+                                    transaction: tx,
+                                    canDelete: () async {
+                                      final linked = await ref.read(databaseProvider).isDebtTransaction(tx.id);
+                                      if (linked && context.mounted) _explainDebtEntry(context);
+                                      return !linked;
+                                    },
+                                    onDelete:
+                                        () => deleteWithUndo(
+                                          context,
+                                          ref,
+                                          type: 'transaction',
+                                          id: tx.id,
+                                          title: tx.title,
+                                          message: 'Transaction deleted',
+                                          delete: (db) => db.deleteTransaction(tx.id),
+                                        ),
+                                    onEdit: () => _showAddEditSheet(context, ref, transaction: tx),
+                                  );
+                                }),
+                                if (index < groups.length - 1) const SizedBox(height: 6),
+                              ],
+                            );
+                          }, childCount: groups.length),
                         ),
                       );
                     },
-                    loading: () => const SliverFillRemaining(
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                    error: (e, _) => SliverFillRemaining(
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.error_outline_rounded, size: 40, color: theme.colorScheme.error),
-                              const SizedBox(height: 12),
-                              const Text('Could not load transactions'),
-                            ],
+                    loading: () => const SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
+                    error:
+                        (e, _) => SliverFillRemaining(
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.error_outline_rounded, size: 40, color: theme.colorScheme.error),
+                                  const SizedBox(height: 12),
+                                  const Text('Could not load transactions'),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
                   ),
 
                   const SliverToBoxAdapter(child: SizedBox(height: 90)),
@@ -599,10 +614,7 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
               child: const Icon(Icons.account_balance_wallet_outlined, size: 44, color: AppColors.primary),
             ),
             const SizedBox(height: 16),
@@ -632,14 +644,16 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
 
   /// Changing it here would leave the debt and the wallet disagreeing.
   void _explainDebtEntry(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('This entry belongs to a debt. Change it there.'),
-      persist: false,
-      action: SnackBarAction(
-        label: 'OPEN DEBTS',
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DebtsScreen())),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('This entry belongs to a debt. Change it there.'),
+        persist: false,
+        action: SnackBarAction(
+          label: 'OPEN DEBTS',
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DebtsScreen())),
+        ),
       ),
-    ));
+    );
   }
 
   void _showBudgetDialog(BuildContext context, WidgetRef ref) {
@@ -652,58 +666,53 @@ class _MoneyScreenState extends ConsumerState<MoneyScreen> {
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Monthly Budget — ${DateFormat('MMMM yyyy').format(selectedMonth)}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                hintText: 'Enter budget amount',
-                prefixText: '$currencySymbol ',
-              ),
-            ),
-            if (currentBudget != null) ...[
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.error),
-                  label: const Text('Remove budget', style: TextStyle(color: AppColors.error)),
-                  onPressed: () {
-                    ref.read(databaseProvider).deleteBudget(monthStr);
-                    Navigator.pop(ctx);
-                  },
+      builder:
+          (ctx) => AlertDialog(
+            title: Text('Monthly Budget — ${DateFormat('MMMM yyyy').format(selectedMonth)}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(hintText: 'Enter budget amount', prefixText: '$currencySymbol '),
                 ),
+                if (currentBudget != null) ...[
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.error),
+                      label: const Text('Remove budget', style: TextStyle(color: AppColors.error)),
+                      onPressed: () {
+                        ref.read(databaseProvider).deleteBudget(monthStr);
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                onPressed: () {
+                  final amount = parseAmount(controller.text);
+                  if (amount == null || amount <= 0) return showNotice(ctx, 'Enter an amount');
+                  ref.read(databaseProvider).setBudget(monthStr, amount);
+                  Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
               ),
             ],
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () {
-              final amount = parseAmount(controller.text);
-              if (amount == null || amount <= 0) return showNotice(ctx, 'Enter an amount');
-              ref.read(databaseProvider).setBudget(monthStr, amount);
-              Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
           ),
-        ],
-      ),
     );
   }
 
   void _showCalculatorDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => const CalculatorDialog(),
-    );
+    showDialog(context: context, builder: (_) => const CalculatorDialog());
   }
 }
 
@@ -841,14 +850,16 @@ class _BalanceSection extends StatelessWidget {
       children: [
         // ── Net Balance Hero Card ──
         Container(
+          width: double.infinity,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isPositive
-                  ? AppColors.success.withValues(alpha: isDark ? 0.3 : 0.2)
-                  : AppColors.error.withValues(alpha: isDark ? 0.3 : 0.2),
+              color:
+                  isPositive
+                      ? AppColors.success.withValues(alpha: isDark ? 0.3 : 0.2)
+                      : AppColors.error.withValues(alpha: isDark ? 0.3 : 0.2),
             ),
             boxShadow: [
               BoxShadow(
@@ -869,13 +880,16 @@ class _BalanceSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                formatMoney(stats.balance, plus: true),
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: isPositive ? AppColors.success : AppColors.error,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatMoney(stats.balance, plus: true),
+                  style: TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: isPositive ? AppColors.success : AppColors.error,
+                  ),
                 ),
               ),
             ],
@@ -893,9 +907,7 @@ class _BalanceSection extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.success.withValues(alpha: isDark ? 0.25 : 0.15),
-                  ),
+                  border: Border.all(color: AppColors.success.withValues(alpha: isDark ? 0.25 : 0.15)),
                 ),
                 child: Row(
                   children: [
@@ -915,19 +927,23 @@ class _BalanceSection extends StatelessWidget {
                           Text(
                             'Income',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: theme.colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          Text(
-                            formatMoney(stats.income, plus: true),
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.success,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              formatMoney(stats.income, plus: true),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.success,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -945,9 +961,7 @@ class _BalanceSection extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.error.withValues(alpha: isDark ? 0.25 : 0.15),
-                  ),
+                  border: Border.all(color: AppColors.error.withValues(alpha: isDark ? 0.25 : 0.15)),
                 ),
                 child: Row(
                   children: [
@@ -967,19 +981,18 @@ class _BalanceSection extends StatelessWidget {
                           Text(
                             'Expense',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: theme.colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          Text(
-                            formatMoney(-stats.expense),
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.error,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              formatMoney(-stats.expense),
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.error),
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -1003,10 +1016,7 @@ class _BalanceSkeleton extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20)),
       child: Column(
         children: [
           Text('Balance', style: AppTypography.labelMedium.copyWith(color: theme.colorScheme.onSurfaceVariant)),
@@ -1026,12 +1036,7 @@ class _BudgetProgressCard extends StatelessWidget {
   final double budget;
   final VoidCallback? onTap;
 
-  const _BudgetProgressCard({
-    required this.progress,
-    required this.spent,
-    required this.budget,
-    this.onTap,
-  });
+  const _BudgetProgressCard({required this.progress, required this.spent, required this.budget, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1039,7 +1044,12 @@ class _BudgetProgressCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final isOverBudget = progress > 1.0;
     final isWarning = progress > 0.8 && !isOverBudget;
-    final barColor = isOverBudget ? AppColors.error : isWarning ? AppColors.warning : AppColors.primary;
+    final barColor =
+        isOverBudget
+            ? AppColors.error
+            : isWarning
+            ? AppColors.warning
+            : AppColors.primary;
     final remaining = budget - spent;
 
     return Material(
@@ -1066,11 +1076,7 @@ class _BudgetProgressCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     'Monthly Budget',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurface,
-                    ),
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
                   ),
                   const Spacer(),
                   Text(
@@ -1103,18 +1109,12 @@ class _BudgetProgressCard extends StatelessWidget {
                 children: [
                   Text(
                     '${(progress * 100).toStringAsFixed(0)}% used',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                      color: barColor,
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: barColor),
                   ),
                   Text(
-                    isOverBudget
-                        ? 'Over by ${formatMoney(-remaining)}'
-                        : '${formatMoney(remaining)} remaining',
+                    isOverBudget ? 'Over by ${formatMoney(-remaining)}' : '${formatMoney(remaining)} remaining',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: isOverBudget ? AppColors.error : theme.colorScheme.onSurfaceVariant,
                     ),
@@ -1159,10 +1159,7 @@ class _TransactionTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 18),
         margin: const EdgeInsets.only(bottom: 6),
-        decoration: BoxDecoration(
-          color: AppColors.error,
-          borderRadius: BorderRadius.circular(14),
-        ),
+        decoration: BoxDecoration(color: AppColors.error, borderRadius: BorderRadius.circular(14)),
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 20),
       ),
       confirmDismiss: (_) => canDelete(),
@@ -1172,9 +1169,7 @@ class _TransactionTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.12 : 0.07),
-          ),
+          border: Border.all(color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.12 : 0.07)),
         ),
         child: Material(
           color: Colors.transparent,
@@ -1196,9 +1191,7 @@ class _TransactionTile extends StatelessWidget {
                       color: accentColor.withValues(alpha: isDark ? 0.2 : 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Center(
-                      child: Icon(icon, size: 18, color: accentColor),
-                    ),
+                    child: Center(child: Icon(icon, size: 18, color: accentColor)),
                   ),
                   const SizedBox(width: 12),
 
@@ -1222,18 +1215,15 @@ class _TransactionTile extends StatelessWidget {
                           children: [
                             Text(
                               transaction.category,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                              style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                             ),
                             if (transaction.note != null && transaction.note!.isNotEmpty) ...[
-                              Text(' • ', style: TextStyle(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
+                              Text(' • ', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
                               Flexible(
                                 child: Text(
                                   transaction.note!,
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                                   ),
                                   maxLines: 1,
@@ -1250,11 +1240,7 @@ class _TransactionTile extends StatelessWidget {
                   // Amount
                   Text(
                     formatMoney(isIncome ? transaction.amount : -transaction.amount, plus: true),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: accentColor,
-                    ),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: accentColor),
                   ),
                 ],
               ),

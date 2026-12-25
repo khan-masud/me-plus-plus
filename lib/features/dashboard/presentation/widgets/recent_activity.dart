@@ -10,12 +10,7 @@ import '../../../../core/providers/activity_log_provider.dart';
 final recentActivityProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final activityLog = ref.watch(activityLogProvider);
   return activityLog.take(8).map((entry) {
-    return {
-      'type': entry.entityType,
-      'title': entry.displayTitle,
-      'time': entry.timestamp,
-      'icon': entry.icon,
-    };
+    return {'type': entry.entityType, 'title': entry.displayTitle, 'time': entry.timestamp, 'icon': entry.icon};
   }).toList();
 });
 
@@ -33,12 +28,7 @@ class RecentActivity extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Recent Activity',
-              style: AppTypography.headingSmall.copyWith(
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
+            Text('Recent Activity', style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface)),
           ],
         ),
         const SizedBox(height: AppDimensions.md),
@@ -55,11 +45,7 @@ class RecentActivity extends ConsumerWidget {
                       final isLast = e.key == activities.length - 1;
                       return Column(
                         children: [
-                          if (!isFirst)
-                            Divider(
-                              height: 1,
-                              color: theme.colorScheme.outline,
-                            ),
+                          if (!isFirst) Divider(height: 1, color: theme.colorScheme.outline),
                           _ActivityItem(
                             icon: _getIcon(a['icon'] as String),
                             iconColor: _getColor(a['icon'] as String),
@@ -92,17 +78,11 @@ class RecentActivity extends ConsumerWidget {
       child: Center(
         child: Column(
           children: [
-            Icon(
-              Icons.history_rounded,
-              size: 48,
-              color: theme.colorScheme.outline,
-            ),
+            Icon(Icons.history_rounded, size: 48, color: theme.colorScheme.outline),
             const SizedBox(height: AppDimensions.sm),
             Text(
               'No recent activity yet',
-              style: AppTypography.bodyLarge.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: AppTypography.bodyLarge.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -236,28 +216,16 @@ class _ActivityItem extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppTypography.labelLarge.copyWith(
-                    color: theme.colorScheme.onSurface,
-                  ),
+                  style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                Text(subtitle, style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
             ),
           ),
-          Text(
-            time,
-            style: AppTypography.labelSmall.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
+          Text(time, style: AppTypography.labelSmall.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );

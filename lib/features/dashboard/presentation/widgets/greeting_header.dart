@@ -11,12 +11,12 @@ class GreetingHeader extends ConsumerWidget {
   const GreetingHeader({super.key});
 
   static IconData _icon(int hour) => switch (hour) {
-        < 5 => Icons.nights_stay_outlined,
-        < 12 => Icons.wb_sunny_outlined,
-        < 17 => Icons.light_mode_outlined,
-        < 21 => Icons.wb_twilight_rounded,
-        _ => Icons.nights_stay_outlined,
-      };
+    < 5 => Icons.nights_stay_outlined,
+    < 12 => Icons.wb_sunny_outlined,
+    < 17 => Icons.light_mode_outlined,
+    < 21 => Icons.wb_twilight_rounded,
+    _ => Icons.nights_stay_outlined,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,15 +43,16 @@ class GreetingHeader extends ConsumerWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: isDark
-              ? const [
-                  Color(0xFF1E1B4B), // Deep Slate Indigo
-                  Color(0xFF311042), // Deep Violet
-                ]
-              : const [
-                  Color(0xFF4338CA), // Royal Indigo
-                  Color(0xFF6D28D9), // Vibrant Purple
-                ],
+          colors:
+              isDark
+                  ? const [
+                    Color(0xFF1E1B4B), // Deep Slate Indigo
+                    Color(0xFF311042), // Deep Violet
+                  ]
+                  : const [
+                    Color(0xFF4338CA), // Royal Indigo
+                    Color(0xFF6D28D9), // Vibrant Purple
+                  ],
         ),
         boxShadow: [
           BoxShadow(
@@ -124,22 +125,19 @@ class GreetingHeader extends ConsumerWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1.5),
                     boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.15),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 8, offset: const Offset(0, 3)),
                     ],
                   ),
                   padding: const EdgeInsets.all(2),
                   child: ClipOval(
-                    child: profileImage != null
-                        ? Image(
-                            image: profileImage,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _initialAvatar(initials),
-                          )
-                        : _initialAvatar(initials),
+                    child:
+                        profileImage != null
+                            ? Image(
+                              image: profileImage,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => _initialAvatar(initials),
+                            )
+                            : _initialAvatar(initials),
                   ),
                 ),
               ],
@@ -164,10 +162,7 @@ class GreetingHeader extends ConsumerWidget {
                       const SizedBox(width: 6),
                       Text(
                         "Today's Progress",
-                        style: AppTypography.labelMedium.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: AppTypography.labelMedium.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
                       ),
                       const Spacer(),
                       Text(
@@ -212,14 +207,7 @@ class GreetingHeader extends ConsumerWidget {
     return Container(
       color: Colors.white.withValues(alpha: 0.2),
       alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: const TextStyle(
-          fontWeight: FontWeight.w800,
-          fontSize: 20,
-          color: Colors.white,
-        ),
-      ),
+      child: Text(initials, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: Colors.white)),
     );
   }
 }

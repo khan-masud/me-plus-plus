@@ -23,9 +23,7 @@ class MoneyChart extends ConsumerWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.14 : 0.08),
-            ),
+            border: Border.all(color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.14 : 0.08)),
             boxShadow: [
               BoxShadow(
                 color: isDark ? Colors.black.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.03),
@@ -42,20 +40,18 @@ class MoneyChart extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Spending by Category',
-                    style: AppTypography.headingSmall.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Text(
+                      'Spending by Category',
+                      style: AppTypography.headingSmall.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   Text(
                     formatMoney(total),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurface,
-                    ),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
                   ),
                 ],
               ),
@@ -67,15 +63,14 @@ class MoneyChart extends ConsumerWidget {
                 child: SizedBox(
                   height: 10,
                   child: Row(
-                    children: breakdown.asMap().entries.map((e) {
-                      final ratio = total > 0 ? (e.value.amount / total) : 0.0;
-                      return Expanded(
-                        flex: (ratio * 1000).round().clamp(1, 1000),
-                        child: Container(
-                          color: _categoryColor(e.key),
-                        ),
-                      );
-                    }).toList(),
+                    children:
+                        breakdown.asMap().entries.map((e) {
+                          final ratio = total > 0 ? (e.value.amount / total) : 0.0;
+                          return Expanded(
+                            flex: (ratio * 1000).round().clamp(1, 1000),
+                            child: Container(color: _categoryColor(e.key)),
+                          );
+                        }).toList(),
                   ),
                 ),
               ),
@@ -112,11 +107,7 @@ class MoneyChart extends ConsumerWidget {
                       ),
                       Text(
                         formatMoney(e.value.amount),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onSurface,
-                        ),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
                       ),
                       const SizedBox(width: 8),
                       SizedBox(
@@ -125,7 +116,7 @@ class MoneyChart extends ConsumerWidget {
                           '$percent%',
                           textAlign: TextAlign.right,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

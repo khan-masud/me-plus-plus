@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/utils/recurrence.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -355,7 +356,7 @@ class _SummarySection extends StatelessWidget {
                   Text(
                     '${summary.overdueCount} Overdue debt${summary.overdueCount > 1 ? 's' : ''} (${formatMoney(summary.overdueAmount)})',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: AppColors.error,
                     ),
@@ -418,13 +419,13 @@ class _SummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
+          FittedBox(fit: BoxFit.scaleDown, child: Text(
             formatMoney(amount),
             style: AppTypography.headingMedium.copyWith(
               color: accentColor,
               fontWeight: FontWeight.w700,
             ),
-          ),
+          )),
           const SizedBox(height: 4),
           Text(
             totalAmount > 0 ? 'Total ${formatMoney(totalAmount)}' : subtitle,
@@ -527,7 +528,7 @@ class _FilterTabPill extends StatelessWidget {
                 child: Text(
                   '$count',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: isActive
                         ? effectiveActiveColor
@@ -556,7 +557,7 @@ class _DebtTile extends ConsumerWidget {
     final isGiven = debt.type == 'given';
     final remaining = debt.amount - debt.paidAmount;
     final progress = debt.amount > 0 ? (debt.paidAmount / debt.amount).clamp(0.0, 1.0) : 0.0;
-    final isOverdue = debt.dueDate != null && debt.dueDate!.isBefore(DateTime.now()) && !debt.isSettled;
+    final isOverdue = debt.dueDate != null && debt.dueDate!.isBefore(startOfDay(DateTime.now())) && !debt.isSettled;
     final accentColor = isGiven ? AppColors.error : AppColors.warning;
 
     final nameInitials = debt.personName.trim().isNotEmpty
@@ -685,7 +686,9 @@ class _DebtTile extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 3),
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
                           children: [
                             // Direction badge
                             Container(
@@ -697,14 +700,13 @@ class _DebtTile extends ConsumerWidget {
                               child: Text(
                                 debt.isSettled ? 'Settled' : (isGiven ? 'Lent' : 'Borrowed'),
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: debt.isSettled ? AppColors.success : accentColor,
                                 ),
                               ),
                             ),
                             if (debt.dueDate != null && !debt.isSettled) ...[
-                              const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
@@ -720,16 +722,16 @@ class _DebtTile extends ConsumerWidget {
                                       color: isOverdue ? AppColors.error : theme.colorScheme.onSurfaceVariant,
                                     ),
                                     const SizedBox(width: 3),
-                                    Text(
+                                    Flexible(child: Text(
                                       isOverdue
                                           ? 'Overdue (${DateFormat('d MMM').format(debt.dueDate!)})'
                                           : DateFormat('d MMM').format(debt.dueDate!),
                                       style: TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 12,
                                         fontWeight: isOverdue ? FontWeight.w700 : FontWeight.w500,
                                         color: isOverdue ? AppColors.error : theme.colorScheme.onSurfaceVariant,
                                       ),
-                                    ),
+                                    )),
                                   ],
                                 ),
                               ),
@@ -812,7 +814,7 @@ class _DebtTile extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(8),
                       onTap: () => _shareReminder(context, debt),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                         decoration: BoxDecoration(
                           color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                           borderRadius: BorderRadius.circular(8),
@@ -826,7 +828,7 @@ class _DebtTile extends ConsumerWidget {
                             Text(
                               'Share Reminder',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: theme.colorScheme.primary,
                               ),
@@ -840,7 +842,7 @@ class _DebtTile extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(8),
                       onTap: () => _quickSettle(context, ref, debt),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                         decoration: BoxDecoration(
                           color: AppColors.success.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
@@ -854,7 +856,7 @@ class _DebtTile extends ConsumerWidget {
                             const Text(
                               'Settle',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.success,
                               ),
@@ -1047,7 +1049,7 @@ class _DebtDetailScreen extends ConsumerWidget {
                                             ? 'Fully Settled'
                                             : (isGiven ? 'Lent (Receivable)' : 'Borrowed (Payable)'),
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.bold,
                                           color: debt.isSettled ? AppColors.success : accentColor,
                                         ),
@@ -1795,7 +1797,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                                 Text(
                                   'You will receive',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     color: isGiven ? AppColors.error : theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -1839,7 +1841,7 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                                 Text(
                                   'You need to pay',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     color: !isGiven ? AppColors.warning : theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -1974,10 +1976,10 @@ class _AddEditDebtSheetState extends ConsumerState<_AddEditDebtSheet> {
                       ),
                       const Spacer(),
                       if (_dueDate != null)
-                        GestureDetector(
+                        Semantics(button: true, label: 'Clear due date', child: GestureDetector(
                           onTap: () => setState(() => _dueDate = null),
                           child: Icon(Icons.close_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
-                        ),
+                        )),
                     ],
                   ),
                 ),

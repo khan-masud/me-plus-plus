@@ -1,228 +1,219 @@
 import 'dart:convert';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-class WeatherApiKeyNotifier extends StateNotifier<AsyncValue<String>> {
-  WeatherApiKeyNotifier() : super(const AsyncValue.loading()) {
-    _init();
-  }
-
-  Future<void> _init() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedKey = prefs.getString('weather_api_key') ?? '';
-    state = AsyncValue.data(savedKey);
-  }
-
-  Future<void> saveKey(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('weather_api_key', key);
-    state = AsyncValue.data(key);
-  }
-}
-
-final weatherApiKeyProvider = StateNotifierProvider<WeatherApiKeyNotifier, AsyncValue<String>>((ref) {
-  return WeatherApiKeyNotifier();
-});
+enum WeatherProblem implements Exception { permission, locationOff, offline }
 
 class HourlyWeather {
+  const HourlyWeather({required this.time, required this.temperature, required this.code, required this.isDay});
+
   final DateTime time;
   final double temperature;
-  final int weatherCode;
+
+  /// WMO weather code.
+  final int code;
   final bool isDay;
-  final String conditionText;
-
-  HourlyWeather({
-    required this.time,
-    required this.temperature,
-    required this.weatherCode,
-    required this.isDay,
-    required this.conditionText,
-  });
-
-  String get icon => getWeatherIcon(weatherCode, isDay);
 }
 
 class WeatherInfo {
+  const WeatherInfo({
+    required this.locationName,
+    required this.current,
+    required this.maxTemp,
+    required this.minTemp,
+    required this.hourly,
+    this.uvIndex,
+    this.airQuality,
+  });
+
   final String locationName;
-  final double currentTemp;
-  final String currentCondition;
+  final HourlyWeather current;
   final double maxTemp;
   final double minTemp;
   final List<HourlyWeather> hourly;
 
-  WeatherInfo({
-    required this.locationName,
-    required this.currentTemp,
-    required this.currentCondition,
-    required this.maxTemp,
-    required this.minTemp,
-    required this.hourly,
-  });
+  /// Today's highest UV index.
+  final double? uvIndex;
+
+  /// US AQI.
+  final int? airQuality;
 }
 
-// WeatherAPI standardized codes
-String getWeatherIcon(int code, bool isDay) {
-  final text = code.toString().toLowerCase();
-  
-  if (text.contains('1000')) return isDay ? '☀️' : '🌙'; // Sunny/Clear
-  if (text.contains('1003') || text.contains('1006') || text.contains('1009')) return isDay ? '🌤️' : '☁️'; // Clouds
-  if (text.contains('1030') || text.contains('1135') || text.contains('1147')) return '🌫️'; // Mist/Fog
-  
-  // Rain
-  if (text.contains('1063') || text.contains('1150') || text.contains('1153') || 
-      text.contains('1180') || text.contains('1183') || text.contains('1186') || 
-      text.contains('1189') || text.contains('1192') || text.contains('1195') || 
-      text.contains('1240') || text.contains('1243') || text.contains('1246')) {
-    return '🌧️';
-  }
-  
-  // Snow/Sleet/Ice
-  if (text.contains('1066') || text.contains('1069') || text.contains('1072') || 
-      text.contains('1114') || text.contains('1117') || text.contains('1168') || 
-      text.contains('1171') || text.contains('1198') || text.contains('1201') || 
-      text.contains('1204') || text.contains('1207') || text.contains('1210') || 
-      text.contains('1213') || text.contains('1216') || text.contains('1219') || 
-      text.contains('1222') || text.contains('1225') || text.contains('1237') || 
-      text.contains('1249') || text.contains('1252') || text.contains('1255') || 
-      text.contains('1258') || text.contains('1261') || text.contains('1264')) {
-    return '❄️';
-  }
-  
-  // Thunder
-  if (text.contains('1087') || text.contains('1273') || text.contains('1276') || 
-      text.contains('1279') || text.contains('1282')) {
-    return '⛈️';
-  }
+({String label, IconData icon, Color color}) describeWeather(int code, {required bool isDay}) => switch (code) {
+  0 => (
+    label: isDay ? 'Sunny' : 'Clear',
+    icon: isDay ? Icons.wb_sunny_outlined : Icons.nights_stay_outlined,
+    color: isDay ? const Color(0xFFB45309) : const Color(0xFF6366F1),
+  ),
+  1 || 2 => (label: 'Partly cloudy', icon: Icons.wb_cloudy_outlined, color: const Color(0xFF0284C7)),
+  3 => (label: 'Cloudy', icon: Icons.cloud_outlined, color: const Color(0xFF0284C7)),
+  45 || 48 => (label: 'Fog', icon: Icons.foggy, color: const Color(0xFF64748B)),
+  >= 51 && <= 57 => (label: 'Drizzle', icon: Icons.water_drop_outlined, color: const Color(0xFF0284C7)),
+  >= 61 && <= 67 || >= 80 && <= 82 => (label: 'Rain', icon: Icons.water_drop_outlined, color: const Color(0xFF0369A1)),
+  >= 71 && <= 77 || 85 || 86 => (label: 'Snow', icon: Icons.ac_unit_rounded, color: const Color(0xFF0EA5E9)),
+  >= 95 => (label: 'Thunderstorm', icon: Icons.thunderstorm_outlined, color: const Color(0xFF7C3AED)),
+  _ => (label: 'Cloudy', icon: Icons.cloud_outlined, color: const Color(0xFF0284C7)),
+};
 
-  if (text.contains('cloud')) return '☁️';
-  if (text.contains('clear') || text.contains('sunny')) return isDay ? '☀️' : '🌙';
+String airQualityLabel(int aqi) => switch (aqi) {
+  <= 50 => 'Good',
+  <= 100 => 'Moderate',
+  <= 150 => 'Unhealthy for sensitive groups',
+  <= 200 => 'Unhealthy',
+  <= 300 => 'Very unhealthy',
+  _ => 'Hazardous',
+};
 
-  return isDay ? '🌤️' : '🌙';
+/// Reads the answers of api.open-meteo.com. [air] may be missing.
+WeatherInfo parseWeather(
+  Map<String, dynamic> forecast, {
+  Map<String, dynamic>? air,
+  required String locationName,
+  required DateTime now,
+}) {
+  final hourly = forecast['hourly'] as Map<String, dynamic>;
+  final times = (hourly['time'] as List).cast<String>();
+  final hours = [
+    for (final (i, time) in times.indexed)
+      if (hourly['temperature_2m'][i] != null)
+        HourlyWeather(
+          time: DateTime.parse(time),
+          temperature: (hourly['temperature_2m'][i] as num).toDouble(),
+          code: (hourly['weather_code'][i] as num?)?.toInt() ?? 3,
+          isDay: hourly['is_day'][i] == 1,
+        ),
+  ];
+  final from = DateTime(now.year, now.month, now.day, now.hour);
+  final current = forecast['current'] as Map<String, dynamic>;
+  final daily = forecast['daily'] as Map<String, dynamic>;
+  return WeatherInfo(
+    locationName: locationName,
+    current: HourlyWeather(
+      time: now,
+      temperature: (current['temperature_2m'] as num).toDouble(),
+      code: (current['weather_code'] as num).toInt(),
+      isDay: current['is_day'] == 1,
+    ),
+    maxTemp: (daily['temperature_2m_max'][0] as num).toDouble(),
+    minTemp: (daily['temperature_2m_min'][0] as num).toDouble(),
+    uvIndex: (daily['uv_index_max']?[0] as num?)?.toDouble(),
+    airQuality: (air?['current']?['us_aqi'] as num?)?.round(),
+    hourly: hours.where((h) => !h.time.isBefore(from)).take(24).toList(),
+  );
 }
 
-final weatherProvider = FutureProvider<WeatherInfo?>((ref) async {
+const _cacheKey = 'weather_cache';
+const _cacheFor = Duration(minutes: 30);
+
+/// Weather where the phone is. Never asks for permission by itself: that
+/// happens when the person taps the button on the card.
+final weatherProvider = FutureProvider<WeatherInfo>((ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  Map<String, dynamic>? cached;
   try {
-    double lat = 0.0;
-    double lon = 0.0;
-    String locationStr = 'Unknown Location';
-
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    LocationPermission permission = await Geolocator.checkPermission();        
-
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-
-    if (serviceEnabled &&
-        (permission == LocationPermission.whileInUse ||
-            permission == LocationPermission.always)) {
-      try {
-        Position position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-          ),
-        ).timeout(const Duration(seconds: 10));
-        lat = position.latitude;
-        lon = position.longitude;
-      } catch (e) {
-        /* ignore */
-      }
-    }
-
-    if (lat == 0.0 && lon == 0.0) {
+    cached = jsonDecode(prefs.getString(_cacheKey) ?? 'null') as Map<String, dynamic>?;
+  } catch (_) {
+    cached = null;
+  }
+  final now = DateTime.now();
+  WeatherInfo? read(Map<String, dynamic>? data) {
+    if (data == null) return null;
+    try {
+      final info = parseWeather(data['forecast'], air: data['air'], locationName: data['place'], now: now);
+      return info.hourly.isEmpty ? null : info;
+    } catch (_) {
       return null;
     }
+  }
 
-    try {
-      List<Placemark> placemarks = await placemarkFromCoordinates(lat, lon);
-      if (placemarks.isNotEmpty) {
-        final place = placemarks.first;
-        final validParts = <String>[];
-        
-        if (place.subLocality != null && place.subLocality!.isNotEmpty) {
-          validParts.add(place.subLocality!);
-        }
-        if (place.locality != null && place.locality!.isNotEmpty) {
-          validParts.add(place.locality!);
-        }
-        if (validParts.isEmpty && place.subAdministrativeArea != null && place.subAdministrativeArea!.isNotEmpty) {
-          validParts.add(place.subAdministrativeArea!);
-        }
-        if (validParts.isEmpty && place.administrativeArea != null && place.administrativeArea!.isNotEmpty) {
-          validParts.add(place.administrativeArea!);
-        }
-        if (validParts.isEmpty && place.country != null && place.country!.isNotEmpty) {
-          validParts.add(place.country!);
-        }
+  final age = cached == null ? null : now.difference(DateTime.fromMillisecondsSinceEpoch(cached['at'] as int));
+  if (age != null && !age.isNegative && age < _cacheFor) {
+    final info = read(cached);
+    if (info != null) return info;
+  }
 
-        if (validParts.isNotEmpty) {
-          locationStr = validParts.join(', ');
-        }
-      }
-    } catch (e) {
-      locationStr = 'Lat: ${lat.toStringAsFixed(2)}, Lon: ${lon.toStringAsFixed(2)}';
-    }
+  final permission = await Geolocator.checkPermission();
+  if (permission != LocationPermission.whileInUse && permission != LocationPermission.always) {
+    throw WeatherProblem.permission;
+  }
+  if (!await Geolocator.isLocationServiceEnabled()) throw WeatherProblem.locationOff;
 
-    final apiKeyAsync = ref.watch(weatherApiKeyProvider);
-    final customApiKey = apiKeyAsync.value ?? '';
-    final apiKey = customApiKey.isNotEmpty ? customApiKey : (dotenv.env['WEATHER_API_KEY'] ?? '');
-    
-    if (apiKey.isEmpty) return null;
-
-    final weatherUrl =
-        'https://api.weatherapi.com/v1/forecast.json?key=$apiKey&q=$lat,$lon&days=2&aqi=no&alerts=no';
-    final weatherRes = await http.get(Uri.parse(weatherUrl));
-
-    if (weatherRes.statusCode != 200) return null;
-    final weatherData = jsonDecode(weatherRes.body);
-
-    final currentObj = weatherData['current'];
-    final currentTemp = (currentObj['temp_c'] as num).toDouble();
-    final conditionText = currentObj['condition']['text'] as String;
-
-    final todayForecast = weatherData['forecast']['forecastday'][0]['day'];
-    final maxTemp = (todayForecast['maxtemp_c'] as num).toDouble();
-    final minTemp = (todayForecast['mintemp_c'] as num).toDouble();
-
-    List<HourlyWeather> hourlyForecast = [];
-    final now = DateTime.now();
-
-    // WeatherAPI returns hourly data inside forecastday array.
-    // We combine today and tomorrow's hours to get a smooth 24h timeline.
-    final allHours = [
-      ...weatherData['forecast']['forecastday'][0]['hour'],
-      ...weatherData['forecast']['forecastday'][1]['hour']
-    ];
-
-    for (var hourObj in allHours) {
-      final time = DateTime.parse(hourObj['time']);
-      if (time.isAfter(now.subtract(const Duration(hours: 1))) &&
-          time.isBefore(now.add(const Duration(hours: 24)))) {
-        hourlyForecast.add(
-          HourlyWeather(
-            time: time,
-            temperature: (hourObj['temp_c'] as num).toDouble(),
-            weatherCode: (hourObj['condition']['code'] as num).toInt(),
-            isDay: ((hourObj['is_day'] as num?)?.toInt() ?? (time.hour >= 6 && time.hour < 18 ? 1 : 0)) == 1,
-            conditionText: (hourObj['condition']['text'] as String?) ?? '',
-          ),
+  try {
+    final position =
+        await Geolocator.getLastKnownPosition() ??
+        await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 10)),
         );
-      }
-    }
-
-    return WeatherInfo(
-      locationName: locationStr,
-      currentTemp: currentTemp,
-      currentCondition: conditionText, // Using text provided by WeatherAPI directly (e.g. "Sunny", "Light rain")
-      maxTemp: maxTemp,
-      minTemp: minTemp,
-      hourly: hourlyForecast,
-    );
-  } catch (e) {
-    return null;
+    // About a kilometre, which is all a forecast needs.
+    final at = {'latitude': position.latitude.toStringAsFixed(2), 'longitude': position.longitude.toStringAsFixed(2)};
+    final (forecast, air, place) =
+        await (
+          _get(
+            Uri.https('api.open-meteo.com', '/v1/forecast', {
+              ...at,
+              'current': 'temperature_2m,weather_code,is_day',
+              'hourly': 'temperature_2m,weather_code,is_day',
+              'daily': 'temperature_2m_max,temperature_2m_min,uv_index_max',
+              'timezone': 'auto',
+              'forecast_days': '2',
+            }),
+          ),
+          _get(
+            Uri.https('air-quality-api.open-meteo.com', '/v1/air-quality', {...at, 'current': 'us_aqi'}),
+          ).then<Map<String, dynamic>?>((v) => v).catchError((_) => null),
+          _placeName(position),
+        ).wait;
+    final data = {'at': now.millisecondsSinceEpoch, 'forecast': forecast, 'air': air, 'place': place};
+    final info = read(data);
+    if (info == null) throw WeatherProblem.offline;
+    await prefs.setString(_cacheKey, jsonEncode(data));
+    return info;
+  } catch (_) {
+    // An older forecast is better than none, as long as it still covers now.
+    final info = read(cached);
+    if (info != null) return info;
+    throw WeatherProblem.offline;
   }
 });
+
+Future<Map<String, dynamic>> _get(Uri url) async {
+  final response = await http.get(url).timeout(const Duration(seconds: 10));
+  if (response.statusCode != 200) throw WeatherProblem.offline;
+  return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+}
+
+Future<String> _placeName(Position position) async {
+  try {
+    final places = await placemarkFromCoordinates(
+      position.latitude,
+      position.longitude,
+    ).timeout(const Duration(seconds: 5));
+    final place = places.first;
+    final near = [place.subLocality, place.locality].whereType<String>().where((p) => p.isNotEmpty).toSet();
+    if (near.isNotEmpty) return near.join(', ');
+    return [
+      place.subAdministrativeArea,
+      place.administrativeArea,
+      place.country,
+    ].whereType<String>().firstWhere((p) => p.isNotEmpty);
+  } catch (_) {
+    return 'Your location';
+  }
+}
+
+/// Fetches again even when the last answer is recent.
+Future<void> refreshWeather(WidgetRef ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  try {
+    final cached = jsonDecode(prefs.getString(_cacheKey) ?? 'null') as Map<String, dynamic>?;
+    if (cached != null) await prefs.setString(_cacheKey, jsonEncode({...cached, 'at': 0}));
+  } catch (_) {
+    await prefs.remove(_cacheKey);
+  }
+  ref.invalidate(weatherProvider);
+}

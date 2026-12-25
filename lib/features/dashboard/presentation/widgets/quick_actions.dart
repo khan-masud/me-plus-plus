@@ -19,10 +19,7 @@ class QuickActions extends StatelessWidget {
       children: [
         Text(
           'Quick Actions',
-          style: AppTypography.headingSmall.copyWith(
-            color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.bold,
-          ),
+          style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         SingleChildScrollView(
@@ -68,9 +65,7 @@ class QuickActions extends StatelessWidget {
                 label: 'Write Diary',
                 color: AppColors.purple,
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const DiaryEditorScreen()),
-                  );
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DiaryEditorScreen()));
                 },
               ),
               const SizedBox(width: 10),
@@ -81,9 +76,7 @@ class QuickActions extends StatelessWidget {
                 label: 'New Note',
                 color: AppColors.teal,
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const NoteEditorScreen()),
-                  );
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NoteEditorScreen()));
                 },
               ),
               const SizedBox(width: 10),
@@ -111,12 +104,7 @@ class _ActionTile extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
-  const _ActionTile({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
+  const _ActionTile({required this.icon, required this.label, required this.color, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -133,10 +121,7 @@ class _ActionTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: color.withValues(alpha: isDark ? 0.25 : 0.18),
-              width: 1.2,
-            ),
+            border: Border.all(color: color.withValues(alpha: isDark ? 0.25 : 0.18), width: 1.2),
             boxShadow: [
               BoxShadow(
                 color: color.withValues(alpha: isDark ? 0.08 : 0.04),
@@ -150,10 +135,7 @@ class _ActionTile extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
                 child: Icon(icon, size: 16, color: color),
               ),
               const SizedBox(width: 8),

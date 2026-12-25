@@ -1,3 +1,4 @@
+import '../../../../core/database/app_database.dart' show CustomCategory;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,12 +28,10 @@ class CategoryPicker extends ConsumerWidget {
       runSpacing: 4,
       children: [
         for (final name in names)
-          GestureDetector(
-            onLongPress: () {
-              final match = custom.where((c) => c.name == name).firstOrNull;
-              if (match != null) _confirmDelete(context, ref, match.id, name);
-            },
-            child: ChoiceChip(
+          _deletable(
+            custom.where((c) => c.name == name).firstOrNull,
+            (match) => _confirmDelete(context, ref, match.id, name),
+            ChoiceChip(
               avatar: Icon(categoryIcon(name), size: 16),
               label: Text(name),
               selected: selected == name,
@@ -49,6 +48,10 @@ class CategoryPicker extends ConsumerWidget {
       ],
     );
   }
+
+  Widget _deletable(CustomCategory? own, void Function(CustomCategory) onDelete, Widget chip) => own == null
+      ? chip
+      : MergeSemantics(child: GestureDetector(onLongPress: () => onDelete(own), child: chip));
 
   Future<void> _add(BuildContext context, WidgetRef ref, List<String> existing) async {
     final controller = TextEditingController();

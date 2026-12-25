@@ -501,7 +501,7 @@ class _TodoCard extends ConsumerWidget {
                           child: Text(
                             _priorityLabel(),
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: pColor,
                             ),
@@ -671,7 +671,7 @@ class _MetaBadge extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -801,6 +801,7 @@ class _SubTasksQuickSheetState extends ConsumerState<SubTasksQuickSheet> {
                       ),
                     ),
                     IconButton(
+tooltip: 'Close',
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.pop(context),
                       visualDensity: VisualDensity.compact,
@@ -905,26 +906,10 @@ class _SubTasksQuickSheetState extends ConsumerState<SubTasksQuickSheet> {
                           child: Row(
                             children: [
                               // 1-Tap Subtask Checkbox
-                              GestureDetector(
-                                onTap: () {
-                                  HapticFeedback.lightImpact();
-                                  ref.read(databaseProvider).toggleSubTask(st.id, !st.isCompleted);
-                                },
-                                child: Container(
-                                  width: 20,
-                                  height: 20,
-                                  decoration: BoxDecoration(
-                                    color: st.isCompleted ? AppColors.success : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: st.isCompleted ? AppColors.success : theme.colorScheme.outline,
-                                      width: 1.6,
-                                    ),
-                                  ),
-                                  child: st.isCompleted
-                                      ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
-                                      : null,
-                                ),
+                              TaskCheckbox(
+                                checked: st.isCompleted,
+                                label: st.title,
+                                onTap: () => ref.read(databaseProvider).toggleSubTask(st.id, !st.isCompleted),
                               ),
                               const SizedBox(width: 10),
 
@@ -945,6 +930,7 @@ class _SubTasksQuickSheetState extends ConsumerState<SubTasksQuickSheet> {
 
                               // Delete Subtask Button
                               IconButton(
+tooltip: 'Delete',
                                 icon: const Icon(Icons.close_rounded, size: 16),
                                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                                 visualDensity: VisualDensity.compact,
@@ -998,6 +984,7 @@ class _SubTasksQuickSheetState extends ConsumerState<SubTasksQuickSheet> {
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
+tooltip: 'Add',
                       onPressed: () => _addNewSubTask(subTasks),
                       icon: const Icon(Icons.add_rounded, size: 20),
                       style: IconButton.styleFrom(
@@ -1288,6 +1275,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
+tooltip: 'Close',
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => Navigator.pop(context),
                         visualDensity: VisualDensity.compact,
@@ -1488,7 +1476,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                             ),
                           ],
                         ),
-                        Switch(
+                        Semantics(label: 'Repeat Task', child: Switch(
                           value: _isRecurring,
                           onChanged: (v) {
                             setState(() {
@@ -1499,7 +1487,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                             });
                           },
                           activeThumbColor: AppColors.purple,
-                        ),
+                        )),
                       ],
                     ),
                     if (_isRecurring) ...[
@@ -1612,7 +1600,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                   runSpacing: 6,
                   children: List.generate(_tags.length, (index) {
                     return Chip(
-                      label: Text(_tags[index], style: const TextStyle(fontSize: 11.5)),
+                      label: Text(_tags[index], style: const TextStyle(fontSize: 12)),
                       deleteIcon: const Icon(Icons.close_rounded, size: 14),
                       onDeleted: () => _removeTag(index),
                       visualDensity: VisualDensity.compact,
@@ -1645,6 +1633,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                   ),
                   const SizedBox(width: 6),
                   IconButton.filled(
+tooltip: 'Add tag',
                     onPressed: () => _addTag(_tagController.text),
                     icon: const Icon(Icons.add_rounded, size: 18),
                     style: IconButton.styleFrom(
@@ -1670,7 +1659,7 @@ class _AddEditTodoSheetState extends ConsumerState<AddEditTodoSheet> {
                           spacing: 6,
                           children: suggestions.map((tag) {
                             return ActionChip(
-                              label: Text(tag, style: const TextStyle(fontSize: 11, color: AppColors.teal)),
+                              label: Text(tag, style: const TextStyle(fontSize: 12, color: AppColors.teal)),
                               avatar: const Icon(Icons.add_rounded, size: 12, color: AppColors.teal),
                               onPressed: () => _addTag(tag),
                               visualDensity: VisualDensity.compact,
@@ -1742,7 +1731,7 @@ class _DateTile extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     color: isSelected ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
                   ),
@@ -1751,10 +1740,10 @@ class _DateTile extends StatelessWidget {
                 ),
               ),
               if (onClear != null)
-                GestureDetector(
+                Semantics(button: true, label: 'Clear', child: GestureDetector(
                   onTap: onClear,
                   child: Icon(Icons.close_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                ),
+                )),
             ],
           ),
         ),
@@ -1796,7 +1785,7 @@ class _PriorityChip extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                 color: isActive ? color : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -1879,7 +1868,7 @@ class _SmartFilterTab extends StatelessWidget {
                 child: Text(
                   '$count',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: isAlert ? AppColors.error : (isActive ? activeColor : theme.colorScheme.onSurfaceVariant),
                   ),
@@ -1923,7 +1912,7 @@ class _RecurrenceChip extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                 color: isActive ? AppColors.purple : Theme.of(context).colorScheme.onSurfaceVariant,
               ),

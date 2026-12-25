@@ -59,6 +59,7 @@ class CategoryBudgetSheet extends ConsumerWidget {
                     ],
                   ),
                   IconButton(
+tooltip: 'Close',
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context),
                     visualDensity: VisualDensity.compact,
@@ -160,6 +161,7 @@ class CategoryBudgetSheet extends ConsumerWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 IconButton(
+tooltip: 'Edit',
                                   icon: const Icon(Icons.edit_outlined, size: 16),
                                   visualDensity: VisualDensity.compact,
                                   onPressed: () => _showEditCategoryBudgetDialog(
@@ -186,7 +188,7 @@ class CategoryBudgetSheet extends ConsumerWidget {
                                   Text(
                                     'Over budget by ${formatMoney((item.spentAmount - item.budgetAmount))}',
                                     style: const TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.error,
                                     ),

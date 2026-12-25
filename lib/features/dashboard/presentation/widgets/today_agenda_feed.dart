@@ -33,12 +33,12 @@ class TodayAgendaFeed extends ConsumerWidget {
 
     // Overdue and due today first, then tasks without a date.
     final open = allTodosAsync.valueOrNull?.where((t) => !t.isCompleted).toList() ?? const [];
-    final due = open.where((t) => isDueByToday(t, now)).toList()
-      ..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
+    final due = open.where((t) => isDueByToday(t, now)).toList()..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
     final pendingTodos = [...due, ...open.where((t) => t.dueDate == null)].take(5).toList();
 
     // Check if any birthday today
-    final todayBirthdays = birthdaysAsync.valueOrNull?.where((b) {
+    final todayBirthdays =
+        birthdaysAsync.valueOrNull?.where((b) {
           return isSameDay(nextBirthday(b.dateOfBirth, now), now);
         }).toList() ??
         [];
@@ -50,11 +50,13 @@ class TodayAgendaFeed extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              "Today's Focus & Agenda",
-              style: AppTypography.headingSmall.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Text(
+                "Today's agenda",
+                style: AppTypography.headingSmall.copyWith(
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             TextButton(
@@ -68,11 +70,7 @@ class TodayAgendaFeed extends ConsumerWidget {
                 children: [
                   Text(
                     'View All',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
-                    ),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
                   ),
                   const SizedBox(width: 2),
                   Icon(Icons.chevron_right_rounded, size: 16, color: theme.colorScheme.primary),
@@ -96,10 +94,7 @@ class TodayAgendaFeed extends ConsumerWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.pink.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: BoxDecoration(color: AppColors.pink.withValues(alpha: 0.15), shape: BoxShape.circle),
                   child: const Icon(Icons.cake_outlined, color: AppColors.pink, size: 18),
                 ),
                 const SizedBox(width: 12),
@@ -117,7 +112,7 @@ class TodayAgendaFeed extends ConsumerWidget {
                       Text(
                         'Wish them a wonderful day',
                         style: AppTypography.bodySmall.copyWith(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -131,7 +126,9 @@ class TodayAgendaFeed extends ConsumerWidget {
                     visualDensity: VisualDensity.compact,
                     onPressed: () async {
                       final person = todayBirthdays.first;
-                      final wish = Uri.encodeComponent('Happy Birthday ${person.personName}! Wishing you a fantastic year ahead!');
+                      final wish = Uri.encodeComponent(
+                        'Happy Birthday ${person.personName}! Wishing you a fantastic year ahead!',
+                      );
                       final url = Uri.parse('https://wa.me/${whatsAppNumber(person.phone) ?? ''}?text=$wish');
                       await launchUrl(url, mode: LaunchMode.externalApplication);
                     },
@@ -156,10 +153,7 @@ class TodayAgendaFeed extends ConsumerWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: BoxDecoration(color: AppColors.success.withValues(alpha: 0.12), shape: BoxShape.circle),
                   child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 20),
                 ),
                 const SizedBox(width: 12),
@@ -187,14 +181,10 @@ class TodayAgendaFeed extends ConsumerWidget {
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.14 : 0.08),
-              ),
+              border: Border.all(color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.14 : 0.08)),
               boxShadow: [
                 BoxShadow(
-                  color: isDark
-                      ? Colors.black.withValues(alpha: 0.2)
-                      : Colors.black.withValues(alpha: 0.03),
+                  color: isDark ? Colors.black.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.03),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -205,11 +195,8 @@ class TodayAgendaFeed extends ConsumerWidget {
               physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(vertical: 4),
               itemCount: pendingTodos.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                indent: 52,
-                color: theme.colorScheme.outline.withValues(alpha: 0.08),
-              ),
+              separatorBuilder:
+                  (_, __) => Divider(height: 1, indent: 52, color: theme.colorScheme.outline.withValues(alpha: 0.08)),
               itemBuilder: (context, i) {
                 final todo = pendingTodos[i];
                 return _InteractiveTaskTile(todo: todo);
@@ -235,9 +222,7 @@ class TodayAgendaFeed extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.purple.withValues(alpha: isDark ? 0.25 : 0.15),
-                    ),
+                    border: Border.all(color: AppColors.purple.withValues(alpha: isDark ? 0.25 : 0.15)),
                   ),
                   child: Row(
                     children: [
@@ -264,7 +249,7 @@ class TodayAgendaFeed extends ConsumerWidget {
                             Text(
                               "${steps.done} of ${steps.total} steps done",
                               style: AppTypography.bodySmall.copyWith(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
@@ -303,7 +288,7 @@ class _InteractiveTaskTile extends ConsumerWidget {
     final late = isOverdue(todo, now);
     Future<void> toggle() async {
       HapticFeedback.mediumImpact();
-      await ref.read(databaseProvider).toggleTodo(todo.id, !todo.isCompleted);
+      await ref.read(databaseProvider).completeTodoWithRecurrence(todo.id, !todo.isCompleted);
     }
 
     return InkWell(
@@ -351,7 +336,7 @@ class _InteractiveTaskTile extends ConsumerWidget {
                 ),
                 child: const Text(
                   'High',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.error),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.error),
                 ),
               ),
           ],

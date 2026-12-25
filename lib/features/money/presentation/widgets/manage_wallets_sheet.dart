@@ -61,6 +61,7 @@ class ManageWalletsSheet extends ConsumerWidget {
                     ],
                   ),
                   IconButton(
+tooltip: 'Close',
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.pop(context),
                     visualDensity: VisualDensity.compact,
@@ -156,7 +157,7 @@ class ManageWalletsSheet extends ConsumerWidget {
                                   Text(
                                     'Initial: ${formatMoney(wallet.initialBalance)}',
                                     style: TextStyle(
-                                      fontSize: 11.5,
+                                      fontSize: 12,
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),
                                   ),
@@ -180,7 +181,7 @@ class ManageWalletsSheet extends ConsumerWidget {
                                 Text(
                                   'Current Balance',
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 12,
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -459,6 +460,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
+tooltip: 'Close',
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => Navigator.pop(context),
                         visualDensity: VisualDensity.compact,
@@ -507,7 +509,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                             children: [
                               Icon(getWalletIcon(p.icon), size: 12, color: getWalletColor(p.color)),
                               const SizedBox(width: 4),
-                              Text(p.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500)),
+                              Text(p.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
                             ],
                           ),
                         ),
@@ -635,7 +637,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                 runSpacing: 8,
                 children: _colorOptions.map((opt) {
                   final isSelected = _selectedColor == opt.key;
-                  return GestureDetector(
+                  return Semantics(button: true, selected: isSelected, label: opt.label, child: GestureDetector(
                     onTap: () {
                       HapticFeedback.lightImpact();
                       setState(() => _selectedColor = opt.key);
@@ -663,7 +665,7 @@ class _AddEditWalletSheetState extends ConsumerState<AddEditWalletSheet> {
                       ),
                       child: isSelected ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
                     ),
-                  );
+                  ));
                 }).toList(),
               ),
 

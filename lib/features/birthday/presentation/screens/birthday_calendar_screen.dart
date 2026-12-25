@@ -100,10 +100,12 @@ class BirthdayCalendarScreen extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
+tooltip: 'Edit',
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: () => _openBirthdaySheet(context, ref, existing: b),
                       ),
                       IconButton(
+tooltip: 'Delete',
                         icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
                         onPressed: () => _deleteBirthday(context, ref, b),
                       ),

@@ -35,11 +35,16 @@ class DashboardTimeGraph extends ConsumerWidget {
     final habitDone = ref.watch(habitsDoneTodayProvider).valueOrNull?.length ?? 0;
     final habitPercent = share(habitDone, habitTotal);
 
+    // Days on which a routine step or a habit was done.
+    final activeDays = {
+      for (final c in ref.watch(weekRoutineCompletionsProvider).valueOrNull ?? const []) startOfDay(c.completedDate),
+      for (final c in ref.watch(habitCompletionsProvider).valueOrNull ?? const []) startOfDay(c.completedDate),
+    };
+
     // Overall Consistency Score
     final overallDenominator = (taskTotal > 0 ? 1 : 0) + (routineTotal > 0 ? 1 : 0) + (habitTotal > 0 ? 1 : 0);
-    final overallPercent = overallDenominator > 0
-        ? ((taskPercent + routinePercent + habitPercent) / overallDenominator)
-        : 0.0;
+    final overallPercent =
+        overallDenominator > 0 ? ((taskPercent + routinePercent + habitPercent) / overallDenominator) : 0.0;
     final consistencyScore = (overallPercent * 100).toInt();
 
     // Current week dates (Monday to Sunday)
@@ -53,25 +58,24 @@ class DashboardTimeGraph extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Time & Consistency',
-                  style: AppTypography.headingSmall.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.bold,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Time & Consistency',
+                    style: AppTypography.headingSmall.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Weekly momentum & pillar execution',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 11.5,
+                  const SizedBox(height: 2),
+                  Text(
+                    'Weekly momentum & pillar execution',
+                    style: AppTypography.bodySmall.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 12),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
 
             // Consistency Badge
@@ -96,19 +100,21 @@ class DashboardTimeGraph extends ConsumerWidget {
                   Icon(
                     Icons.trending_up_rounded,
                     size: 14,
-                    color: consistencyScore >= 75
-                        ? AppColors.success
-                        : (consistencyScore >= 40 ? AppColors.warning : AppColors.primary),
+                    color:
+                        consistencyScore >= 75
+                            ? AppColors.success
+                            : (consistencyScore >= 40 ? AppColors.warning : AppColors.primary),
                   ),
                   const SizedBox(width: 4),
                   Text(
                     '$consistencyScore% Score',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: consistencyScore >= 75
-                          ? AppColors.success
-                          : (consistencyScore >= 40 ? AppColors.warning : AppColors.primary),
+                      color:
+                          consistencyScore >= 75
+                              ? AppColors.success
+                              : (consistencyScore >= 40 ? AppColors.warning : AppColors.primary),
                     ),
                   ),
                 ],
@@ -123,14 +129,10 @@ class DashboardTimeGraph extends ConsumerWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.08),
-            ),
+            border: Border.all(color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.08)),
             boxShadow: [
               BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.2)
-                    : Colors.black.withValues(alpha: 0.03),
+                color: isDark ? Colors.black.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -152,68 +154,65 @@ class DashboardTimeGraph extends ConsumerWidget {
 
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: weekDays.map((day) {
-                  final isToday = day.year == now.year && day.month == now.month && day.day == now.day;
-                  final isPast = day.isBefore(DateTime(now.year, now.month, now.day));
+                children:
+                    weekDays.map((day) {
+                      final isToday = day.year == now.year && day.month == now.month && day.day == now.day;
+                      final isPast = day.isBefore(DateTime(now.year, now.month, now.day));
 
-                  return Container(
-                    width: 38,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isToday
-                          ? AppColors.primary.withValues(alpha: isDark ? 0.25 : 0.12)
-                          : (isPast
-                              ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35)
-                              : Colors.transparent),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isToday
-                            ? AppColors.primary
-                            : theme.colorScheme.outline.withValues(alpha: 0.1),
-                        width: isToday ? 1.5 : 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          DateFormat('E').format(day).substring(0, 1),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
-                            color: isToday ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${day.day}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isToday ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          width: 5,
-                          height: 5,
+                      return Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isToday
-                                ? AppColors.primary
-                                : (isPast ? AppColors.success.withValues(alpha: 0.6) : Colors.transparent),
+                            color:
+                                isToday
+                                    ? AppColors.primary.withValues(alpha: isDark ? 0.25 : 0.12)
+                                    : (isPast
+                                        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35)
+                                        : Colors.transparent),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isToday ? AppColors.primary : theme.colorScheme.outline.withValues(alpha: 0.1),
+                              width: isToday ? 1.5 : 1.0,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                DateFormat('E').format(day).substring(0, 1),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
+                                  color: isToday ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${day.day}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: isToday ? theme.colorScheme.onSurface : theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: activeDays.contains(day) ? AppColors.success : Colors.transparent,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  );
-                }).toList(),
+                      );
+                    }).toList(),
               ),
 
               const SizedBox(height: 18),
-              Divider(
-                height: 1,
-                color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.12 : 0.08),
-              ),
+              Divider(height: 1, color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.12 : 0.08)),
               const SizedBox(height: 14),
 
               // ── 3 Execution Pillars ──
@@ -277,38 +276,18 @@ class _PillarRow extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-              ),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
               child: Icon(icon, size: 14, color: color),
             ),
             const SizedBox(width: 8),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface,
-              ),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface),
             ),
             const Spacer(),
-            Text(
-              countText,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            Text(countText, style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(width: 6),
-            Text(
-              '$percentInt%',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
+            Text('$percentInt%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color)),
           ],
         ),
         const SizedBox(height: 6),

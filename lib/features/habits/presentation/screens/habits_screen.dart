@@ -158,6 +158,7 @@ class HabitsScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'habits_fab',
+        tooltip: 'New habit',
         onPressed: () => _showAddHabitSheet(context, ref),
         backgroundColor: AppColors.primary,
         child: const Icon(Icons.add_rounded, color: Colors.white),
@@ -507,12 +508,12 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
             // Color picker
             Text('Color', style: AppTypography.labelLarge.copyWith(color: theme.colorScheme.onSurface)),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
               children: ['primary', 'success', 'error', 'warning', 'purple', 'teal', 'orange', 'pink'].map((c) {
                 final isActive = _color == c;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: GestureDetector(
+                  child: Semantics(button: true, selected: _color == c, label: c, child: GestureDetector(
                     onTap: () => setState(() => _color = c),
                     child: Container(
                       width: 32, height: 32,
@@ -526,7 +527,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                       ),
                       child: isActive ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
                     ),
-                  ),
+                  )),
                 );
               }).toList(),
             ),
@@ -583,6 +584,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
               ),
               trailing: _reminderTime != null
                   ? IconButton(
+tooltip: 'Clear',
                       icon: const Icon(Icons.close_rounded, size: 18),
                       onPressed: () => setState(() => _reminderTime = null),
                     )

@@ -10,11 +10,7 @@ class DashboardInsights extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DashboardMoneyGraph(),
-        SizedBox(height: AppDimensions.xl),
-        DashboardTimeGraph(),
-      ],
+      children: [DashboardMoneyGraph(), SizedBox(height: AppDimensions.xl), DashboardTimeGraph()],
     );
   }
 }

@@ -71,7 +71,7 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
                                 style: AppTypography.labelSmall.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 10,
+                                  fontSize: 12,
                                 ),
                               ),
                             ),
@@ -112,7 +112,7 @@ class NoteVersionHistoryScreen extends ConsumerWidget {
                           '${note.content.length} characters · ${note.content.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).length} words',
                           style: AppTypography.labelSmall.copyWith(
                             color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-                            fontSize: 11,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -283,7 +283,7 @@ class _VersionCard extends ConsumerWidget {
                     child: Text(
                       diffText,
                       style: AppTypography.labelSmall.copyWith(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: charDiff > 0
                             ? AppColors.teal
                             : (charDiff < 0 ? AppColors.error : theme.colorScheme.onSurfaceVariant),
@@ -513,6 +513,7 @@ class _VersionPreviewSheet extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
+tooltip: 'Close',
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.pop(ctx),
                     ),

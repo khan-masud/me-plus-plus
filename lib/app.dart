@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/main_shell.dart';
-import 'core/services/analytics_service.dart';
+import 'core/services/usage_reports.dart';
 import 'features/auth/presentation/screens/lock_screen.dart';
 import 'features/settings/presentation/screens/settings_screen.dart';
 import 'features/notes/presentation/screens/notes_screen.dart';
@@ -24,8 +24,8 @@ import 'features/links/presentation/widgets/quick_save_sheet.dart';
 import 'features/notes/presentation/screens/note_editor_screen.dart';
 import 'main.dart';
 
-/// Navigator observer that logs screen views to Firebase Analytics.
-class _AnalyticsNavigatorObserver extends NavigatorObserver {
+/// Reports the names of opened screens, if the person allowed it.
+class _ScreenObserver extends NavigatorObserver {
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPush(route, previousRoute);
@@ -47,12 +47,12 @@ class _AnalyticsNavigatorObserver extends NavigatorObserver {
   void _logRoute(Route<dynamic> route) {
     final name = route.settings.name;
     if (name != null && name.isNotEmpty) {
-      AnalyticsService().logScreenView(name, screenClass: 'Route');
+      UsageReports.screen(name);
     }
   }
 }
 
-final _navigatorObserver = _AnalyticsNavigatorObserver();
+final _navigatorObserver = _ScreenObserver();
 
 class TODApp extends ConsumerStatefulWidget {
   const TODApp({super.key});

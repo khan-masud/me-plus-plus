@@ -26,10 +26,7 @@ class OverviewCards extends ConsumerWidget {
       children: [
         Text(
           'Daily Overview',
-          style: AppTypography.headingSmall.copyWith(
-            color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.bold,
-          ),
+          style: AppTypography.headingSmall.copyWith(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
 
@@ -39,17 +36,19 @@ class OverviewCards extends ConsumerWidget {
             // 1. Tasks Bento Card
             Expanded(
               child: todoStatsAsync.when(
-                data: (stats) => _BentoStatCard(
-                  title: 'Open Tasks',
-                  value: '${stats.open}',
-                  subtitle: stats.today.total == 0
-                      ? 'None for today'
-                      : '${stats.today.done} of ${stats.today.total} done today',
-                  icon: Icons.check_circle_outline_rounded,
-                  color: AppColors.primary,
-                  progressFraction: stats.today.total == 0 ? 0 : stats.today.done / stats.today.total,
-                  onTap: () => MainShellController.of(context)?.switchTab(1),
-                ),
+                data:
+                    (stats) => _BentoStatCard(
+                      title: 'Open Tasks',
+                      value: '${stats.open}',
+                      subtitle:
+                          stats.today.total == 0
+                              ? 'None for today'
+                              : '${stats.today.done} of ${stats.today.total} done today',
+                      icon: Icons.check_circle_outline_rounded,
+                      color: AppColors.primary,
+                      progressFraction: stats.today.total == 0 ? 0 : stats.today.done / stats.today.total,
+                      onTap: () => MainShellController.of(context)?.switchTab(1),
+                    ),
                 loading: () => const _BentoLoadingCard(),
                 error: (_, __) => const _BentoErrorCard(),
               ),
@@ -57,9 +56,7 @@ class OverviewCards extends ConsumerWidget {
             const SizedBox(width: 12),
 
             // 2. Habits & Routines Bento Card
-            Expanded(
-              child: _buildRoutineCard(routineProgress, context),
-            ),
+            Expanded(child: _buildRoutineCard(routineProgress, context)),
           ],
         ),
 
@@ -88,9 +85,7 @@ class OverviewCards extends ConsumerWidget {
             const SizedBox(width: 12),
 
             // 4. Notes & Diary Bento Card
-            Expanded(
-              child: _buildNotesDiaryCard(notesAsync, diaryAsync, context),
-            ),
+            Expanded(child: _buildNotesDiaryCard(notesAsync, diaryAsync, context)),
           ],
         ),
       ],
@@ -98,12 +93,14 @@ class OverviewCards extends ConsumerWidget {
   }
 
   Widget _buildRoutineCard(AsyncValue<({int done, int total})> progress, BuildContext context) => progress.when(
-        data: (p) => _BentoStatCard(
+    data:
+        (p) => _BentoStatCard(
           title: 'Routine Steps',
           value: '${p.done} / ${p.total}',
-          subtitle: p.total == 0
-              ? 'Nothing today'
-              : p.done == p.total
+          subtitle:
+              p.total == 0
+                  ? 'Nothing today'
+                  : p.done == p.total
                   ? 'All completed!'
                   : '${p.total - p.done} remaining',
           icon: Icons.bolt_rounded,
@@ -111,9 +108,9 @@ class OverviewCards extends ConsumerWidget {
           progressFraction: p.total == 0 ? 0 : p.done / p.total,
           onTap: () => MainShellController.of(context)?.switchTab(2),
         ),
-        loading: () => const _BentoLoadingCard(),
-        error: (_, __) => const _BentoErrorCard(),
-      );
+    loading: () => const _BentoLoadingCard(),
+    error: (_, __) => const _BentoErrorCard(),
+  );
 
   Widget _buildNotesDiaryCard(
     AsyncValue<List<dynamic>> notesAsync,
@@ -172,15 +169,10 @@ class _BentoStatCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: color.withValues(alpha: isDark ? 0.22 : 0.14),
-              width: 1.2,
-            ),
+            border: Border.all(color: color.withValues(alpha: isDark ? 0.22 : 0.14), width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.2)
-                    : color.withValues(alpha: 0.04),
+                color: isDark ? Colors.black.withValues(alpha: 0.2) : color.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -216,7 +208,7 @@ class _BentoStatCard extends StatelessWidget {
                 style: AppTypography.labelSmall.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
-                  fontSize: 11.5,
+                  fontSize: 12,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -239,7 +231,7 @@ class _BentoStatCard extends StatelessWidget {
                 subtitle,
                 style: AppTypography.bodySmall.copyWith(
                   color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
-                  fontSize: 11,
+                  fontSize: 12,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -278,13 +270,7 @@ class _BentoLoadingCard extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Center(
-        child: SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      ),
+      child: const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
     );
   }
 }
@@ -297,13 +283,8 @@ class _BentoErrorCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       height: 120,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Center(
-        child: Icon(Icons.error_outline_rounded, size: 20, color: theme.colorScheme.error),
-      ),
+      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20)),
+      child: Center(child: Icon(Icons.error_outline_rounded, size: 20, color: theme.colorScheme.error)),
     );
   }
 }

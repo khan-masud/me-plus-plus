@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -8,8 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/phone.dart';
+import '../../../../core/widgets/task_checkbox.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../todo/presentation/screens/todo_screen.dart' show AddEditTodoSheet;
 import '../../../money/presentation/widgets/add_transaction_sheet.dart';
@@ -154,6 +153,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
+tooltip: 'Previous month',
                       icon: const Icon(Icons.chevron_left_rounded),
                       onPressed: _prevMonth,
                       visualDensity: VisualDensity.compact,
@@ -184,6 +184,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       ),
                     ),
                     IconButton(
+tooltip: 'Next month',
                       icon: const Icon(Icons.chevron_right_rounded),
                       onPressed: _nextMonth,
                       visualDensity: VisualDensity.compact,
@@ -725,7 +726,7 @@ class _CalendarGrid extends StatelessWidget {
                           child: Text(
                             '+$overflowCount',
                             style: TextStyle(
-                              fontSize: 8,
+                              fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: isSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
                             ),
@@ -747,7 +748,7 @@ class _CalendarGrid extends StatelessWidget {
         crossAxisCount: 7,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio: 1.15,
+        mainAxisExtent: 22 + MediaQuery.textScalerOf(context).scale(24),
         children: cells,
       ),
     );
@@ -820,33 +821,15 @@ class _InteractiveEventTile extends ConsumerWidget {
           children: [
             // Left interactive indicator / checkbox
             if (type == 'todo')
-              GestureDetector(
+              TaskCheckbox(
+                checked: event['isCompleted'] == true,
+                label: event['title'] as String? ?? '',
                 onTap: () async {
                   final id = event['id'] as int?;
-                  if (id != null) {
-                    final isComp = event['isCompleted'] == true;
-                    await ref.read(databaseProvider).updateTodo(
-                          TodosCompanion(
-                            id: Value(id),
-                            isCompleted: Value(!isComp),
-                          ),
-                        );
-                    onRefresh();
-                  }
+                  if (id == null) return;
+                  await ref.read(databaseProvider).completeTodoWithRecurrence(id, event['isCompleted'] != true);
+                  onRefresh();
                 },
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: (event['isCompleted'] == true ? AppColors.success : AppColors.primary).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    event['isCompleted'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                    size: 18,
-                    color: event['isCompleted'] == true ? AppColors.success : AppColors.primary,
-                  ),
-                ),
               )
             else
               Container(
@@ -881,7 +864,7 @@ class _InteractiveEventTile extends ConsumerWidget {
                     _formatSubtitle(),
                     style: AppTypography.labelSmall.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ],
@@ -912,7 +895,7 @@ class _InteractiveEventTile extends ConsumerWidget {
                   ),
                   Text(
                     event['isSettled'] == true ? 'Settled' : 'Pending',
-                    style: TextStyle(fontSize: 10, color: event['isSettled'] == true ? AppColors.success : AppColors.error),
+                    style: TextStyle(fontSize: 12, color: event['isSettled'] == true ? AppColors.success : AppColors.error),
                   ),
                 ],
               )
